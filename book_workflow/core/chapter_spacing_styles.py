@@ -113,7 +113,7 @@ def update_styles_xml(styles_xml_content: bytes, space_before: str = REF_SPACE_B
         props = ET.SubElement(chapter_style, "Properties")
         ET.SubElement(props, "BasedOn", {"type": "object"}).text = "ParagraphStyle/Sub-heading"
         ET.SubElement(props, "Leading", {"type": "enumeration"}).text = "Auto"
-        ET.SubElement(props, "RuleAboveColor", {"type": "string"}).text = "Text Color"
+        ET.SubElement(props, "RuleAboveColor", {"type": "string"}).text = "Swatch/Paper"
 
     # Ensure ParagraphStyle/Normal exists for spacer paragraphs
     if normal_style is None:

@@ -246,8 +246,11 @@ def format_stories(root):
                 prev_is_spacer = True
 
         if prev_is_spacer:
-            # One break-before on the spacer moves the chapter to a fresh page; the heading
-            # and its body then flow together, so no trailing page breaks are kept on either.
+            # Spacer paragraph owns the break-to-next-page AND carries the 14.5pt top gap.
+            # Making the spacer itself ~14.5pt tall (PointSize/Leading="14.5", empty line)
+            # means it is the first paragraph on the new page and consumes the 14.5pt that
+            # the chapter heading's SpaceBefore would be composed-away because it lands
+            # at the top of a frame.
             if i == 0:
                 # NextOddPage is the front-matter flow (first content page is always odd): never reset it.
                 if prev_child.attrib.get("StartParagraph") not in (None, "Anywhere", "NextOddPage"):
@@ -259,20 +262,71 @@ def format_stories(root):
                     changed = True
             if _strip_trailing_break(prev_child):
                 changed = True
+            # Force the spacer to render 14.5pt of empty vertical space at the top of the
+            # new page. PointSize/Leading on the CharacterStyleRange guarantees an actual
+            # 14.5pt line box even when the paragraph holds only a single space.
+            for _csr in prev_child.findall("CharacterStyleRange"):
+                if _csr.attrib.get("PointSize") != "14.5":
+                    _csr.set("PointSize", "14.5")
+                    changed = True
+                _props = _csr.find("Properties")
+                if _props is None:
+                    _props = ET.Element("Properties")
+                    _csr.insert(0, _props)
+                    changed = True
+                _lead = next((e for e in _props if _ln(e.tag) == "Leading"), None)
+                if _lead is None:
+                    _lead = ET.SubElement(_props, "Leading", {"type": "unit"})
+                    _lead.text = "14.5"
+                    changed = True
+                elif _lead.text != "14.5":
+                    _lead.text = "14.5"
+                    changed = True
             if psr.attrib.get("StartParagraph") != "Anywhere":
                 psr.set("StartParagraph", "Anywhere")
                 changed = True
             if _strip_trailing_break(psr):
                 changed = True
         else:
-            # No spacer: the heading itself carries the single break-before, with no trailing break.
+            # No pre-existing spacer. Insert a 14.5pt spacer paragraph right before the
+            # heading so the heading is NOT the first paragraph on the new page (which
+            # would make InDesign drop its SpaceBefore). The spacer carries the NextPage
+            # break; the heading starts anywhere.
             if i == 0:
                 if psr.attrib.get("StartParagraph") != "Anywhere":
                     psr.set("StartParagraph", "Anywhere")
                     changed = True
             else:
-                if psr.attrib.get("StartParagraph") != "NextPage":
-                    psr.set("StartParagraph", "NextPage")
+                _already = False
+                if idx > 0:
+                    _pc = kids[idx - 1]
+                    if (_ln(_pc.tag) == "ParagraphStyleRange"
+                            and _pc.attrib.get("ChapterTopGap") == "true"):
+                        _already = True
+                if _already:
+                    if psr.attrib.get("StartParagraph") != "Anywhere":
+                        psr.set("StartParagraph", "Anywhere")
+                        changed = True
+                else:
+                    spacer = ET.Element(psr.tag, {
+                        "AppliedParagraphStyle": "ParagraphStyle/Normal",
+                        "StartParagraph": "NextPage",
+                        "ChapterTopGap": "true",
+                    })
+                    csr = ET.SubElement(spacer, "CharacterStyleRange", {
+                        "AppliedCharacterStyle": "CharacterStyle/$ID/[No character style]",
+                        "PointSize": "14.5",
+                    })
+                    props = ET.SubElement(csr, "Properties")
+                    lead = ET.SubElement(props, "Leading", {"type": "unit"})
+                    lead.text = "14.5"
+                    content = ET.SubElement(csr, "Content")
+                    content.text = " "
+                    ET.SubElement(csr, "Br")
+                    parent.insert(idx, spacer)
+                    kids = list(parent)
+                    if psr.attrib.get("StartParagraph") != "Anywhere":
+                        psr.set("StartParagraph", "Anywhere")
                     changed = True
             if _strip_trailing_break(psr):
                 changed = True

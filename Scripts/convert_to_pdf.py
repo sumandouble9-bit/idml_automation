@@ -149,6 +149,25 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
 
     release_pdf_lock(output_pdf_path)
 
+    # Pre-open guard: force COM-level NEVER_INTERACT and close any lingering
+    # active document so the following `app.open` on an externally-modified
+    # IDML (e.g. after a TOC-sync rewrite) cannot pop a modal "reload?" dialog
+    # and hang the pipeline.
+    try:
+        app.scriptPreferences.userInteractionLevel = 1699640946  # NEVER_INTERACT
+    except Exception:
+        pass
+    try:
+        app.DoScript(
+            "app.scriptPreferences.userInteractionLevel = UserInteractionLevels.NEVER_INTERACT;"
+            "while (app.documents.length > 0) { "
+            "  try { app.documents[0].close(SaveOptions.NO); } catch (e) { break; } "
+            "}",
+            JS,
+        )
+    except Exception:
+        pass
+
     clean_idml = str(idml_path).replace("\\", "/")
     clean_pdf = str(output_pdf_path).replace("\\", "/")
 

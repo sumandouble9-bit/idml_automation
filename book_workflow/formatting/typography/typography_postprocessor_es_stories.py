@@ -72,7 +72,7 @@ def enforce_styles_xml_es(tmp_dir, stats):
                         rac = next((c for c in props if lname(c.tag) == "RuleAboveColor"), None)
                         if rac is None:
                             rac = ET.SubElement(props, ps.tag.replace("ParagraphStyle", "RuleAboveColor"), {"type": "string"})
-                            rac.text = "Text Color"
+                            rac.text = "Swatch/Paper"
                 elif sid == "ParagraphStyle/after_chapter_name_heading":
                     _ensure_pstyle_font(ps, "Gill Sans MT", point_size="16", leading="20")
                     ps.set("FontStyle", "Bold")
