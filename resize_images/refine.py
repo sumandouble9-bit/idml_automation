@@ -1,5 +1,10 @@
-from . import geometry as G
-from .indesign_jobs import JS
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import geometry as G
+from indesign_jobs import JS
 
 _REFINE_JS = r'''
 var MX = __MX__;
@@ -109,39 +114,43 @@ doc.recompose();
 '''
 
 
-def _map_literal(plans):
-    """Build a JS object {name:[image_h, image_h*rmin]} of each image's allowed height band (pt)."""
-    parts = []
-    for p in plans:
-        nm = p.name.replace('"', '\\"')
-        parts.append('"%s":[%.2f,%.2f]' % (nm, p.max_h, p.min_h_abs))
-    return "{" + ",".join(parts) + "}"
+class GapRefiner:
 
+    def __init__(self, app):
+        self._app = app
 
-def _refine_js(plans):
-    """Substitute the image size-range map and constants into the refine ExtendScript."""
-    return (_REFINE_JS
-            .replace("__MX__", _map_literal(plans))
-            .replace("__GAPOK__", "%.2f" % G.GAP_OK_PT)
-            .replace("__RSAFE__", "%.2f" % G.REFINE_SAFETY_PT)
-            .replace("__PAD__", "%.2f" % G.PAD_PT)
-            .replace("__MAXP__", str(G.MAX_PASSES))
-            .replace("__FLOOR35__", "%.2f" % (G.FRAME_HEIGHT_PT * G.FLOOR_PCT)))
+    @staticmethod
+    def _map_literal(plans):
+        """Build a JS object {name:[image_h, image_h*rmin]} of each image's allowed height band (pt)."""
+        parts = []
+        for p in plans:
+            nm = p.name.replace('"', '\\"')
+            parts.append('"%s":[%.2f,%.2f]' % (nm, p.max_h, p.min_h_abs))
+        return "{" + ",".join(parts) + "}"
 
+    def _script(self, plans):
+        """Substitute the image size-range map and constants into the refine ExtendScript."""
+        return (_REFINE_JS
+                .replace("__MX__", self._map_literal(plans))
+                .replace("__GAPOK__", "%.2f" % G.GAP_OK_PT)
+                .replace("__RSAFE__", "%.2f" % G.REFINE_SAFETY_PT)
+                .replace("__PAD__", "%.2f" % G.PAD_PT)
+                .replace("__MAXP__", str(G.MAX_PASSES))
+                .replace("__FLOOR35__", "%.2f" % (G.FRAME_HEIGHT_PT * G.FLOOR_PCT)))
 
-def refine(app, plans):
-    """Run keep-together + gap-fill + ensure-whole; return (kept, resized, whole, audit_lines)."""
-    out = app.DoScript(_refine_js(plans), JS) or ""
-    lines = [ln for ln in out.split("\n") if ln.strip()]
-    kept, resized, whole = 0, 0, 0
-    if lines and lines[0].startswith("KEPT="):
-        for tok in lines[0].split():
-            k, _, v = tok.partition("=")
-            try:
-                if k == "KEPT": kept = int(v)
-                elif k == "RESIZED": resized = int(v)
-                elif k == "WHOLE": whole = int(v)
-            except ValueError:
-                pass
-        lines = lines[1:]
-    return kept, resized, whole, lines
+    def refine(self, plans):
+        """Run keep-together + gap-fill + ensure-whole; return (kept, resized, whole, audit_lines)."""
+        out = self._app.DoScript(self._script(plans), JS) or ""
+        lines = [ln for ln in out.split("\n") if ln.strip()]
+        kept, resized, whole = 0, 0, 0
+        if lines and lines[0].startswith("KEPT="):
+            for tok in lines[0].split():
+                k, _, v = tok.partition("=")
+                try:
+                    if k == "KEPT": kept = int(v)
+                    elif k == "RESIZED": resized = int(v)
+                    elif k == "WHOLE": whole = int(v)
+                except ValueError:
+                    pass
+            lines = lines[1:]
+        return kept, resized, whole, lines

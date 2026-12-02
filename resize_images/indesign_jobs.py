@@ -33,18 +33,9 @@ def open_doc(app, path):
     )
 
 
-def page_count(app):
-    """Return the open document's page count."""
-    try:
-        return int(app.DoScript('app.activeDocument.pages.length+"";', JS))
-    except Exception:
-        return 0
-
-
 def export_idml(app, path):
     """Export the active document as IDML."""
-    p = path.replace("\\", "/")
-    app.DoScript('app.activeDocument.exportFile(ExportFormat.INDESIGN_MARKUP, new File("%s"));' % p, JS)
+    app.DoScript('app.activeDocument.exportFile(ExportFormat.INDESIGN_MARKUP, new File("%s"));' % path.replace("\\", "/"), JS)
 
 
 def export_pdf(app, path):

@@ -1,24 +1,3 @@
-"""Sequentially shrink oversized images so they drop back into the empty gap on the previous page.
-
-Resizing one image makes everything below it flow upward, which changes the gap before every later
-image. A static report cannot capture that, so this tool drives Adobe InDesign and processes images
-strictly in document order (image001, image002, ...): before each image it RE-MEASURES the live gap
-on the previous page, applies the 35% gap rule, resizes the image to fit, recomposes, then moves on.
-
-Decision rule (per image, measured live):
-  * Gap%  = empty space at the bottom of the previous page / body text-frame height.
-  * If Gap% >= GAP_THRESHOLD_PCT, shrink the image so the image+caption block fits the gap:
-        target_block = gap - BUFFER_PT            (keeps a safety margin above the bottom margin)
-        target_img_h = target_block - caption_h    (leave room for the caption that travels with it)
-        scale        = target_img_h / current_img_h
-    The image is only shrunk (scale < 1) and never below MIN_IMG_H_PT.
-
-Inputs  : D:\\idml_automation\\final_output_files\\idml_files\\<book>_injected.idml
-Outputs : D:\\idml_automation\\resize_images\\<book>.idml, <book>.pdf, <book>_image_gaps_after.txt
-
-Usage: python sequential_cascade_resize.py [book_id | idml_path]   (no arg = every *_injected.idml)
-"""
-
 import os
 import sys
 import glob
@@ -275,135 +254,146 @@ def _cascade_js():
     """.replace("__GAP_PCT__", str(GAP_THRESHOLD_PCT)).replace("__BUFFER__", str(BUFFER_PT)).replace("__MINH__", str(MIN_IMG_H_PT)).replace("__OVER__", str(OVERSIZE_PCT))
 
 
-def _write_report(log_text, out_path, idml_name):
-    """Parse the ExtendScript result and write an aligned before/after table."""
-    header = ("Image No.", "Prev Pg", "Img Pg", "GapBefore", "Gap%", "Img W", "Img H",
-              "Cap H", "Action", "Scale", "New H", "GapAfter", "ImgPgAfter")
-    widths = [10, 7, 6, 9, 6, 7, 7, 6, 16, 6, 7, 8, 10]
-    total_w = sum(widths) + 3 * (len(widths) - 1)
-    lines = [
-        f"Sequential cascade resize report for: {idml_name}",
-        f"Rule: shrink an image when the previous-page gap >= {GAP_THRESHOLD_PCT:.0f}% of the text frame,",
-        f"so the image+caption fits the gap minus a {BUFFER_PT:.0f}pt buffer; never below {MIN_IMG_H_PT:.0f}pt tall.",
-        "GapBefore/After are the live gaps on the previous page before/after this image was handled.",
-        "-" * total_w,
-        " | ".join(h.ljust(w) for h, w in zip(header, widths)),
-        "-" * total_w,
-    ]
-    resized = 0
-    for row in log_text.split("\n"):
-        row = row.strip()
-        if not row:
-            continue
-        parts = row.split("|")
-        if len(parts) == 12:
-            parts.append("?")   # older rows without ImgPgAfter
-        if len(parts) != 13:
-            continue
-        if parts[8] == "resized":
-            resized += 1
-        lines.append(" | ".join(c.ljust(w) for c, w in zip(parts, widths)))
-    lines.append("-" * total_w)
-    lines.append(f"Images resized: {resized}")
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
-    return resized
+class CascadeResizer:
 
+    LABEL = "cascade"
 
-def _connect():
-    """Connect to Adobe InDesign via COM, retrying once after killing a stuck instance."""
-    for attempt in range(3):
-        try:
-            app = win32com.client.Dispatch("InDesign.Application")
-            app.DoScript("app.scriptPreferences.userInteractionLevel = UserInteractionLevels.NEVER_INTERACT;", JS)
-            return app
-        except Exception:
-            time.sleep(3)
-            if attempt == 1:
-                subprocess.run(["taskkill", "/F", "/IM", "InDesign.exe"], capture_output=True)
+    def __init__(self, app=None):
+        self._app = app
+
+    @staticmethod
+    def _write_report(log_text, out_path, idml_name):
+        """Parse the ExtendScript result and write an aligned before/after table."""
+        header = ("Image No.", "Prev Pg", "Img Pg", "GapBefore", "Gap%", "Img W", "Img H",
+                  "Cap H", "Action", "Scale", "New H", "GapAfter", "ImgPgAfter")
+        widths = [10, 7, 6, 9, 6, 7, 7, 6, 16, 6, 7, 8, 10]
+        total_w = sum(widths) + 3 * (len(widths) - 1)
+        lines = [
+            f"Sequential cascade resize report for: {idml_name}",
+            f"Rule: shrink an image when the previous-page gap >= {GAP_THRESHOLD_PCT:.0f}% of the text frame,",
+            f"so the image+caption fits the gap minus a {BUFFER_PT:.0f}pt buffer; never below {MIN_IMG_H_PT:.0f}pt tall.",
+            "GapBefore/After are the live gaps on the previous page before/after this image was handled.",
+            "-" * total_w,
+            " | ".join(h.ljust(w) for h, w in zip(header, widths)),
+            "-" * total_w,
+        ]
+        resized = 0
+        for row in log_text.split("\n"):
+            row = row.strip()
+            if not row:
+                continue
+            parts = row.split("|")
+            if len(parts) == 12:
+                parts.append("?")   # older rows without ImgPgAfter
+            if len(parts) != 13:
+                continue
+            if parts[8] == "resized":
+                resized += 1
+            lines.append(" | ".join(c.ljust(w) for c, w in zip(parts, widths)))
+        lines.append("-" * total_w)
+        lines.append(f"Images resized: {resized}")
+        with open(out_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        return resized
+
+    @staticmethod
+    def _connect():
+        """Connect to Adobe InDesign via COM, retrying once after killing a stuck instance."""
+        for attempt in range(3):
+            try:
+                app = win32com.client.Dispatch("InDesign.Application")
+                app.DoScript("app.scriptPreferences.userInteractionLevel = UserInteractionLevels.NEVER_INTERACT;", JS)
+                return app
+            except Exception:
                 time.sleep(3)
-    return None
+                if attempt == 1:
+                    subprocess.run(["taskkill", "/F", "/IM", "InDesign.exe"], capture_output=True)
+                    time.sleep(3)
+        return None
 
+    def process(self, idml_path):
+        """Open one IDML, run the cascade, export the resized IDML + PDF, and write the after-report."""
+        base = os.path.basename(idml_path)
+        book = os.path.splitext(base)[0].replace("_injected", "")
+        book_dir = os.path.join(OUTPUT_DIR, book)
+        os.makedirs(book_dir, exist_ok=True)
+        out_idml = os.path.join(book_dir, book + ".idml")
+        out_pdf = os.path.join(book_dir, book + ".pdf")
+        out_report = os.path.join(book_dir, book + "_image_gaps_after.txt")
 
-def process_idml(app, idml_path):
-    """Open one IDML, run the cascade, export the resized IDML + PDF, and write the after-report."""
-    base = os.path.basename(idml_path)
-    book = os.path.splitext(base)[0].replace("_injected", "")
-    book_dir = os.path.join(OUTPUT_DIR, book)
-    os.makedirs(book_dir, exist_ok=True)
-    out_idml = os.path.join(book_dir, book + ".idml")
-    out_pdf = os.path.join(book_dir, book + ".pdf")
-    out_report = os.path.join(book_dir, book + "_image_gaps_after.txt")
-
-    print(f"[cascade] Opening {base} ...", flush=True)
-    app.DoScript(
-        'app.scriptPreferences.enableRedraw = false;'
-        'var d = app.open(new File("%s"));'
-        'try { d.textPreferences.smartTextReflow = false; } catch(e){}' % idml_path.replace("\\", "/"),
-        JS,
-    )
-
-    log_text = app.DoScript(_cascade_js(), JS) or ""
-    resized = _write_report(log_text, out_report, base)
-    print(f"[cascade] {book}: {resized} image(s) resized -> {out_report}", flush=True)
-
-    app.DoScript(
-        'var outIdml = new File("%s");'
-        'app.activeDocument.exportFile(ExportFormat.INDESIGN_MARKUP, outIdml);'
-        % out_idml.replace("\\", "/"),
-        JS,
-    )
-    try:
-        app.DoScript(
-            'var pp = app.pdfExportPresets.itemByName("[High Quality Print]");'
-            'app.activeDocument.exportFile(ExportFormat.PDF_TYPE, new File("%s"), false, pp);'
-            % out_pdf.replace("\\", "/"),
+        print(f"[{self.LABEL}] Opening {base} ...", flush=True)
+        self._app.DoScript(
+            'app.scriptPreferences.enableRedraw = false;'
+            'var d = app.open(new File("%s"));'
+            'try { d.textPreferences.smartTextReflow = false; } catch(e){}' % idml_path.replace("\\", "/"),
             JS,
         )
-        print(f"[cascade] {book}: exported PDF -> {out_pdf}", flush=True)
-    except Exception as e:
-        print(f"[cascade] {book}: PDF export skipped: {e}", flush=True)
 
-    app.DoScript(
-        'app.activeDocument.close(SaveOptions.NO);'
-        'app.scriptPreferences.enableRedraw = true;',
-        JS,
-    )
-    print(f"[cascade] {book}: exported IDML -> {out_idml}", flush=True)
+        log_text = self._app.DoScript(_cascade_js(), JS) or ""
+        resized = self._write_report(log_text, out_report, base)
+        print(f"[{self.LABEL}] {book}: {resized} image(s) resized -> {out_report}", flush=True)
 
+        self._app.DoScript(
+            'var outIdml = new File("%s");'
+            'app.activeDocument.exportFile(ExportFormat.INDESIGN_MARKUP, outIdml);'
+            % out_idml.replace("\\", "/"),
+            JS,
+        )
+        try:
+            self._app.DoScript(
+                'var pp = app.pdfExportPresets.itemByName("[High Quality Print]");'
+                'app.activeDocument.exportFile(ExportFormat.PDF_TYPE, new File("%s"), false, pp);'
+                % out_pdf.replace("\\", "/"),
+                JS,
+            )
+            print(f"[{self.LABEL}] {book}: exported PDF -> {out_pdf}", flush=True)
+        except Exception as e:
+            print(f"[{self.LABEL}] {book}: PDF export skipped: {e}", flush=True)
 
-def _targets(args):
-    """Resolve the input IDML path(s): a book id -> <book>.idml, a path, or none = all plain *.idml."""
-    def plain(pat):
-        return [p for p in glob.glob(os.path.join(INPUT_DIR, pat)) if not p.endswith("_injected.idml")]
-    if not args:
-        return sorted(plain("*.idml"))
-    out = []
-    for a in args:
-        if os.path.isfile(a):
-            out.append(a)
-            continue
-        exact = os.path.join(INPUT_DIR, f"{a}.idml")
-        out += [exact] if os.path.isfile(exact) else plain(f"*{a}*.idml")
-    return sorted(set(out))
+        self._app.DoScript(
+            'app.activeDocument.close(SaveOptions.NO);'
+            'app.scriptPreferences.enableRedraw = true;',
+            JS,
+        )
+        print(f"[{self.LABEL}] {book}: exported IDML -> {out_idml}", flush=True)
+
+    @staticmethod
+    def _targets(args):
+        """Resolve the input IDML path(s): a book id -> <book>.idml, a path, or none = all plain *.idml."""
+        def plain(pat):
+            return [p for p in glob.glob(os.path.join(INPUT_DIR, pat)) if not p.endswith("_injected.idml")]
+        if not args:
+            return sorted(plain("*.idml"))
+        out = []
+        for a in args:
+            if os.path.isfile(a):
+                out.append(a)
+                continue
+            exact = os.path.join(INPUT_DIR, f"{a}.idml")
+            out += [exact] if os.path.isfile(exact) else plain(f"*{a}*.idml")
+        return sorted(set(out))
+
+    def run(self, args=None):
+        """Run the sequential cascade resize over the requested book(s)."""
+        os.makedirs(OUTPUT_DIR, exist_ok=True)
+        targets = self._targets(args if args is not None else sys.argv[1:])
+        if not targets:
+            print(f"No input IDML found in {INPUT_DIR} (expected <book>_injected.idml).")
+            return
+        self._app = self._connect()
+        if self._app is None:
+            print("Error: could not connect to Adobe InDesign.")
+            return
+        for idml in targets:
+            try:
+                self.process(idml)
+            except Exception as e:
+                print(f"[{self.LABEL}] ERROR on {os.path.basename(idml)}: {e}", flush=True)
 
 
 def main():
     """Run the sequential cascade resize over the requested book(s)."""
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    targets = _targets(sys.argv[1:])
-    if not targets:
-        print(f"No input IDML found in {INPUT_DIR} (expected <book>_injected.idml).")
-        return
-    app = _connect()
-    if app is None:
-        print("Error: could not connect to Adobe InDesign.")
-        return
-    for idml in targets:
-        try:
-            process_idml(app, idml)
-        except Exception as e:
-            print(f"[cascade] ERROR on {os.path.basename(idml)}: {e}", flush=True)
+    CascadeResizer().run()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,60 @@
+============================================================================================================================================
+STEP 3 RESULT -- PREVIOUS PAGE GAP ANALYSIS LOG FOR: 9789361422768
+============================================================================================================================================
+Document File: D:\idml_automation\resize_images\step3_output\9789361422768\9789361422768.idml
+Measurement: Blank gap on previous page between the last body text line and the bottom margin (glue line).
+Criteria for Pushed Images:
+  1. Image is at the top of the page (no body text preceding it on that page).
+  2. Previous page has a genuine empty gap (>= 20.0 pt). Normal full pages of text (< 20 pt) are excluded.
+Block Height: Total combined height = Image Height + Fig Caption Height.
+STEP 3 actions: Inlined 179   Page-breaks cleared 179   Image+caption bound 0   Resized (<= 13% band) 22   Moved up a page 176
+Pushed Images Still Causing Gaps: 45
+============================================================================================================================================
+
+# | IMAGE | PAGE NO. | PREV PAGE | PREV PAGE GAP | IMAGE SIZE (WITH CAPTION) | DIFFERENCE (GAP - IMAGE) | LAST LINE ON PREV PAGE
+--------------------------------------------------------------------------------------------------------------------------------------------
+1 | image001.jpg | p.10 | p.9 | 24.9 pt (4.8%) | 172.7 pt (33.1%) | -147.8 pt (-28.3%) [Exceeds by 147.8 pt] | "the old forgotten Atlantic times—those Dark Ages of ..."
+2 | image012.jpg | p.41 | p.40 | 193.9 pt (37.2%) | 288.0 pt (55.2%) | -94.0 pt (-18.0%) [Exceeds by 94.0 pt] | "comes largely in."
+3 | image014.jpg | p.45 | p.44 | 100.9 pt (19.3%) | 207.7 pt (39.8%) | -106.8 pt (-20.5%) [Exceeds by 106.8 pt] | "know what true happiness is."
+4 | image017.jpg | p.53 | p.52 | 20.4 pt (3.9%) | 227.3 pt (43.6%) | -207.0 pt (-39.6%) [Exceeds by 207.0 pt] | "dawn and work from eight to twelve hours a day in th..."
+5 | image018.jpg | p.54 | p.53 | 65.6 pt (12.6%) | 254.7 pt (48.8%) | -189.1 pt (-36.2%) [Exceeds by 189.1 pt] | "off."
+6 | image020.jpg | p.61 | p.60 | 116.4 pt (22.3%) | 185.3 pt (35.5%) | -68.9 pt (-13.2%) [Exceeds by 68.9 pt] | "pletes the composition, and makes the picture artist..."
+7 | image022.jpg | p.63 | p.62 | 172.0 pt (33.0%) | 288.0 pt (55.2%) | -115.9 pt (-22.2%) [Exceeds by 115.9 pt] | "years ago they were sunk in darkness; now they have ..."
+8 | image023.jpg | p.64 | p.63 | 84.1 pt (16.1%) | 208.4 pt (39.9%) | -124.4 pt (-23.8%) [Exceeds by 124.4 pt] | "“It lacks half a year. This is mid-winter.”"
+9 | image027.jpg | p.80 | p.79 | 69.4 pt (13.3%) | 106.3 pt (20.4%) | -36.9 pt (-7.1%) [Exceeds by 36.9 pt] | "added Alaska."
+10 | image029.jpg | p.86 | p.85 | 40.9 pt (7.8%) | 241.7 pt (46.3%) | -200.7 pt (-38.5%) [Exceeds by 200.7 pt] | "there is a, church at every man’s door, and a race-t..."
+11 | image030.jpg | p.88 | p.87 | 47.4 pt (9.1%) | 182.2 pt (34.9%) | -134.8 pt (-25.8%) [Exceeds by 134.8 pt] | "had said about Sydney had grown dim:"
+12 | image034.jpg | p.99 | p.98 | 136.9 pt (26.2%) | 287.9 pt (55.2%) | -151.0 pt (-28.9%) [Exceeds by 151.0 pt] | "of his office."
+13 | image035.jpg | p.104 | p.103 | 162.4 pt (31.1%) | 287.9 pt (55.2%) | -125.5 pt (-24.0%) [Exceeds by 125.5 pt] | "“Got it out of a shark.”"
+14 | image037.jpg | p.110 | p.109 | 52.9 pt (10.1%) | 122.9 pt (23.5%) | -70.0 pt (-13.4%) [Exceeds by 70.0 pt] | "sissippi without breaking bulk."
+15 | image038.jpg | p.118 | p.117 | 144.4 pt (27.7%) | 287.9 pt (55.2%) | -143.5 pt (-27.5%) [Exceeds by 143.5 pt] | "“Here’s to you, old chap!"
+16 | image039.jpg | p.120 | p.119 | 21.4 pt (4.1%) | 176.5 pt (33.8%) | -155.1 pt (-29.7%) [Exceeds by 155.1 pt] | "but they are all true, they all happened."
+17 | image045.jpg | p.133 | p.132 | 70.4 pt (13.5%) | 287.9 pt (55.2%) | -217.6 pt (-41.7%) [Exceeds by 217.6 pt] | "made for man—the white man."
+18 | image051.jpg | p.146 | p.145 | 148.9 pt (28.5%) | 224.6 pt (43.0%) | -75.7 pt (-14.5%) [Exceeds by 75.7 pt] | "in 20 years. The native had never seen anything as f..."
+19 | image052.jpg | p.149 | p.148 | 48.4 pt (9.3%) | 147.5 pt (28.3%) | -99.0 pt (-19.0%) [Exceeds by 99.0 pt] | "sugar and arsenic!”"
+20 | image053.jpg | p.154 | p.153 | 31.9 pt (6.1%) | 184.3 pt (35.3%) | -152.4 pt (-29.2%) [Exceeds by 152.4 pt] | "down again or not.”"
+21 | image058.jpg | p.168 | p.167 | 205.9 pt (39.5%) | 287.9 pt (55.2%) | -82.0 pt (-15.7%) [Exceeds by 82.0 pt] | "equipped with a fleet of 200 shells, small sail boat..."
+22 | image074.jpg | p.213 | p.212 | 63.4 pt (12.2%) | 287.9 pt (55.2%) | -224.5 pt (-43.0%) [Exceeds by 224.5 pt] | "bells."
+23 | image078.jpg | p.225 | p.224 | 193.9 pt (37.2%) | 287.9 pt (55.2%) | -94.0 pt (-18.0%) [Exceeds by 94.0 pt] | "rush will begin."
+24 | image079.jpg | p.228 | p.227 | 176.4 pt (33.8%) | 287.9 pt (55.2%) | -111.6 pt (-21.4%) [Exceeds by 111.6 pt] | "skillfully aimed, and was grabbed by the two men on ..."
+25 | image080.jpg | p.232 | p.231 | 51.9 pt (9.9%) | 184.3 pt (35.3%) | -132.4 pt (-25.4%) [Exceeds by 132.4 pt] | "zation—or at least to, a quarter-civilization."
+26 | image082.jpg | p.239 | p.238 | 142.9 pt (27.4%) | 237.7 pt (45.5%) | -94.8 pt (-18.2%) [Exceeds by 94.8 pt] | "House itself to see him do it so like."
+27 | image089.jpg | p.255 | p.254 | 25.9 pt (5.0%) | 287.9 pt (55.2%) | -262.0 pt (-50.2%) [Exceeds by 262.0 pt] | "about their demeanor."
+28 | image091.jpg | p.259 | p.258 | 23.2 pt (4.4%) | 226.7 pt (43.4%) | -203.5 pt (-39.0%) [Exceeds by 203.5 pt] | "noise is in proportion. I suppose they cost the coun..."
+29 | image096.jpg | p.275 | p.274 | 157.9 pt (30.3%) | 230.5 pt (44.2%) | -72.5 pt (-13.9%) [Exceeds by 72.5 pt] | "lofty religion, and they preserve it in its integrit..."
+30 | image101.jpg | p.298 | p.297 | 23.4 pt (4.5%) | 175.6 pt (33.6%) | -152.2 pt (-29.2%) [Exceeds by 152.2 pt] | "privilege of making a way for himself by promptly sh..."
+31 | image102.jpg | p.302 | p.301 | 40.9 pt (7.8%) | 287.9 pt (55.2%) | -247.0 pt (-47.3%) [Exceeds by 247.0 pt] | "now and then in the mad season (for elephants have a..."
+32 | image103.jpg | p.303 | p.302 | 133.5 pt (25.6%) | 287.9 pt (55.2%) | -154.4 pt (-29.6%) [Exceeds by 154.4 pt] | "for the wealth of its princes."
+33 | image104.jpg | p.307 | p.306 | 82.9 pt (15.9%) | 147.5 pt (28.3%) | -64.5 pt (-12.4%) [Exceeds by 64.5 pt] | "secret of its birth."
+34 | image110.jpg | p.340 | p.339 | 72.9 pt (14.0%) | 288.0 pt (55.2%) | -215.1 pt (-41.2%) [Exceeds by 215.1 pt] | "discarded the pyjamas, and led a rational and comfor..."
+35 | image116.jpg | p.353 | p.352 | 102.4 pt (19.6%) | 288.0 pt (55.2%) | -185.5 pt (-35.5%) [Exceeds by 185.5 pt] | "cheese."
+36 | image117.jpg | p.358 | p.357 | 95.4 pt (18.3%) | 167.3 pt (32.0%) | -71.9 pt (-13.8%) [Exceeds by 71.9 pt] | "and this act of worship will secure you from hunger ..."
+37 | image118.jpg | p.359 | p.358 | 125.2 pt (24.0%) | 288.0 pt (55.2%) | -162.7 pt (-31.2%) [Exceeds by 162.7 pt] | "nished presently."
+38 | image120.jpg | p.364 | p.363 | 79.9 pt (15.3%) | 205.8 pt (39.4%) | -125.8 pt (-24.1%) [Exceeds by 125.8 pt] | "were brought up in."
+39 | image122.jpg | p.369 | p.368 | 61.9 pt (11.9%) | 288.0 pt (55.2%) | -226.0 pt (-43.3%) [Exceeds by 226.0 pt] | "quite safe to conclude that that fire-bug is in holy..."
+40 | image126.jpg | p.379 | p.378 | 21.4 pt (4.1%) | 288.0 pt (55.2%) | -266.5 pt (-51.1%) [Exceeds by 266.5 pt] | "hard names."
+41 | image128.jpg | p.388 | p.387 | 51.9 pt (9.9%) | 180.9 pt (34.7%) | -129.0 pt (-24.7%) [Exceeds by 129.0 pt] | "two hours I have not seen a woman or a girl working ..."
+42 | image157.jpg | p.464 | p.463 | 99.9 pt (19.1%) | 288.0 pt (55.2%) | -188.1 pt (-36.0%) [Exceeds by 188.1 pt] | "the healing thing."
+43 | image161.jpg | p.470 | p.469 | 34.9 pt (6.7%) | 188.4 pt (36.1%) | -153.5 pt (-29.4%) [Exceeds by 153.5 pt] | "You’ll see.”"
+44 | image164.jpg | p.474 | p.473 | 57.5 pt (11.0%) | 278.3 pt (53.3%) | -220.8 pt (-42.3%) [Exceeds by 220.8 pt] | "marriage."
+45 | image165.jpg | p.476 | p.475 | 108.4 pt (20.8%) | 288.0 pt (55.2%) | -179.5 pt (-34.4%) [Exceeds by 179.5 pt] | "extinction of the man as an individual."
