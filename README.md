@@ -204,13 +204,29 @@ The heaviest stage. Runs **inside InDesign** via `win32com` and ExtendScript (`D
 | `table_scripts_extra.py` | 📜 Additional helper scripts (border sweep, cell centering) |
 | `table_column_balancer.py` | ⚖️ Content-aware column width balancing (step 3e) |
 
-### 🔍 `resize_images/` — image placement & scaling
+### 🔍 `resize_images/` — image placement, scaling & gap-fit
+
+A four-step, InDesign-driven sub-pipeline that makes every oversize anchored image fit so none is
+pushed to the next page leaving a blank gap on the page before it. Run the steps in order; each reads
+the previous step's output. Full commands and I/O are in **[`resize_images/README.md`](resize_images/README.md)**.
 
 | File | Role |
 |---|---|
+| `step1_resize.py` | 📉 **Step 1** — first-guess resize of oversize images + re-center → `output/<book>/` |
+| `step2_measure_prev_gap.py` | 📏 **Step 2** — measure each image-caused previous-page gap → `_prev_page_gap_log.txt` |
+| `step3_gap_fit.py` | 📐 **Step 3** — resize images within a ±13% band to drop into their gap → `step3_output/<book>/` |
+| `step4_reflow_fit.py` | 🔀 **Step 4** — move the paragraphs *above* an image below it to fit it (no resizing) → `step4_output/<book>/` |
+| `indesign_jobs.py` | 🔌 COM connect (retry/relaunch), open / export IDML / export PDF / close |
 | `sequential_cascade_resize.py` | 📉 Scales down oversize images and re-centers them in the frame (`fit(CENTER_CONTENT)` after every scale) |
 | `measure_gap_shrink.py` | 📏 Measures vertical gaps so cascading shrink can target the worst offenders first |
 | `measure_image_frame.py` | 📐 Reads image frame geometry for diagnostics |
+
+```powershell
+python resize_images/step1_resize.py 9789361422768
+python resize_images/step2_measure_prev_gap.py 9789361422768
+python resize_images/step3_gap_fit.py 9789361422768
+python resize_images/step4_reflow_fit.py 9789361422768
+```
 
 ### ⬇️ `bottom_align_text/` — vertical bottom alignment
 
