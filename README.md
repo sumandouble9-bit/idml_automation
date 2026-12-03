@@ -214,7 +214,7 @@ the previous step's output. Full commands and I/O are in **[`resize_images/READM
 |---|---|
 | `step1_resize.py` | 📉 **Step 1** — first-guess resize of oversize images + re-center → `output/<book>/` |
 | `step2_measure_prev_gap.py` | 📏 **Step 2** — measure each image-caused previous-page gap → `_prev_page_gap_log.txt` |
-| `step3_gap_fit.py` | 📐 **Step 3** — resize images within a ±13% band to drop into their gap → `step3_output/<book>/` |
+| `step3_gap_fit.py` | 📐 **Step 3** — resize images within a ±12% band to drop into their gap → `step3_output/<book>/` |
 | `step4_reflow_fit.py` | 🔀 **Step 4** — move the paragraphs *above* an image below it to fit it (no resizing) → `step4_output/<book>/` |
 | `indesign_jobs.py` | 🔌 COM connect (retry/relaunch), open / export IDML / export PDF / close |
 | `sequential_cascade_resize.py` | 📉 Scales down oversize images and re-centers them in the frame (`fit(CENTER_CONTENT)` after every scale) |

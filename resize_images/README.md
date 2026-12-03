@@ -14,7 +14,7 @@ resize_images/output/<book>/<book>.idml
         ▼  step 2  (measure the previous-page gaps — diagnostic log only)
 resize_images/output/<book>/<book>_prev_page_gap_log.txt
         │
-        ▼  step 3  (resize images within a ±13% band to fit their gap)
+        ▼  step 3  (resize images within a ±12% band to fit their gap)
 resize_images/step3_output/<book>/<book>.idml
         │
         ▼  step 4  (move ABOVE paragraphs to fit the rest — no resizing)
@@ -48,11 +48,11 @@ Measures, for each image bumped to the top of its page, the blank gap left on th
 writes `resize_images/output/<book>/<book>_prev_page_gap_log.txt`. This is a measurement pass — it
 does not change the document.
 
-### Step 3 — gap-fit resize (±13% band)
+### Step 3 — gap-fit resize (±12% band)
 ```powershell
 python resize_images/step3_gap_fit.py 9789361422768
 ```
-Resizes each image that exceeds its previous-page gap by up to **±13 %** so it drops into that gap.
+Resizes each image that exceeds its previous-page gap by up to **±12 %** so it drops into that gap.
 Reads `resize_images/output/<book>/`, writes `resize_images/step3_output/<book>/<book>.idml` plus a
 post-resize gap log in the same format as step 2.
 

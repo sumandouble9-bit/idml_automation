@@ -66,19 +66,23 @@ function resizeTo(fr, g, targetH) {
     } catch(e) {}
 }
 
-// Band logic requested:
-// 90% – 100%: shrink by 35%
-// 80% –  90%: shrink by 35%
+// Band logic requested (pct = FULL block height (image + caption) as % of the text frame):
+// 90% – 100%: shrink by 30%
+// 80% –  90%: shrink by 30%
 // 70% –  80%: shrink by 35%
 // 60% –  70%: shrink by 30%
 // 50% –  60%: shrink by 30%
-// 40% –  50%: shrink to 30%
-// < 40%: deferred / not resized
-function pctShrink(pct) {
-    if (pct >= 80) return 35;
-    if (pct >= 70) return 35;
-    if (pct >= 40) return 30;
-    return 0;
+// 40% –  50%: shrink TO 32%   (set the block to 32% of the frame)
+// 30% –  40%: shrink TO 30%   (set the block to 30% of the frame)
+// < 30%: deferred / not resized
+// mode "by" -> reduce the block height by value%; mode "to" -> set the block to value% of the frame.
+function bandPlan(pct) {
+    if (pct >= 80) return { mode: "by", value: 30 };    // 80-100%
+    if (pct >= 70) return { mode: "by", value: 35 };    // 70-80%
+    if (pct >= 50) return { mode: "by", value: 30 };    // 50-70%
+    if (pct >= 40) return { mode: "to", value: 32 };    // 40-50% -> 32% of frame
+    if (pct >= 30) return { mode: "to", value: 30 };    // 30-40% -> 30% of frame
+    return { mode: "none", value: 0 };
 }
 
 function bandName(pct) {
@@ -88,7 +92,8 @@ function bandName(pct) {
     if (pct >= 60) return "60-70%";
     if (pct >= 50) return "50-60%";
     if (pct >= 40) return "40-50%";
-    return "<40%";
+    if (pct >= 30) return "30-40%";
+    return "<30%";
 }
 
 // Detect caption paragraph (next paragraph or within same paragraph) and measure its height
@@ -212,23 +217,24 @@ for (var g = 0; g < gs.length; g++) {
         var capText = capInfo.text;
         var originH = imgH + capH;
         var pct = (originH / fh) * 100;
-        var sh = pctShrink(pct);
+        var plan = bandPlan(pct);
 
         var origStr = originH.toFixed(1) + " pt (" + pct.toFixed(1) + "% of frame)" +
             (capH > 0 ? " [Image: " + imgH.toFixed(1) + " pt + Fig Caption: " + capH.toFixed(1) + " pt" + (capText ? " \"" + capText + "\"" : "") + "]" : " [Image: " + imgH.toFixed(1) + " x " + imgW.toFixed(1) + " pt]");
 
-        if (sh <= 0) {
-            logs.push([nm, pgN, origStr, "-", "NOT RESIZED", "Below 40% of frame (" + pct.toFixed(1) + "% < 40%) -> deferred"].join(" | "));
+        if (plan.mode === "none") {
+            logs.push([nm, pgN, origStr, "-", "NOT RESIZED", "Below 30% of frame (" + pct.toFixed(1) + "% < 30%) -> deferred"].join(" | "));
             continue;
         }
 
-        // Apply band shrink percentage to the combined Origin Height
-        var targetTotal = originH * (1 - sh / 100);
+        // "by"  -> reduce the combined block height by value%.
+        // "to"  -> set the combined block height to value% of the frame height.
+        var targetTotal = (plan.mode === "to") ? fh * (plan.value / 100) : originH * (1 - plan.value / 100);
         var nhImg = targetTotal - capH;
         if (nhImg < 36) nhImg = 36; // Floor safety to prevent negative/zero image height
 
         if (imgH - nhImg <= 1) {
-            logs.push([nm, pgN, origStr, "-", "NOT RESIZED", "Band shrink " + sh + "% would result in <= 1 pt change -> left as-is"].join(" | "));
+            logs.push([nm, pgN, origStr, "-", "NOT RESIZED", "Band " + bandName(pct) + " target would change the image <= 1 pt (or would enlarge it) -> left as-is"].join(" | "));
             continue;
         }
 
@@ -243,7 +249,8 @@ for (var g = 0; g < gs.length; g++) {
         var newStr = newTotal.toFixed(1) + " pt (" + newPct.toFixed(1) + "% of frame)" +
             (capH > 0 ? " [Image: " + nhImg.toFixed(1) + " x " + nwImg.toFixed(1) + " pt + Fig Caption: " + capH.toFixed(1) + " pt]" : " [Image: " + nhImg.toFixed(1) + " x " + nwImg.toFixed(1) + " pt]");
 
-        logs.push([nm, pgN, origStr, newStr, "RESIZED", "Band " + bandName(pct) + " -> shrunk by " + sh + "%"].join(" | "));
+        var actionStr = (plan.mode === "to") ? ("shrunk to " + plan.value + "% of frame") : ("shrunk by " + plan.value + "%");
+        logs.push([nm, pgN, origStr, newStr, "RESIZED", "Band " + bandName(pct) + " -> " + actionStr].join(" | "));
     } catch(eItem) {
         logs.push([(nameOf(gs[g]) || ("Graphic_" + (g + 1))), "-", "-", "-", "ERROR", eItem.message].join(" | "));
     }
@@ -350,13 +357,14 @@ class Step1Pipeline:
             f.write(f"STEP 1 Image Resize Log for {bid}\n")
             f.write("=" * 140 + "\n")
             f.write("Band Rules Applied (based on FULL block height = image + caption as % of text frame):\n")
-            f.write("  90% - 100% of frame -> shrink image by 35%\n")
-            f.write("  80% -  90% of frame -> shrink image by 35%\n")
+            f.write("  90% - 100% of frame -> shrink image by 30%\n")
+            f.write("  80% -  90% of frame -> shrink image by 30%\n")
             f.write("  70% -  80% of frame -> shrink image by 35%\n")
             f.write("  60% -  70% of frame -> shrink image by 30%\n")
             f.write("  50% -  60% of frame -> shrink image by 30%\n")
-            f.write("  40% -  50% of frame -> shrink image by 30%\n")
-            f.write("  < 40% of frame      -> NOT RESIZED (deferred / below 40%)\n")
+            f.write("  40% -  50% of frame -> shrink image TO 32% of frame\n")
+            f.write("  30% -  40% of frame -> shrink image TO 30% of frame\n")
+            f.write("  < 30% of frame      -> NOT RESIZED (deferred / below 30%)\n")
             f.write("=" * 140 + "\n")
             f.write(f"Total Graphics in Document: {len(step1_log)}   |   Total Resized: {step1}   |   Step 2: Disabled (Step 1 only)\n")
             f.write("=" * 140 + "\n")

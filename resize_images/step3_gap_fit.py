@@ -12,7 +12,7 @@ class Step3Config:
     """Thresholds (points / percent) that govern the anchor fix and the band resize."""
 
     def __init__(self):
-        self.band_pct = 13.0                               # resize images exceeding the gap by up to this %
+        self.band_pct = 12.0                               # resize images exceeding the gap by up to this %
         self.buffer_pt = 16.0                              # safety margin kept above the bottom margin
         self.min_gap_pt = 20.0                             # a genuine previous-page gap is at least this
         self.min_img_h_pt = 72.0                           # STEP 3's only size floor (~1 inch); standalone, no step1 35% floor
