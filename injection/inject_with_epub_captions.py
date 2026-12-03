@@ -26,6 +26,7 @@ from injection_helpers import (
     clear_recovery_data,
     connect_indesign,
     restart_indesign,
+    suppress_dialogs_and_reset,
     prepare_image,
     source_sidebyside_pairs,
     pin_document,
@@ -176,6 +177,7 @@ class EpubInjector:
     def _open_document(self, idml_path):
         """Open the IDML in InDesign and return its page count before injection."""
         clean_idml_path = idml_path.replace(chr(92), "/")
+        suppress_dialogs_and_reset(self.app)  # kill any stale "reload? / recovery" modal before opening the next IDML
         self.app.DoScript(js.open_doc_js(clean_idml_path), JS_LANG)
         self.app = pin_document(self.app)   # later scripts run on THIS document even if another one is activated
         try:
@@ -482,6 +484,11 @@ class EpubInjector:
             self._log(f"REJECTED due to missing images. Exported to: {output_idml}")
 
         clean_output_idml = output_idml.replace(chr(92), "/")
+        # Only lower interaction level here — must NOT close the active doc we are about to export.
+        try:
+            self.app.scriptPreferences.userInteractionLevel = 1699640946
+        except Exception:
+            pass
         self.app.DoScript(js.export_js(clean_output_idml), JS_LANG)
         self._log(f"Exported To: {output_idml}")
 

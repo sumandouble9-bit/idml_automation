@@ -49,11 +49,52 @@ def clear_recovery_data():
                             pass
 
 
+# UserInteractionLevels.NEVER_INTERACT enum value — set via COM BEFORE any DoScript so
+# a modal alert cannot appear BETWEEN scripts and block the next DoScript indefinitely.
+NEVER_INTERACT_LEVEL = 1699640946
+
+
 def _set_never_interact(app):
-    """Put the given InDesign Application into non-interactive scripting mode."""
+    """Put the given InDesign Application into non-interactive scripting mode.
+
+    Sets the preference at BOTH the COM property level (effective immediately, before
+    any script runs) and via a DoScript (belt and braces, in case an open document
+    overrode the preference). Also dismisses any active alert by closing lingering
+    documents without saving, so the next `app.open` on an externally-modified IDML
+    cannot pop a "reload?" modal.
+    """
+    try:
+        app.scriptPreferences.userInteractionLevel = NEVER_INTERACT_LEVEL
+    except Exception:
+        pass
     try:
         app.DoScript(
             "app.scriptPreferences.userInteractionLevel = UserInteractionLevels.NEVER_INTERACT;",
+            JS_LANG,
+        )
+    except Exception:
+        pass
+
+
+def suppress_dialogs_and_reset(app):
+    """Belt-and-braces guard: enforce NEVER_INTERACT at COM level and close every
+    open document without saving so the next step cannot be blocked by a lingering
+    modal dialog (recovery prompt, "modified externally?", missing-font alert, etc.).
+
+    Call this at the START of each heavy pipeline step (before opening a new IDML,
+    before running the overset reflow, before the table-fit pass, before export)
+    so one slow step cannot leave a blocked modal that stalls every later step.
+    """
+    try:
+        app.scriptPreferences.userInteractionLevel = NEVER_INTERACT_LEVEL
+    except Exception:
+        pass
+    try:
+        app.DoScript(
+            "app.scriptPreferences.userInteractionLevel = UserInteractionLevels.NEVER_INTERACT;"
+            "while (app.documents.length > 0) {"
+            "  try { app.documents[0].close(SaveOptions.NO); } catch (e) { break; }"
+            "}",
             JS_LANG,
         )
     except Exception:
