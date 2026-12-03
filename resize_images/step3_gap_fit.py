@@ -290,6 +290,12 @@ class GapFitEngine:
     def run(self, idml_path):
         """Open the IDML, inline-fix then gap-fit every image in order; return the parsed rows."""
         indesign_jobs.open_doc(self.app, idml_path)
+        return self.fit_open()
+
+    def fit_open(self):
+        """Run the inline-fix + gap-fit pass on the ALREADY-OPEN active document and return the parsed
+        rows. Lets another step (e.g. Step 4 reflow) reuse Step 3's exact resize logic after a change
+        without reopening the file."""
         raw = self.app.DoScript(self._script(), indesign_jobs.JS) or ""
         rows = []
         for line in raw.split("\n"):
@@ -310,6 +316,79 @@ class GapFitEngine:
             if row is not None:
                 rows.append(row)
         return rows
+
+    _FIT_ONE_JS = r'''
+    var NL = String.fromCharCode(10);
+    var IMG = "__IMG__";
+    var BAND = __BAND__, BUFFER = __BUFFER__, MIN_GAP = __MIN_GAP__, MIN_IMG_H = __MIN_IMG_H__;
+
+    var doc = app.activeDocument;
+    doc.viewPreferences.rulerOrigin = RulerOrigin.PAGE_ORIGIN;
+    doc.recompose();
+    var pageH = doc.documentPreferences.pageHeight;
+
+    function baseName(p){ if(!p) return ""; var s=String(p).replace(/\\/g,"/"); s=s.substring(s.lastIndexOf("/")+1); return s; }
+    function nameOf(gr){ try { return gr.itemLink ? gr.itemLink.name : ""; } catch(e){ return ""; } }
+    function anchoredInText(fr){ try { return fr.parent && (fr.parent.constructor.name==="Character"||fr.parent.constructor.name==="InsertionPoint"); } catch(e){ return false; } }
+    function bodyFrameOn(page){ try { var tfs=page.textFrames, best=null, bestLen=-1;
+        for (var i=0;i<tfs.length;i++){ try { var L=tfs[i].characters.length; if (L>bestLen){ bestLen=L; best=tfs[i]; } } catch(eF){} } return best; } catch(e){ return null; } }
+    function gapOn(page){ var mp=page.marginPreferences; var marginTop=mp.top, marginBot=pageH-mp.bottom; var fH=marginBot-marginTop;
+        var tf=bodyFrameOn(page); var lastBase=marginTop; try { if (tf && tf.lines.length>0) lastBase=tf.lines[-1].baseline; } catch(eL){}
+        var gap=marginBot-lastBase; if (gap<0) gap=0; return { gap:gap, pct:(fH>0 ? gap/fH*100 : 0), frameH:fH }; }
+    function isCaptionPara(p){ var sn=""; try { sn=String(p.appliedParagraphStyle.name).toLowerCase(); } catch(e){}
+        var tx=""; try { tx=String(p.contents).replace(/^\s+/, ""); } catch(e){}
+        return (sn.indexOf("caption")>=0 || sn.indexOf("fig")>=0 || sn.indexOf("illus")>=0 ||
+                tx.indexOf("[Illustration")===0 || tx.indexOf("Illustration")===0 ||
+                tx.indexOf("Figure")===0 || tx.indexOf("Fig.")===0 || tx.indexOf("Fig ")===0); }
+    function oneCaptionHeight(cap){ var lines=cap.lines.length||1; var pts=9;
+        try { pts=cap.lines[0].pointSize; } catch(ePt){} if (!(pts>0)||pts>100) pts=9;
+        var lead=pts*1.2; try { var ld=cap.lines[0].leading; if (ld>0 && ld<=100) lead=ld; } catch(eLd){}
+        var sb=0, sa=0; try { sb=cap.spaceBefore; if (!(sb>=0)||sb>100) sb=0; } catch(eSb){}
+        try { sa=cap.spaceAfter; if (!(sa>=0)||sa>100) sa=0; } catch(eSa){}
+        var h=lines*lead+sb+sa+4; if (h>250) h=lines*(pts*1.2)+4; return h; }
+    function captionParasOf(fr){ var out=[]; try { var ap=fr.parent.paragraphs[0]; var st=ap.parentStory; var idx=ap.insertionPoints[-1].index;
+        for (var k=0; k<2 && idx<st.characters.length; k++){ var p=st.insertionPoints[idx].paragraphs[0]; if (!isCaptionPara(p)) break; out.push(p); idx=p.insertionPoints[-1].index; } } catch(e){} return out; }
+    function captionHeight(fr){ try { var caps=captionParasOf(fr); var tot=0; for (var i=0;i<caps.length;i++) tot+=oneCaptionHeight(caps[i]); return tot; } catch(e){ return 0; } }
+    function reserveHeight(fr){ try { var b=fr.geometricBounds; var h=b[2]-b[0]; if (h<=0) return; fr.parent.pointSize=h; fr.parent.autoLeading=100; fr.parent.leading=Leading.AUTO; } catch(e){} }
+    function shrink(fr, scale){ try { var gph=(fr.graphics.length>0)?fr.graphics[0]:null;
+        if (gph!==null){ gph.horizontalScale=gph.horizontalScale*scale; gph.verticalScale=gph.verticalScale*scale; fr.fit(FitOptions.FRAME_TO_CONTENT); try { fr.fit(FitOptions.CENTER_CONTENT); } catch(eCC){} }
+        else { var ib=fr.geometricBounds; fr.geometricBounds=[ib[0], ib[1], ib[0]+(ib[2]-ib[0])*scale, ib[1]+(ib[3]-ib[1])*scale]; fr.fit(FitOptions.CONTENT_TO_FRAME); try { fr.fit(FitOptions.CENTER_CONTENT); } catch(eCC2){} }
+    } catch(eRz){} reserveHeight(fr); }
+
+    var fr=null; var gs=doc.allGraphics;
+    for (var g=0; g<gs.length; g++){ try { if (baseName(nameOf(gs[g]))===IMG && anchoredInText(gs[g].parent)){ fr=gs[g].parent; break; } } catch(e){} }
+    if (fr===null){ "FITONE|notfound"; }
+    else {
+        var pg=fr.parentPage;
+        if (!pg || pg.documentOffset<1){ "FITONE|nopage"; }
+        else {
+            var gi=gapOn(doc.pages[pg.documentOffset-1]);
+            var ib=fr.geometricBounds; var imgH=ib[2]-ib[0]; var capH=captionHeight(fr);
+            var block=imgH+capH; var diff=gi.pct-(gi.frameH>0?block/gi.frameH*100:0);
+            if (gi.gap<MIN_GAP){ "FITONE|skip(no-gap)"; }
+            else if (diff>=0){ "FITONE|fits"; }
+            else if (diff< -BAND){ "FITONE|skip(outside-band)"; }
+            else { var targetImg=gi.gap-BUFFER-capH;
+                if (targetImg<MIN_IMG_H){ "FITONE|skip(cannot-fit)"; }
+                else if (targetImg<imgH-1){ var scale=targetImg/imgH; shrink(fr, scale); doc.recompose(); "FITONE|resized|"+scale.toFixed(3); }
+                else { "FITONE|fits"; }
+            }
+        }
+    }
+    '''
+
+    def fit_one(self, image_name):
+        """Reuse Step 3's band-resize logic on a SINGLE named image in the open document (fast path for
+        Step 4): same gap/caption/target math as the full pass, but it touches only this one image.
+        Returns the raw action string (e.g. 'resized', 'fits', 'skip(cannot-fit)')."""
+        js = self._FIT_ONE_JS.replace("__IMG__", image_name.replace("\\", "\\\\").replace('"', '\\"'))
+        for token, value in self.config.js_replacements().items():
+            js = js.replace(token, value)
+        raw = (self.app.DoScript(js, indesign_jobs.JS) or "").strip()
+        for ln in raw.split("\n"):
+            if ln.strip().startswith("FITONE|"):
+                return ln.strip().split("|", 1)[1]
+        return "error"
 
     def measure(self):
         """Re-measure the open (resized) document with the measure_prev_gap script, so STEP 3's log

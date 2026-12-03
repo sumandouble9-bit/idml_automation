@@ -7,15 +7,23 @@ JS = 1246973031
 
 
 def connect(attempts=3):
-    """Connect to InDesign via COM, killing a stuck instance once if needed; return the app or None."""
+    """Connect to InDesign via COM, killing a stuck instance once if needed; return the app or None.
+
+    The Dispatch call launches InDesign if it is not already running, which can take 30-90s cold; a
+    short status line is printed per attempt so a long wait is visible rather than looking frozen."""
     for attempt in range(attempts):
         try:
+            print(f"[indesign] connect attempt {attempt + 1}/{attempts} "
+                  f"(launching InDesign if it is not already open)...", flush=True)
             app = win32com.client.Dispatch("InDesign.Application")
             app.DoScript("app.scriptPreferences.userInteractionLevel = UserInteractionLevels.NEVER_INTERACT;", JS)
+            print("[indesign] connected.", flush=True)
             return app
-        except Exception:
+        except Exception as exc:
+            print(f"[indesign] attempt {attempt + 1} failed ({exc}); retrying...", flush=True)
             time.sleep(3)
             if attempt == 1:
+                print("[indesign] force-killing a stuck InDesign and relaunching...", flush=True)
                 subprocess.run(["taskkill", "/F", "/IM", "InDesign.exe"], capture_output=True)
                 time.sleep(3)
     return None

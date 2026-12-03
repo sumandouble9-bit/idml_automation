@@ -1,0 +1,23 @@
+============================================================================================================================================
+STEP 4 RESULT -- ABOVE-PARAGRAPH REFLOW TO FIT IMAGES FOR: 9789361422768
+============================================================================================================================================
+Document File: D:\idml_automation\resize_images\step4_output\9789361422768\9789361422768.idml
+Method: For each image that still exceeds its previous-page gap, the paragraphs ABOVE the
+image are moved below it NEAREST-FIRST (ABOVE-1 -> ABOVE-2 -> ABOVE-3), stopping as soon as
+the image fits its previous-page gap. No image is EVER resized; an image that still does
+not fit after the available above paragraphs is skipped and left at its original size.
+Images now fitting: 7 / 10
+============================================================================================================================================
+
+# | IMAGE | FIT AT | FINAL DIFF (GAP - IMAGE) % | OUTCOME
+--------------------------------------------------------------------------------------------------------------------------------------------
+ 1 | image001.jpg     | ABOVE-1  |       +65.6% | moved ABOVE-1; FITS at ABOVE-1
+ 2 | image007.jpg     | -        |       -29.0% | moved ABOVE-1, ABOVE-2; skipped (still exceeds, original size kept)
+ 3 | image012.jpg     | ABOVE-1  |       -51.5% | moved ABOVE-1; FITS at ABOVE-1
+ 4 | image013.jpg     | ABOVE-1  |       -25.5% | moved ABOVE-1; FITS at ABOVE-1
+ 5 | image014.jpg     | ABOVE-2  |       -39.5% | moved ABOVE-1, ABOVE-2; FITS at ABOVE-2
+ 6 | image017.jpg     | ABOVE-1  |        +6.0% | moved ABOVE-1; FITS at ABOVE-1
+ 7 | image018.jpg     | -        |       -13.1% | moved ABOVE-1, ABOVE-2, ABOVE-3; skipped (still exceeds, original size kept)
+ 8 | image020.jpg     | ABOVE-1  |       +23.7% | moved ABOVE-1; FITS at ABOVE-1
+ 9 | image022.jpg     | ABOVE-3  |       -50.0% | moved ABOVE-1, ABOVE-2, ABOVE-3; FITS at ABOVE-3
+10 | image023.jpg     | -        |       -37.8% | moved ABOVE-1, ABOVE-2, ABOVE-3; skipped (still exceeds, original size kept)
