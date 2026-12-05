@@ -91,26 +91,30 @@ function resizeTo(fr, g, targetH) {
 
 // Band logic (pct = FULL block height (image + caption) as % of the text frame). Each "by" band shrinks
 // the block by a flat base%; each "to" band sets the block to base% of the frame. Bases per band:
-// 90% – 100%: by 40                                (always)
-// 80% –  90%: by 35                                (always)
-// 70% –  80%: by 30                                (always)
-// 60% –  70%: by 30                                (always)
+// 90% – 100%: by 45                                (always)
+// 80% –  90%: by 45                                (always)
+// 70% –  80%: by 40                                (always)
+// 60% –  70%: by 35                                (always)
 // 50% –  60%: by 30                                (always)
 // 40% –  50%: by 35               -- GATED: only when each side gap <= 10% of the column
 // 35% –  40%: TO 30% of frame     -- GATED: only when each side gap <= 10% of the column
 // 30% –  35%: GROW TO 40% of frame -- always (no side-gap condition)
-// < 30%: not resized
-// mode "by" -> reduce the block height by (base - extra)%; mode "to" -> set the block to base% of frame.
+// 25% –  30%: GROW TO 30% of frame -- always (no side-gap condition)
+// 20% –  25%: GROW TO 25% of frame -- always (no side-gap condition)
+// < 20%: not resized
+// mode "by" -> reduce the block height by base%; mode "to" -> set the block to base% of frame.
 // gated -> this height band resizes only when the image already has <= 10% side gaps on BOTH sides.
 function bandPlan(pct) {
-    if (pct >= 90) return { mode: "by", base: 40, floor: 90, gated: false };   // 90-100%
-    if (pct >= 80) return { mode: "by", base: 35, floor: 80, gated: false };   // 80-90%
-    if (pct >= 70) return { mode: "by", base: 30, floor: 70, gated: false };   // 70-80%
-    if (pct >= 60) return { mode: "by", base: 30, floor: 60, gated: false };   // 60-70%
+    if (pct >= 90) return { mode: "by", base: 45, floor: 90, gated: false };   // 90-100%
+    if (pct >= 80) return { mode: "by", base: 45, floor: 80, gated: false };   // 80-90%
+    if (pct >= 70) return { mode: "by", base: 40, floor: 70, gated: false };   // 70-80%
+    if (pct >= 60) return { mode: "by", base: 35, floor: 60, gated: false };   // 60-70%
     if (pct >= 50) return { mode: "by", base: 30, floor: 50, gated: false };   // 50-60%
     if (pct >= 40) return { mode: "by", base: 35, floor: 40, gated: true };    // 40-50% (needs <=10% side gaps)
     if (pct >= 35) return { mode: "to", base: 30, floor: 35, gated: true };    // 35-40% -> 30% of frame (needs <=10% side gaps)
-    if (pct >= 30) return { mode: "to", base: 40, floor: 30, gated: false, grow: true };  // 30-35% -> GROW to 40% of frame (no side-gap condition)
+    if (pct >= 30) return { mode: "to", base: 40, floor: 30, gated: false, grow: true };  // 30-35% -> GROW to 40% of frame
+    if (pct >= 25) return { mode: "to", base: 30, floor: 25, gated: false, grow: true };  // 25-30% -> GROW to 30% of frame
+    if (pct >= 20) return { mode: "to", base: 25, floor: 20, gated: false, grow: true };  // 20-25% -> GROW to 25% of frame
     return { mode: "none", base: 0, floor: 0, gated: false };
 }
 
@@ -123,7 +127,9 @@ function bandName(pct) {
     if (pct >= 40) return "40-50%";
     if (pct >= 35) return "35-40%";
     if (pct >= 30) return "30-35%";
-    return "<30%";
+    if (pct >= 25) return "25-30%";
+    if (pct >= 20) return "20-25%";
+    return "<20%";
 }
 
 // Detect caption paragraph (next paragraph or within same paragraph) and measure its height
@@ -278,7 +284,7 @@ for (var g = 0; g < gs.length; g++) {
             (capH > 0 ? " [Image: " + imgH.toFixed(1) + " pt + Fig Caption: " + capH.toFixed(1) + " pt" + (capText ? " \"" + capText + "\"" : "") + "]" : " [Image: " + imgH.toFixed(1) + " x " + imgW.toFixed(1) + " pt]");
 
         if (plan.mode === "none") {
-            logs.push([nm, pgN, origStr, "-", "NOT RESIZED", "Below 30% of frame (" + pct.toFixed(1) + "% < 30%) -> deferred"].join(" | "));
+            logs.push([nm, pgN, origStr, "-", "NOT RESIZED", "Below 20% of frame (" + pct.toFixed(1) + "% < 20%) -> deferred"].join(" | "));
             continue;
         }
 
@@ -426,19 +432,22 @@ class Step1Pipeline:
             f.write(f"STEP 1 Image Resize Log for {bid}\n")
             f.write("=" * 140 + "\n")
             f.write("Band Rules Applied (based on FULL block height = image + caption as % of text frame):\n")
-            f.write("  90% - 100% of frame -> shrink image by 40\n")
-            f.write("  80% -  90% of frame -> shrink image by 35\n")
-            f.write("  70% -  80% of frame -> shrink image by 30\n")
-            f.write("  60% -  70% of frame -> shrink image by 30\n")
+            f.write("  90% - 100% of frame -> shrink image by 45\n")
+            f.write("  80% -  90% of frame -> shrink image by 45\n")
+            f.write("  70% -  80% of frame -> shrink image by 40\n")
+            f.write("  60% -  70% of frame -> shrink image by 35\n")
             f.write("  50% -  60% of frame -> shrink image by 30\n")
             f.write("  40% -  50% of frame -> shrink image by 35   (only when each side gap <= 10% of column)\n")
             f.write("  35% -  40% of frame -> shrink image TO 30% of frame   (only when each side gap <= 10% of column)\n")
             f.write("  30% -  35% of frame -> GROW image TO 40% of frame   (always, no side-gap condition)\n")
-            f.write("  < 30% of frame      -> NOT RESIZED (deferred / below 30%)\n")
+            f.write("  25% -  30% of frame -> GROW image TO 30% of frame   (always, no side-gap condition)\n")
+            f.write("  20% -  25% of frame -> GROW image TO 25% of frame   (always, no side-gap condition)\n")
+            f.write("  < 20% of frame      -> NOT RESIZED (deferred / below 20%)\n")
             f.write("Width Rule (only for 30-40% bands): the image must keep at least 15% of the column blank on EACH side\n")
             f.write("  -> an image wider than column*(1 - 2*15%) is scaled down to that width (aspect kept).\n")
-            f.write("Width Boost (by width % of column, width only): < 25% -> NOT resized; 25-35% -> 45%; 35-40% -> 50%; 40-45% -> 55%; 45-50% -> 50%.\n")
-            f.write("Width Shrink: a near-full-width image with side gap <= 6 pt is shrunk so each side gets 12 pt.\n")
+            f.write("Width Boost (by COMBINED width % of column, width only; side-by-side images count as one):\n")
+            f.write("  < 20% -> NOT resized; 20-25% -> 45%; 25-30% -> 40%; 30-35% -> 45%; 35-40% -> 50%; 40-45% -> 55%; 45-50% -> 50%.\n")
+            f.write("Width Shrink: a near-full-width image with side gap <= 10% of column is shrunk so each side gets 15%.\n")
             f.write("=" * 140 + "\n")
             f.write(f"Total Graphics in Document: {len(step1_log)}   |   Total Resized: {step1}   |   Step 2: Disabled (Step 1 only)\n")
             f.write("=" * 140 + "\n")
