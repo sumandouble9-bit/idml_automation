@@ -10,6 +10,7 @@ sys.path.insert(0, HERE)
 import geometry as G
 import indesign_jobs
 from indesign_jobs import JS
+from width_boost import WidthBoost
 
 INPUT_DIR = os.path.join(REPO, "final_output_files", "idml_files")
 OUT_DIR = os.path.join(HERE, "output")
@@ -19,6 +20,9 @@ var NL = String.fromCharCode(10);
 var doc = app.activeDocument;
 doc.recompose();
 var pageH = doc.documentPreferences.pageHeight;
+var pageW = doc.documentPreferences.pageWidth;
+var SIDE_MIN_PCT = 15.0;   // every image must leave >= this % of the column blank on EACH side
+var GATE_MAX_PCT = 10.0;   // the 40-50% / 30-40% height bands resize only when each side gap <= this %
 
 function isLogo(n) {
     if (!n) return false;
@@ -29,6 +33,25 @@ function isLogo(n) {
 function frameBoxH(page) {
     var mp = page.marginPreferences;
     return (pageH - mp.bottom) - mp.top;
+}
+
+function frameBoxW(page) {
+    var mp = page.marginPreferences;
+    return (pageW - mp.right) - mp.left;
+}
+
+// The actual placed-picture width (from the graphic), not the frame. For a small image centered in a
+// column-wide frame this is the real picture width, so its true side gaps can be measured.
+function contentW(fr) {
+    try { if (fr.graphics.length > 0) { var gb = fr.graphics[0].geometricBounds; return gb[3] - gb[1]; } } catch(e) {}
+    return frameW(fr);
+}
+
+// One side's blank gap as a % of the column, for a centered image: (column - picture) / 2 / column.
+function sideGapPct(picW, colW) {
+    if (colW <= 0) return 0;
+    var g = (colW - picW) / 2 / colW * 100;
+    return g < 0 ? 0 : g;
 }
 
 function frameH(fr) {
@@ -66,23 +89,29 @@ function resizeTo(fr, g, targetH) {
     } catch(e) {}
 }
 
-// Band logic requested (pct = FULL block height (image + caption) as % of the text frame):
-// 90% – 100%: shrink by 30%
-// 80% –  90%: shrink by 30%
-// 70% –  80%: shrink by 35%
-// 60% –  70%: shrink by 30%
-// 50% –  60%: shrink by 30%
-// 40% –  50%: shrink TO 32%   (set the block to 32% of the frame)
-// 30% –  40%: shrink TO 30%   (set the block to 30% of the frame)
-// < 30%: deferred / not resized
-// mode "by" -> reduce the block height by value%; mode "to" -> set the block to value% of the frame.
+// Band logic (pct = FULL block height (image + caption) as % of the text frame). Each "by" band shrinks
+// the block by a flat base%; each "to" band sets the block to base% of the frame. Bases per band:
+// 90% – 100%: by 40                                (always)
+// 80% –  90%: by 35                                (always)
+// 70% –  80%: by 30                                (always)
+// 60% –  70%: by 30                                (always)
+// 50% –  60%: by 30                                (always)
+// 40% –  50%: by 35               -- GATED: only when each side gap <= 10% of the column
+// 35% –  40%: TO 30% of frame     -- GATED: only when each side gap <= 10% of the column
+// 30% –  35%: GROW TO 40% of frame -- always (no side-gap condition)
+// < 30%: not resized
+// mode "by" -> reduce the block height by (base - extra)%; mode "to" -> set the block to base% of frame.
+// gated -> this height band resizes only when the image already has <= 10% side gaps on BOTH sides.
 function bandPlan(pct) {
-    if (pct >= 80) return { mode: "by", value: 30 };    // 80-100%
-    if (pct >= 70) return { mode: "by", value: 35 };    // 70-80%
-    if (pct >= 50) return { mode: "by", value: 30 };    // 50-70%
-    if (pct >= 40) return { mode: "to", value: 32 };    // 40-50% -> 32% of frame
-    if (pct >= 30) return { mode: "to", value: 30 };    // 30-40% -> 30% of frame
-    return { mode: "none", value: 0 };
+    if (pct >= 90) return { mode: "by", base: 40, floor: 90, gated: false };   // 90-100%
+    if (pct >= 80) return { mode: "by", base: 35, floor: 80, gated: false };   // 80-90%
+    if (pct >= 70) return { mode: "by", base: 30, floor: 70, gated: false };   // 70-80%
+    if (pct >= 60) return { mode: "by", base: 30, floor: 60, gated: false };   // 60-70%
+    if (pct >= 50) return { mode: "by", base: 30, floor: 50, gated: false };   // 50-60%
+    if (pct >= 40) return { mode: "by", base: 35, floor: 40, gated: true };    // 40-50% (needs <=10% side gaps)
+    if (pct >= 35) return { mode: "to", base: 30, floor: 35, gated: true };    // 35-40% -> 30% of frame (needs <=10% side gaps)
+    if (pct >= 30) return { mode: "to", base: 40, floor: 30, gated: false, grow: true };  // 30-35% -> GROW to 40% of frame (no side-gap condition)
+    return { mode: "none", base: 0, floor: 0, gated: false };
 }
 
 function bandName(pct) {
@@ -92,7 +121,8 @@ function bandName(pct) {
     if (pct >= 60) return "60-70%";
     if (pct >= 50) return "50-60%";
     if (pct >= 40) return "40-50%";
-    if (pct >= 30) return "30-40%";
+    if (pct >= 35) return "35-40%";
+    if (pct >= 30) return "30-35%";
     return "<30%";
 }
 
@@ -217,6 +247,31 @@ for (var g = 0; g < gs.length; g++) {
         var capText = capInfo.text;
         var originH = imgH + capH;
         var pct = (originH / fh) * 100;
+
+        // WIDTH FIT (only for the 30-40% bands: 30-35% and 35-40%): the image must leave at least
+        // SIDE_MIN_PCT% of the column blank on EACH side. The maximum picture width is therefore
+        // column * (1 - 2*SIDE_MIN_PCT/100). The real picture width is read from the placed graphic, so a
+        // small centered image already inside those gutters is left alone; only an image wider than that is
+        // scaled down (aspect kept) to it.
+        if (pct >= 30 && pct < 40) {
+            var colW = frameBoxW(page);
+            var maxPicW = colW * (1 - 2 * SIDE_MIN_PCT / 100);
+            var picW = contentW(fr);
+            if (picW > maxPicW + 1 && maxPicW >= 36) {
+                var wScale = maxPicW / picW;
+                resizeTo(fr, gr, frameH(fr) * wScale);    // scale the whole image down to the gutter width
+                cnt++;
+                logs.push([nm, pgN,
+                           picW.toFixed(1) + " pt wide (side gaps " + sideGapPct(picW, colW).toFixed(1) + "%)",
+                           (picW * wScale).toFixed(1) + " pt wide (side gaps " + SIDE_MIN_PCT.toFixed(0) + "%)",
+                           "RESIZED",
+                           "Width: side gaps < " + SIDE_MIN_PCT.toFixed(0) + "% -> fit to " + maxPicW.toFixed(1) + " pt (" + SIDE_MIN_PCT.toFixed(0) + "% each side)"].join(" | "));
+                imgH = frameH(fr); imgW = frameW(fr);     // refresh for the height band below
+                originH = imgH + capH;
+                pct = (originH / fh) * 100;
+            }
+        }
+
         var plan = bandPlan(pct);
 
         var origStr = originH.toFixed(1) + " pt (" + pct.toFixed(1) + "% of frame)" +
@@ -227,14 +282,26 @@ for (var g = 0; g < gs.length; g++) {
             continue;
         }
 
-        // "by"  -> reduce the combined block height by value%.
-        // "to"  -> set the combined block height to value% of the frame height.
-        var targetTotal = (plan.mode === "to") ? fh * (plan.value / 100) : originH * (1 - plan.value / 100);
+        // GATE: the 40-50% and 30-40% bands resize only when the image already sits near full width --
+        // each side gap <= GATE_MAX_PCT% of the column. Otherwise the image is left at its current size.
+        if (plan.gated) {
+            var sg = sideGapPct(contentW(fr), frameBoxW(page));
+            if (sg > GATE_MAX_PCT) {
+                logs.push([nm, pgN, origStr, "-", "NOT RESIZED", "Band " + bandName(pct) + " but side gaps " + sg.toFixed(1) + "% > " + GATE_MAX_PCT.toFixed(0) + "% -> not height-resized"].join(" | "));
+                continue;
+            }
+        }
+
+        // "by"  -> reduce the block height by base%.
+        // "to"  -> set the combined block height to base% of the frame height.
+        var shrinkPct = plan.base;
+        var targetTotal = (plan.mode === "to") ? fh * (plan.base / 100) : originH * (1 - shrinkPct / 100);
         var nhImg = targetTotal - capH;
         if (nhImg < 36) nhImg = 36; // Floor safety to prevent negative/zero image height
 
-        if (imgH - nhImg <= 1) {
-            logs.push([nm, pgN, origStr, "-", "NOT RESIZED", "Band " + bandName(pct) + " target would change the image <= 1 pt (or would enlarge it) -> left as-is"].join(" | "));
+        var noChange = plan.grow ? (Math.abs(imgH - nhImg) <= 1) : (imgH - nhImg <= 1);
+        if (noChange) {
+            logs.push([nm, pgN, origStr, "-", "NOT RESIZED", "Band " + bandName(pct) + " target would change the image <= 1 pt" + (plan.grow ? "" : " (or would enlarge it)") + " -> left as-is"].join(" | "));
             continue;
         }
 
@@ -249,7 +316,9 @@ for (var g = 0; g < gs.length; g++) {
         var newStr = newTotal.toFixed(1) + " pt (" + newPct.toFixed(1) + "% of frame)" +
             (capH > 0 ? " [Image: " + nhImg.toFixed(1) + " x " + nwImg.toFixed(1) + " pt + Fig Caption: " + capH.toFixed(1) + " pt]" : " [Image: " + nhImg.toFixed(1) + " x " + nwImg.toFixed(1) + " pt]");
 
-        var actionStr = (plan.mode === "to") ? ("shrunk to " + plan.value + "% of frame") : ("shrunk by " + plan.value + "%");
+        var actionStr = (plan.mode === "to")
+            ? ((plan.grow ? "grown to " : "shrunk to ") + plan.base + "% of frame")
+            : ("shrunk by " + plan.base + "%");
         logs.push([nm, pgN, origStr, newStr, "RESIZED", "Band " + bandName(pct) + " -> " + actionStr].join(" | "));
     } catch(eItem) {
         logs.push([(nameOf(gs[g]) || ("Graphic_" + (g + 1))), "-", "-", "-", "ERROR", eItem.message].join(" | "));
@@ -357,14 +426,19 @@ class Step1Pipeline:
             f.write(f"STEP 1 Image Resize Log for {bid}\n")
             f.write("=" * 140 + "\n")
             f.write("Band Rules Applied (based on FULL block height = image + caption as % of text frame):\n")
-            f.write("  90% - 100% of frame -> shrink image by 30%\n")
-            f.write("  80% -  90% of frame -> shrink image by 30%\n")
-            f.write("  70% -  80% of frame -> shrink image by 35%\n")
-            f.write("  60% -  70% of frame -> shrink image by 30%\n")
-            f.write("  50% -  60% of frame -> shrink image by 30%\n")
-            f.write("  40% -  50% of frame -> shrink image TO 32% of frame\n")
-            f.write("  30% -  40% of frame -> shrink image TO 30% of frame\n")
+            f.write("  90% - 100% of frame -> shrink image by 40\n")
+            f.write("  80% -  90% of frame -> shrink image by 35\n")
+            f.write("  70% -  80% of frame -> shrink image by 30\n")
+            f.write("  60% -  70% of frame -> shrink image by 30\n")
+            f.write("  50% -  60% of frame -> shrink image by 30\n")
+            f.write("  40% -  50% of frame -> shrink image by 35   (only when each side gap <= 10% of column)\n")
+            f.write("  35% -  40% of frame -> shrink image TO 30% of frame   (only when each side gap <= 10% of column)\n")
+            f.write("  30% -  35% of frame -> GROW image TO 40% of frame   (always, no side-gap condition)\n")
             f.write("  < 30% of frame      -> NOT RESIZED (deferred / below 30%)\n")
+            f.write("Width Rule (only for 30-40% bands): the image must keep at least 15% of the column blank on EACH side\n")
+            f.write("  -> an image wider than column*(1 - 2*15%) is scaled down to that width (aspect kept).\n")
+            f.write("Width Boost (by width % of column, width only): < 25% -> NOT resized; 25-35% -> 45%; 35-40% -> 50%; 40-45% -> 55%; 45-50% -> 50%.\n")
+            f.write("Width Shrink: a near-full-width image with side gap <= 6 pt is shrunk so each side gets 12 pt.\n")
             f.write("=" * 140 + "\n")
             f.write(f"Total Graphics in Document: {len(step1_log)}   |   Total Resized: {step1}   |   Step 2: Disabled (Step 1 only)\n")
             f.write("=" * 140 + "\n")
@@ -386,7 +460,10 @@ class Step1Pipeline:
         indesign_jobs.open_doc(self._app, idml)
         plans = self._plans_from_doc()
         step1, step1_log = Step1BandResizer(self._app).resize()
-        print(f"[{self.LABEL}] {bid}: {len(plans)} image(s); step1 resized: {step1} (Step 2 disabled)")
+        wcount, wlog = WidthBoost(self._app).apply()
+        if wlog:
+            step1_log += wlog
+        print(f"[{self.LABEL}] {bid}: {len(plans)} image(s); step1 resized: {step1}; width-boosted: {wcount}")
 
         out_idml = os.path.join(book_out, bid + ".idml")
         out_pdf = os.path.join(book_out, bid + ".pdf")
