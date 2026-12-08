@@ -332,14 +332,20 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
                             if "toc" in style.lower() or "content" in style.lower():
                                 for csr in psr.findall(".//CharacterStyleRange"):
                                     for cnt in csr.findall(".//Content"):
-                                        if cnt.text and "\t" in cnt.text:
-                                            for line in cnt.text.split("\r"):
-                                                if "\t" in line:
-                                                    parts = line.split("\t")
-                                                    t = parts[0].strip()
-                                                    old_p = parts[1].strip()
-                                                    if t:
-                                                        toc_items.append((t, old_p))
+                                        if not cnt.text:
+                                            continue
+                                        for line in cnt.text.split("\r"):
+                                            if "\t" in line:
+                                                parts = line.split("\t")
+                                                t = parts[0].strip()
+                                                old_p = parts[1].strip()
+                                                if t:
+                                                    toc_items.append((t, old_p))
+                                            else:
+                                                # Word-imported numbered-list TOC: title only, no tab/page yet
+                                                t = line.strip()
+                                                if t:
+                                                    toc_items.append((t, ""))
                     except Exception:
                         pass
 
@@ -428,33 +434,47 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
                         for psr in root.findall(".//ParagraphStyleRange"):
                             style = psr.attrib.get("AppliedParagraphStyle", "")
                             if "toc" in style.lower() or "content" in style.lower():
+                                # Disable hyphenation on TOC paragraphs so a long title wraps
+                                # to the next line instead of breaking with a "-".
+                                if psr.attrib.get("Hyphenation", "true").lower() != "false":
+                                    psr.attrib["Hyphenation"] = "false"
+                                    story_changed = True
                                 for csr in psr.findall(".//CharacterStyleRange"):
                                     for cnt in csr.findall(".//Content"):
-                                        if cnt.text and "\t" in cnt.text:
-                                            lines = cnt.text.split("\r")
-                                            new_lines = []
-                                            cnt_changed = False
-                                            for line in lines:
-                                                if "\t" in line:
-                                                    parts = line.split("\t")
-                                                    t = parts[0].strip()
-                                                    old_p = parts[1].strip()
-                                                    if t in page_mapping:
-                                                        real_p = str(page_mapping[t])
-                                                        if real_p != old_p:
-                                                            new_lines.append(f"{parts[0]}\t{real_p}")
-                                                            cnt_changed = True
-                                                            updated_count += 1
-                                                        else:
-                                                            new_lines.append(line)
+                                        if not cnt.text:
+                                            continue
+                                        lines = cnt.text.split("\r")
+                                        new_lines = []
+                                        cnt_changed = False
+                                        for line in lines:
+                                            if "\t" in line:
+                                                parts = line.split("\t")
+                                                t = parts[0].strip()
+                                                old_p = parts[1].strip()
+                                                if t in page_mapping:
+                                                    real_p = str(page_mapping[t])
+                                                    if real_p != old_p:
+                                                        new_lines.append(f"{parts[0]}\t{real_p}")
+                                                        cnt_changed = True
+                                                        updated_count += 1
                                                     else:
                                                         new_lines.append(line)
                                                 else:
                                                     new_lines.append(line)
+                                            else:
+                                                # No tab yet — Word-imported numbered-list TOC: append tab+page
+                                                t = line.strip()
+                                                if t and t in page_mapping:
+                                                    real_p = str(page_mapping[t])
+                                                    new_lines.append(f"{line}\t{real_p}")
+                                                    cnt_changed = True
+                                                    updated_count += 1
+                                                else:
+                                                    new_lines.append(line)
 
-                                            if cnt_changed:
-                                                cnt.text = "\r".join(new_lines)
-                                                story_changed = True
+                                        if cnt_changed:
+                                            cnt.text = "\r".join(new_lines)
+                                            story_changed = True
 
                         if story_changed:
                             data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
