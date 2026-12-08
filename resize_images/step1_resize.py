@@ -15,6 +15,7 @@ from gap_normalizer import GapNormalizer
 from table_gap_fit import TableGapFit
 from caption_gap_fit import CaptionGapFit
 from body_gap_fit import BodyGapFit
+from trim_blank_pages import TrimBlankPages
 
 INPUT_DIR = os.path.join(REPO, "final_output_files", "idml_files")
 OUT_DIR = os.path.join(HERE, "output")
@@ -474,16 +475,22 @@ class Step1Pipeline:
         indesign_jobs.export_idml(self._app, out_idml)
         indesign_jobs.close_doc(self._app)
         indesign_jobs.open_doc(self._app, out_idml)
+        pdf_written = None
         try:
             indesign_jobs.export_pdf(self._app, out_pdf)
+            pdf_written = out_pdf
         except Exception as exc:
             alt_pdf = os.path.join(book_out, bid + "_new.pdf")
             try:
                 indesign_jobs.export_pdf(self._app, alt_pdf)
+                pdf_written = alt_pdf
                 print(f"[{self.LABEL}] {os.path.basename(out_pdf)} was locked (open?); wrote {os.path.basename(alt_pdf)} instead.")
             except Exception as exc2:
                 print(f"[{self.LABEL}] PDF export failed: {exc2}")
         indesign_jobs.close_doc(self._app)
+
+        if pdf_written:
+            TrimBlankPages().apply(pdf_written)
 
         step1_report = os.path.join(book_out, bid + "_step1_log.txt")
         self._write_step1_log(step1_report, bid, step1, step1_log)
