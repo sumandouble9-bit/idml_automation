@@ -131,6 +131,7 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn, translation_credi
     p0 = ET.Element("ParagraphStyleRange", {
         "AppliedParagraphStyle": "ParagraphStyle/verso_title",
         "Justification": "CenterAlign",
+        "Hyphenation": "false",
     })
     
     # Split title lines if multi-line to preserve line breaks
@@ -160,6 +161,7 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn, translation_credi
     p_trans = ET.Element("ParagraphStyleRange", {
         "AppliedParagraphStyle": "ParagraphStyle/copyright_text",
         "Justification": "CenterAlign",
+        "Hyphenation": "false",
     })
     trans_text = translation_credit or "Translated from the English by Double9 Books Editorial Team"
     _make_csr(p_trans, trans_text, pt=11, bold=True, br_count=1)
@@ -169,6 +171,7 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn, translation_credi
     p1 = ET.Element("ParagraphStyleRange", {
         "AppliedParagraphStyle": "ParagraphStyle/copyright_text",
         "Justification": "CenterAlign",
+        "Hyphenation": "false",
     })
     csr1 = ET.SubElement(p1, "CharacterStyleRange", {
         "AppliedCharacterStyle": r"CharacterStyle/$ID/[No character style]",
@@ -222,6 +225,7 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn, translation_credi
     p3_imprint = ET.Element("ParagraphStyleRange", {
         "AppliedParagraphStyle": "ParagraphStyle/copyright_text",
         "Justification": "CenterAlign",
+        "Hyphenation": "false",
     })
     csr_imp_it = ET.SubElement(p3_imprint, "CharacterStyleRange", {
         "AppliedCharacterStyle": r"CharacterStyle/$ID/[No character style]",
@@ -242,6 +246,7 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn, translation_credi
     p4 = ET.Element("ParagraphStyleRange", {
         "AppliedParagraphStyle": "ParagraphStyle/copyright_text",
         "Justification": "CenterAlign",
+        "Hyphenation": "false",
     })
     csr4 = ET.SubElement(p4, "CharacterStyleRange", {
         "AppliedCharacterStyle": r"CharacterStyle/$ID/[No character style]",

@@ -126,6 +126,7 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn):
     p0 = ET.Element("ParagraphStyleRange", {
         "AppliedParagraphStyle": "ParagraphStyle/verso_title",
         "Justification": "CenterAlign",
+        "Hyphenation": "false",
     })
     
     # Split title lines if multi-line to preserve line breaks
@@ -155,6 +156,7 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn):
     p1 = ET.Element("ParagraphStyleRange", {
         "AppliedParagraphStyle": "ParagraphStyle/copyright_text",
         "Justification": "CenterAlign",
+        "Hyphenation": "false",
     })
     csr1 = ET.SubElement(p1, "CharacterStyleRange", {
         "AppliedCharacterStyle": r"CharacterStyle/$ID/[No character style]",
@@ -205,6 +207,7 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn):
     p4 = ET.Element("ParagraphStyleRange", {
         "AppliedParagraphStyle": "ParagraphStyle/copyright_text",
         "Justification": "CenterAlign",
+        "Hyphenation": "false",
     })
     csr4 = ET.SubElement(p4, "CharacterStyleRange", {
         "AppliedCharacterStyle": r"CharacterStyle/$ID/[No character style]",

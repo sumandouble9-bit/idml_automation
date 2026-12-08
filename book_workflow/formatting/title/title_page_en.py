@@ -252,6 +252,10 @@ def apply(target_dir, reference_dir):
             del story_elem.attrib[attr]
 
     story_psrs = [e for e in story_elem.iter() if lname(e.tag) == "ParagraphStyleRange"]
+    # Turn off hyphenation on every title-page paragraph so long titles wrap
+    # to the next line instead of breaking with a "-".
+    for _psr in story_psrs:
+        _psr.set("Hyphenation", "false")
     if len(story_psrs) < 4:
         raise RuntimeError("Reference title story has fewer than 4 ParagraphStyleRanges.")
 

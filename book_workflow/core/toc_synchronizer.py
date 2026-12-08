@@ -422,9 +422,55 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
     updated_count = 0
     temp_zip = idml_path.with_suffix(".temp.idml")
 
+    # Paragraph-style name keywords whose PSRs must always have Hyphenation="false" —
+    # TOC lines, title page, copyright page. InDesign drops the attribute during the
+    # injection round-trip, so we re-apply it here before the final PDF export.
+    NO_HYPH_KEYS = (
+        "toc", "content",
+        "main_page_title", "author_name",
+        "verso_title", "verso_author",
+        "copyright_text", "doublenine_books",
+        "centre_align", "about_the_auther",
+    )
+
     with zipfile.ZipFile(idml_path, "r") as zin, zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
             data = zin.read(item.filename)
+            # Re-apply Hyphenation="false" on title / copyright / TOC PSRs in every Story.
+            # Count changes into updated_count so the export stage re-exports the PDF.
+            if item.filename.startswith("Stories/Story_"):
+                try:
+                    _hroot = ET.fromstring(data)
+                    _hchanged = False
+                    for _psr in _hroot.findall(".//ParagraphStyleRange"):
+                        _st = _psr.attrib.get("AppliedParagraphStyle", "").lower()
+                        if any(k in _st for k in NO_HYPH_KEYS):
+                            if _psr.attrib.get("Hyphenation", "true").lower() != "false":
+                                _psr.attrib["Hyphenation"] = "false"
+                                _hchanged = True
+                                updated_count += 1
+                    if _hchanged:
+                        data = ET.tostring(_hroot, encoding="utf-8", xml_declaration=True)
+                except Exception:
+                    pass
+            # Also force Hyphenation="false" on the matching ParagraphStyle definitions.
+            if item.filename.endswith("Resources/Styles.xml"):
+                try:
+                    _sroot = ET.fromstring(data)
+                    _schanged = False
+                    for _ps in _sroot.iter():
+                        if lname(_ps.tag) != "ParagraphStyle":
+                            continue
+                        _nm = (_ps.attrib.get("Name", "") + " " + _ps.attrib.get("Self", "")).lower()
+                        if any(k in _nm for k in NO_HYPH_KEYS):
+                            if _ps.attrib.get("Hyphenation", "true").lower() != "false":
+                                _ps.attrib["Hyphenation"] = "false"
+                                _schanged = True
+                                updated_count += 1
+                    if _schanged:
+                        data = ET.tostring(_sroot, encoding="utf-8", xml_declaration=True)
+                except Exception:
+                    pass
             if item.filename.startswith("Stories/Story_"):
                 raw = data.decode("utf-8", errors="ignore")
                 if "toc" in raw.lower() or "content" in raw.lower():
