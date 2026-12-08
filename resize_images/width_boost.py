@@ -6,27 +6,14 @@ sys.path.insert(0, HERE)
 
 from indesign_jobs import JS
 
-# Width-boost table, keyed on the COMBINED width as a % of the column (two side-by-side images count as
-# ONE combined width spanning both):
-#   < 20%      ->  NOT resized (left as-is)
-#   20% - 25%  ->  widen to 45% of the column
-#   25% - 30%  ->  widen to 40% of the column
-#   30% - 35%  ->  widen to 45% of the column
-#   35% - 40%  ->  widen to 50% of the column
-#   40% - 45%  ->  widen to 55% of the column
-#   45% - 50%  ->  widen to 50% of the column
-# Separately, a near-full-width unit whose side gap is <= 10% of the column is shrunk so each side gets 15%.
-# The boost changes WIDTH only (horizontal scale); every image in a side-by-side group is scaled by the
-# same factor. It runs in the same Step 1 pass, right after the height band resize, so the height band
-# stays as Step 1 set it.
 _WIDTH_BOOST_JS = r'''
 var NL = String.fromCharCode(10);
 var doc = app.activeDocument;
 try { doc.recompose(); } catch(e) {}
 try { doc.viewPreferences.rulerOrigin = RulerOrigin.PAGE_ORIGIN; } catch(e) {}
 var pageW = doc.documentPreferences.pageWidth;
-var SIDE_GAP_TRIGGER_PCT = 10.0; // only when each side gap is <= this % of the column do we widen the gap
-var SIDE_GAP_TARGET_PCT = 15.0;  // ... and then set each side to this % of the column of blank
+var SIDE_GAP_TRIGGER_PCT = 10.0;
+var SIDE_GAP_TARGET_PCT = 15.0;
 
 function isLogo(n) {
     if (!n) return false;
@@ -45,9 +32,8 @@ function anchoredInText(fr) {
     } catch(e) { return false; }
 }
 
-// From the current combined width % of the column, the target width % (0 = no boost).
-// Units below 20% of the column width are NOT resized (left as-is).
 function targetPct(pct) {
+    // Target width % of the column for a combined width %; 0 means no boost (under 20% is left as-is).
     if (pct >= 45 && pct < 50) return 50;
     if (pct >= 40 && pct < 45) return 55;
     if (pct >= 35 && pct < 40) return 50;
@@ -57,17 +43,18 @@ function targetPct(pct) {
     return 0;
 }
 
-// Scale ONE image's width only (horizontal), then refit its frame to the content.
 function scaleW(it, factor) {
+    // Scale one image's width only (horizontal), then refit its frame to the content.
     it.g.horizontalScale = it.g.horizontalScale * factor;
     it.fr.fit(FitOptions.FRAME_TO_CONTENT);
     try { it.fr.fit(FitOptions.CENTER_CONTENT); } catch(e) {}
 }
 
-// Two images are "side by side" (one line) when their vertical ranges overlap.
-function vOverlap(a, b) { return (a.y1 < b.y2 - 1) && (b.y1 < a.y2 - 1); }
+function vOverlap(a, b) {
+    // Two images are side by side (one line) when their vertical ranges overlap.
+    return (a.y1 < b.y2 - 1) && (b.y1 < a.y2 - 1);
+}
 
-// Collect every anchored, non-logo image with its page-relative bounds + its graphic, keyed by page.
 var gs = doc.allGraphics;
 var pages = {};
 for (var i = 0; i < gs.length; i++) {
@@ -86,7 +73,7 @@ for (var i = 0; i < gs.length; i++) {
             var mp = page.marginPreferences;
             pages[off] = { label: "p." + (off + 1), colLeft: mp.left, colRight: pageW - mp.right, items: [] };
         }
-        var pb = fr.graphics[0].geometricBounds;   // [y1, x1, y2, x2], page-relative
+        var pb = fr.graphics[0].geometricBounds;
         pages[off].items.push({ g: fr.graphics[0], fr: fr, name: nm, y1: pb[0], x1: pb[1], y2: pb[2], x2: pb[3] });
     } catch(eItem) {}
 }
@@ -116,7 +103,6 @@ for (var off in pages) {
             }
         }
 
-        // combined span of the group (one image, or two+ side by side) = both images' width
         var minLeft = group[0].x1, maxRight = group[0].x2, names = [group[0].name];
         for (var k = 1; k < group.length; k++) {
             if (group[k].x1 < minLeft) minLeft = group[k].x1;
@@ -129,7 +115,6 @@ for (var off in pages) {
         var sideGapPct = (colW - combW) / 2 / colW * 100;
         var tag = (group.length > 1 ? " (" + group.length + " imgs)" : "");
 
-        // Near-full-width unit: side gap <= trigger% -> shrink so each side gets SIDE_GAP_TARGET_PCT%.
         if (sideGapPct <= SIDE_GAP_TRIGGER_PCT) {
             var targetComb = colW * (1 - 2 * SIDE_GAP_TARGET_PCT / 100);
             if (targetComb > 0 && targetComb < combW - 0.5) {
@@ -154,7 +139,7 @@ for (var off in pages) {
         var tgt = targetPct(pct);
         if (tgt <= 0) continue;
         var targetComb = colW * tgt / 100;
-        if (targetComb <= combW + 1) continue;   // only widen, never shrink here
+        if (targetComb <= combW + 1) continue;
 
         for (var k = 0; k < group.length; k++) scaleW(group[k], targetComb / combW);
         cnt += group.length;
@@ -171,7 +156,7 @@ for (var off in pages) {
 
 
 class WidthBoost:
-    """Widens anchored images by their width % of the column (25-35% -> 40%, 35-45% -> 50%), width only."""
+    """Widen anchored images by their width % of the column (25-35% -> 40%, 35-45% -> 50%), width only."""
 
     def __init__(self, app=None):
         self._app = app

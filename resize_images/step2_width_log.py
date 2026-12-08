@@ -8,8 +8,8 @@ sys.path.insert(0, HERE)
 import indesign_jobs
 from indesign_jobs import JS
 
-STEP1_DIR = os.path.join(HERE, "output")          # step 1 output (input for this step)
-OUT_DIR = os.path.join(HERE, "step2_output")      # this step's output (new step 2)
+STEP1_DIR = os.path.join(HERE, "output")
+OUT_DIR = os.path.join(HERE, "step2_output")
 
 _WIDTH_JS = r'''
 var NL = String.fromCharCode(10);
@@ -35,15 +35,14 @@ function anchoredInText(fr) {
     } catch(e) { return false; }
 }
 
-// The placed-picture bounds (the real image), falling back to the frame when no graphic is present.
 function picBounds(fr) {
+    // The placed-picture bounds, falling back to the frame when no graphic is present.
     try { if (fr.graphics.length > 0) return fr.graphics[0].geometricBounds; } catch(e) {}
     return fr.geometricBounds;
 }
 
-// Collect every anchored, non-logo image with its page-relative bounds, keyed by page offset.
 var gs = doc.allGraphics;
-var pages = {};   // offset -> { label, colLeft, colRight, items: [ {name, y1, x1, y2, x2} ] }
+var pages = {};
 
 for (var g = 0; g < gs.length; g++) {
     try {
@@ -64,14 +63,13 @@ for (var g = 0; g < gs.length; g++) {
             var mp = page.marginPreferences;
             pages[off] = { label: "p." + (off + 1), colLeft: mp.left, colRight: pageW - mp.right, items: [] };
         }
-        var pb = picBounds(fr);   // [y1, x1, y2, x2], page-relative (ruler origin = page)
+        var pb = picBounds(fr);
         pages[off].items.push({ name: nm, y1: pb[0], x1: pb[1], y2: pb[2], x2: pb[3] });
     } catch(eItem) {}
 }
 
-// Two images are "side by side" (one line) when their vertical ranges overlap. Such a run is reported as
-// ONE row whose width spans from the leftmost picture edge to the rightmost -- i.e. both images' width.
 function vOverlap(a, b) {
+    // Two images are side by side (one line) when their vertical ranges overlap.
     return (a.y1 < b.y2 - 1) && (b.y1 < a.y2 - 1);
 }
 
@@ -87,7 +85,6 @@ for (var off in pages) {
         if (used[i]) continue;
         var group = [its[i]];
         used[i] = true;
-        // greedily pull in any later image that overlaps vertically with anything already in the group
         var grew = true;
         while (grew) {
             grew = false;
@@ -98,7 +95,6 @@ for (var off in pages) {
                 }
             }
         }
-        // combined span of the group (one image, or two+ side by side)
         var minLeft = group[0].x1, maxRight = group[0].x2, names = [group[0].name];
         for (var k = 1; k < group.length; k++) {
             if (group[k].x1 < minLeft) minLeft = group[k].x1;

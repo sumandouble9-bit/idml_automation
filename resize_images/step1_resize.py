@@ -11,6 +11,10 @@ import geometry as G
 import indesign_jobs
 from indesign_jobs import JS
 from width_boost import WidthBoost
+from gap_normalizer import GapNormalizer
+from table_gap_fit import TableGapFit
+from caption_gap_fit import CaptionGapFit
+from body_gap_fit import BodyGapFit
 
 INPUT_DIR = os.path.join(REPO, "final_output_files", "idml_files")
 OUT_DIR = os.path.join(HERE, "output")
@@ -21,8 +25,8 @@ var doc = app.activeDocument;
 doc.recompose();
 var pageH = doc.documentPreferences.pageHeight;
 var pageW = doc.documentPreferences.pageWidth;
-var SIDE_MIN_PCT = 15.0;   // every image must leave >= this % of the column blank on EACH side
-var GATE_MAX_PCT = 10.0;   // the 40-50% / 30-40% height bands resize only when each side gap <= this %
+var SIDE_MIN_PCT = 15.0;
+var GATE_MAX_PCT = 10.0;
 
 function isLogo(n) {
     if (!n) return false;
@@ -40,15 +44,14 @@ function frameBoxW(page) {
     return (pageW - mp.right) - mp.left;
 }
 
-// The actual placed-picture width (from the graphic), not the frame. For a small image centered in a
-// column-wide frame this is the real picture width, so its true side gaps can be measured.
 function contentW(fr) {
+    // The actual placed-picture width (from the graphic), not the frame.
     try { if (fr.graphics.length > 0) { var gb = fr.graphics[0].geometricBounds; return gb[3] - gb[1]; } } catch(e) {}
     return frameW(fr);
 }
 
-// One side's blank gap as a % of the column, for a centered image: (column - picture) / 2 / column.
 function sideGapPct(picW, colW) {
+    // One side's blank gap as a % of the column, for a centered image.
     if (colW <= 0) return 0;
     var g = (colW - picW) / 2 / colW * 100;
     return g < 0 ? 0 : g;
@@ -89,32 +92,19 @@ function resizeTo(fr, g, targetH) {
     } catch(e) {}
 }
 
-// Band logic (pct = FULL block height (image + caption) as % of the text frame). Each "by" band shrinks
-// the block by a flat base%; each "to" band sets the block to base% of the frame. Bases per band:
-// 90% – 100%: by 45                                (always)
-// 80% –  90%: by 45                                (always)
-// 70% –  80%: by 40                                (always)
-// 60% –  70%: by 35                                (always)
-// 50% –  60%: by 30                                (always)
-// 40% –  50%: by 35               -- GATED: only when each side gap <= 10% of the column
-// 35% –  40%: TO 30% of frame     -- GATED: only when each side gap <= 10% of the column
-// 30% –  35%: GROW TO 40% of frame -- always (no side-gap condition)
-// 25% –  30%: GROW TO 30% of frame -- always (no side-gap condition)
-// 20% –  25%: GROW TO 25% of frame -- always (no side-gap condition)
-// < 20%: not resized
-// mode "by" -> reduce the block height by base%; mode "to" -> set the block to base% of frame.
-// gated -> this height band resizes only when the image already has <= 10% side gaps on BOTH sides.
 function bandPlan(pct) {
-    if (pct >= 90) return { mode: "by", base: 45, floor: 90, gated: false };   // 90-100%
-    if (pct >= 80) return { mode: "by", base: 45, floor: 80, gated: false };   // 80-90%
-    if (pct >= 70) return { mode: "by", base: 40, floor: 70, gated: false };   // 70-80%
-    if (pct >= 60) return { mode: "by", base: 35, floor: 60, gated: false };   // 60-70%
-    if (pct >= 50) return { mode: "by", base: 30, floor: 50, gated: false };   // 50-60%
-    if (pct >= 40) return { mode: "by", base: 35, floor: 40, gated: true };    // 40-50% (needs <=10% side gaps)
-    if (pct >= 35) return { mode: "to", base: 30, floor: 35, gated: true };    // 35-40% -> 30% of frame (needs <=10% side gaps)
-    if (pct >= 30) return { mode: "to", base: 40, floor: 30, gated: false, grow: true };  // 30-35% -> GROW to 40% of frame
-    if (pct >= 25) return { mode: "to", base: 30, floor: 25, gated: false, grow: true };  // 25-30% -> GROW to 30% of frame
-    if (pct >= 20) return { mode: "to", base: 25, floor: 20, gated: false, grow: true };  // 20-25% -> GROW to 25% of frame
+    // Resize plan for a block height % of the frame: mode "by" shrinks by base%, "to" sets to base% of frame;
+    // gated bands resize only when each side gap is <= 10% of the column; grow bands enlarge.
+    if (pct >= 90) return { mode: "by", base: 45, floor: 90, gated: false };
+    if (pct >= 80) return { mode: "by", base: 45, floor: 80, gated: false };
+    if (pct >= 70) return { mode: "by", base: 40, floor: 70, gated: false };
+    if (pct >= 60) return { mode: "by", base: 35, floor: 60, gated: false };
+    if (pct >= 50) return { mode: "by", base: 30, floor: 50, gated: false };
+    if (pct >= 40) return { mode: "by", base: 35, floor: 40, gated: true };
+    if (pct >= 35) return { mode: "to", base: 30, floor: 35, gated: true };
+    if (pct >= 30) return { mode: "to", base: 40, floor: 30, gated: false, grow: true };
+    if (pct >= 25) return { mode: "to", base: 30, floor: 25, gated: false, grow: true };
+    if (pct >= 20) return { mode: "to", base: 25, floor: 20, gated: false, grow: true };
     return { mode: "none", base: 0, floor: 0, gated: false };
 }
 
@@ -132,15 +122,14 @@ function bandName(pct) {
     return "<20%";
 }
 
-// Detect caption paragraph (next paragraph or within same paragraph) and measure its height
 function getCaptionInfo(fr) {
+    // Find the image's caption (next paragraph, or within its own paragraph) and measure its height.
     try {
         var anchor = fr.parent;
         var imgPara = anchor.paragraphs[0];
         var story = imgPara.parentStory;
         var capPara = null;
 
-        // 1. Check paragraph immediately after the image
         try {
             var lastIdx = imgPara.insertionPoints[-1].index;
             if (lastIdx < story.characters.length) {
@@ -158,7 +147,6 @@ function getCaptionInfo(fr) {
             }
         } catch(eN) {}
 
-        // 2. Fallback: check if the image's own paragraph contains caption text
         if (!capPara) {
             try {
                 var selfText = String(imgPara.contents).replace(/^\s+/, "");
@@ -178,8 +166,6 @@ function getCaptionInfo(fr) {
         var lead = pts * 1.2;
         try {
             var ld = capPara.lines[0].leading;
-            // InDesign returns Leading.AUTO (enum value ~1635019122) when auto-leading is set.
-            // Only accept explicit numeric leading within a normal typographic range (<= 100 pt).
             if (ld > 0 && ld <= 100) lead = ld;
         } catch(eL) {}
         var sb = 0, sa = 0;
@@ -247,32 +233,26 @@ for (var g = 0; g < gs.length; g++) {
             continue;
         }
 
-        // Image height + Fig Caption height come together as Origin Height
         var capInfo = getCaptionInfo(fr);
         var capH = capInfo.height;
         var capText = capInfo.text;
         var originH = imgH + capH;
         var pct = (originH / fh) * 100;
 
-        // WIDTH FIT (only for the 30-40% bands: 30-35% and 35-40%): the image must leave at least
-        // SIDE_MIN_PCT% of the column blank on EACH side. The maximum picture width is therefore
-        // column * (1 - 2*SIDE_MIN_PCT/100). The real picture width is read from the placed graphic, so a
-        // small centered image already inside those gutters is left alone; only an image wider than that is
-        // scaled down (aspect kept) to it.
         if (pct >= 30 && pct < 40) {
             var colW = frameBoxW(page);
             var maxPicW = colW * (1 - 2 * SIDE_MIN_PCT / 100);
             var picW = contentW(fr);
             if (picW > maxPicW + 1 && maxPicW >= 36) {
                 var wScale = maxPicW / picW;
-                resizeTo(fr, gr, frameH(fr) * wScale);    // scale the whole image down to the gutter width
+                resizeTo(fr, gr, frameH(fr) * wScale);
                 cnt++;
                 logs.push([nm, pgN,
                            picW.toFixed(1) + " pt wide (side gaps " + sideGapPct(picW, colW).toFixed(1) + "%)",
                            (picW * wScale).toFixed(1) + " pt wide (side gaps " + SIDE_MIN_PCT.toFixed(0) + "%)",
                            "RESIZED",
                            "Width: side gaps < " + SIDE_MIN_PCT.toFixed(0) + "% -> fit to " + maxPicW.toFixed(1) + " pt (" + SIDE_MIN_PCT.toFixed(0) + "% each side)"].join(" | "));
-                imgH = frameH(fr); imgW = frameW(fr);     // refresh for the height band below
+                imgH = frameH(fr); imgW = frameW(fr);
                 originH = imgH + capH;
                 pct = (originH / fh) * 100;
             }
@@ -288,8 +268,6 @@ for (var g = 0; g < gs.length; g++) {
             continue;
         }
 
-        // GATE: the 40-50% and 30-40% bands resize only when the image already sits near full width --
-        // each side gap <= GATE_MAX_PCT% of the column. Otherwise the image is left at its current size.
         if (plan.gated) {
             var sg = sideGapPct(contentW(fr), frameBoxW(page));
             if (sg > GATE_MAX_PCT) {
@@ -298,12 +276,10 @@ for (var g = 0; g < gs.length; g++) {
             }
         }
 
-        // "by"  -> reduce the block height by base%.
-        // "to"  -> set the combined block height to base% of the frame height.
         var shrinkPct = plan.base;
         var targetTotal = (plan.mode === "to") ? fh * (plan.base / 100) : originH * (1 - shrinkPct / 100);
         var nhImg = targetTotal - capH;
-        if (nhImg < 36) nhImg = 36; // Floor safety to prevent negative/zero image height
+        if (nhImg < 36) nhImg = 36;
 
         var noChange = plan.grow ? (Math.abs(imgH - nhImg) <= 1) : (imgH - nhImg <= 1);
         if (noChange) {
@@ -336,6 +312,7 @@ doc.recompose();
 
 
 class Step1BandResizer:
+    """Run the STEP 1 band-table height resize (and 30-40% width fit) on the open document."""
 
     def __init__(self, app):
         self._app = app
@@ -355,6 +332,7 @@ class Step1BandResizer:
 
 
 class Plan:
+    """One placed image's allowed height range (max_h, min_h_abs) keyed by its link name."""
 
     def __init__(self, name, max_h, min_h):
         self.name = name
@@ -363,6 +341,7 @@ class Plan:
 
 
 class Step1Pipeline:
+    """Open a book IDML, run the STEP 1 resize + width-boost + gap passes, then export the IDML and PDF."""
 
     LABEL = "step1"
 
@@ -448,6 +427,7 @@ class Step1Pipeline:
             f.write("Width Boost (by COMBINED width % of column, width only; side-by-side images count as one):\n")
             f.write("  < 20% -> NOT resized; 20-25% -> 45%; 25-30% -> 40%; 30-35% -> 45%; 35-40% -> 50%; 40-45% -> 55%; 45-50% -> 50%.\n")
             f.write("Width Shrink: a near-full-width image with side gap <= 10% of column is shrunk so each side gets 15%.\n")
+            f.write("Gap Normalize: paragraph->image 2 mm, image->caption 1 mm, caption->next paragraph 2 mm (above/below skipped at top/bottom margin).\n")
             f.write("=" * 140 + "\n")
             f.write(f"Total Graphics in Document: {len(step1_log)}   |   Total Resized: {step1}   |   Step 2: Disabled (Step 1 only)\n")
             f.write("=" * 140 + "\n")
@@ -458,7 +438,8 @@ class Step1Pipeline:
                 f.write(ln + "\n")
 
     def process(self, book):
-        """Open one IDML, run STEP 1 only, export the IDML/PDF, and write the STEP 1 log."""
+        """Open one IDML, run STEP 1, export the IDML, then export the PDF from a fresh reopen of that saved
+        IDML (the live document's composition can be left unstable by the passes), and write the STEP 1 log."""
         idml, bid = self._resolve(book)
         if not os.path.isfile(idml):
             print(f"[{self.LABEL}] no IDML for {bid}: {idml}")
@@ -472,15 +453,36 @@ class Step1Pipeline:
         wcount, wlog = WidthBoost(self._app).apply()
         if wlog:
             step1_log += wlog
-        print(f"[{self.LABEL}] {bid}: {len(plans)} image(s); step1 resized: {step1}; width-boosted: {wcount}")
+        gcount, glog = GapNormalizer(self._app).apply()
+        if glog:
+            step1_log += glog
+        tcount, tlog = TableGapFit(self._app).apply()
+        if tlog:
+            step1_log += tlog
+        ccount, clog = CaptionGapFit(self._app).apply()
+        if clog:
+            step1_log += clog
+        bcount, blog = BodyGapFit(self._app).apply()
+        if blog:
+            step1_log += blog
+        print(f"[{self.LABEL}] {bid}: {len(plans)} image(s); step1 resized: {step1}; "
+              f"width-boosted: {wcount}; gaps set: {gcount}; image-tables fixed: {tcount}; "
+              f"captioned fixed: {ccount}; caption-less singles fixed: {bcount}")
 
         out_idml = os.path.join(book_out, bid + ".idml")
         out_pdf = os.path.join(book_out, bid + ".pdf")
         indesign_jobs.export_idml(self._app, out_idml)
+        indesign_jobs.close_doc(self._app)
+        indesign_jobs.open_doc(self._app, out_idml)
         try:
             indesign_jobs.export_pdf(self._app, out_pdf)
         except Exception as exc:
-            print(f"[{self.LABEL}] PDF export skipped (is {os.path.basename(out_pdf)} open?): {exc}")
+            alt_pdf = os.path.join(book_out, bid + "_new.pdf")
+            try:
+                indesign_jobs.export_pdf(self._app, alt_pdf)
+                print(f"[{self.LABEL}] {os.path.basename(out_pdf)} was locked (open?); wrote {os.path.basename(alt_pdf)} instead.")
+            except Exception as exc2:
+                print(f"[{self.LABEL}] PDF export failed: {exc2}")
         indesign_jobs.close_doc(self._app)
 
         step1_report = os.path.join(book_out, bid + "_step1_log.txt")
