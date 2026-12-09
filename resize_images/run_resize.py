@@ -7,12 +7,18 @@ sys.path.insert(0, HERE)
 import indesign_jobs
 from step1_resize import Step1Pipeline, INPUT_DIR
 from step2_width_log import Step2WidthLogger
+from dpi_boost import IdmlDpiPacker
+from display_quality import DisplayQuality
+
+REPO_ROOT = os.path.dirname(HERE)
 
 
 class ResizePipeline:
     """Runs the image-resize pipeline for each book over ONE InDesign connection:
         step1  final_output_files/idml_files -> resize_images/output  (band resize)
         step2  resize_images/output          -> resize_images/step2_output  (width/side-gap log only)
+        step3  resize_images/output          -> resize_images/output  (retag links to 300 dpi in place + log)
+       (once)  InDesign Default View          -> High Quality Display
     """
 
     def __init__(self, app=None):
@@ -34,7 +40,9 @@ class ResizePipeline:
         Step1Pipeline(self.app).process(book)
         print("[run_resize] STEP 2 - width / side-gap log", flush=True)
         Step2WidthLogger(self.app).process(book)
-        print(f"[run_resize] DONE {book} -> resize_images/output/{book}/ ; "
+        print("[run_resize] STEP 3 - dpi boost (retag links to 300 dpi)", flush=True)
+        print("  " + IdmlDpiPacker().pack_book(book, REPO_ROOT), flush=True)
+        print(f"[run_resize] DONE {book} -> resize_images/output/{book}/ (300 dpi) ; "
               f"width log -> resize_images/step2_output/{book}/", flush=True)
 
     def run(self, args):
@@ -49,6 +57,7 @@ class ResizePipeline:
         if self.app is None:
             print("[run_resize] could not connect to InDesign.", flush=True)
             return
+        print("[run_resize] " + DisplayQuality().apply(self.app), flush=True)
         for b in books:
             try:
                 self.process(b)
