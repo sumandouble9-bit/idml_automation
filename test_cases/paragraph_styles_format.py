@@ -16,6 +16,8 @@ var BLOCK      = __BLOCK__;
 var RIGHT      = __RIGHT__;
 var BLOCK_LEFT = __BLOCK_LEFT__;
 var doc = app.activeDocument;
+var _prevRedraw = app.scriptPreferences.enableRedraw;
+app.scriptPreferences.enableRedraw = false;
 function key(s){ return String(s).replace(/[^a-zA-Z0-9]/g, "").toLowerCase().substring(0, 60); }
 function isSkipStyle(sn){
     var skip = ["chapter","head","toc","title","copyright","verso","author","caption","folio","running","doublenine","master","index","verse","poem"];
@@ -77,6 +79,7 @@ for (var si = 0; si < doc.stories.length; si++){
         } catch(eP){}
     }
 }
+try { app.scriptPreferences.enableRedraw = _prevRedraw; } catch(eRD){}
 "CENTER=" + nCenter + " BLOCK_RESET=" + nBlock + " BLOCK_JUST=" + nBlockJust + " RIGHT=" + nRight;
 """
 
