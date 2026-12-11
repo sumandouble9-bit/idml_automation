@@ -5,6 +5,7 @@ from typing import List, Optional
 from .book_discovery import BookDiscovery
 from .models.book import Book
 from .paths import WorkflowPaths
+from .stages.bottom_inset_stage import BottomInsetStage
 from .stages.export_stage import QualityAuditAndExportStage
 from .stages.formatting_stage import DocumentFormattingStage
 from .stages.injection_stage import AssetInjectionStage
@@ -18,6 +19,7 @@ class BookWorkflow:
     def __init__(self, paths: Optional[WorkflowPaths] = None):
         self.paths = (paths or WorkflowPaths()).register_on_syspath()
         self.discovery = BookDiscovery(self.paths)
+        self.bottom_inset = BottomInsetStage(self.paths)
         self.formatting = DocumentFormattingStage(self.paths)
         self.normalization = DocumentNormalizationStage(self.paths)
         self.vertical_align = VerticalAlignStage(self.paths)
@@ -77,6 +79,12 @@ class BookWorkflow:
         #     self.injection.fill_bottom_gaps(books)
         if step in ("all", "4"):
             self.export.run(books, force=force_run)
+        # Bottom-inset (bottom-gap) stage disabled for now; re-enable by uncommenting.
+        # if step in ("all", "0", "pre"):
+        #     # Must run AFTER export: injection + export rewrite the final IDML and strip
+        #     # any earlier InsetSpacing/VerticalJustification we set. Patching last gives
+        #     # the final IDML the preset; the stage then re-exports the PDF.
+        #     self.bottom_inset.run(books)
 
 
 def build_arg_parser():
@@ -86,9 +94,9 @@ def build_arg_parser():
     parser.add_argument("--lang", choices=["all", "es", "en"], default="all", help="Filter by language")
     parser.add_argument(
         "--step",
-        choices=["all", "va", "1", "2", "3", "3d", "3e", "3f", "3b", "3c", "4"],
+        choices=["all", "va", "0", "pre", "1", "2", "3", "3d", "3e", "3f", "3b", "3c", "4"],
         default="all",
-        help="Workflow step to run (va=VerticalAlign-first, 1=Format, 2=Normalize, 3=Inject, 3f=SpacingNorm, 4=Export PDF)",
+        help="Workflow step to run (0/pre=BottomInset, va=VerticalAlign-first, 1=Format, 2=Normalize, 3=Inject, 3f=SpacingNorm, 4=Export PDF)",
     )
     parser.add_argument("--limit", type=int, default=None, help="Limit number of books to process")
     parser.add_argument("--force", action="store_true", help="Force processing even if already completed")
