@@ -385,6 +385,25 @@ def _strip_leading_blank_lines(psr):
     return changed
 
 
+def _is_protected_post_table_psr(psr):
+    """Returns True if `psr` is a page-break spacer or heading that must stay intact."""
+    if (
+        psr.attrib.get("BlankPageSpacer") == "true"
+        or psr.attrib.get("BlankPageProtected") == "true"
+        or psr.attrib.get("ChapterTopGap") == "true"
+        or psr.attrib.get("StartParagraph") in ("NextPage", "NextOddPage", "NextColumn")
+        or psr.attrib.get("ParagraphBreakType") in ("NextPage", "NextOddPage", "NextColumn")
+    ):
+        return True
+    style = psr.attrib.get("AppliedParagraphStyle", "").lower()
+    if any(k in style for k in ("chapter", "head", "chaptitle", "title", "toc", "spacer", "blank")):
+        return True
+    for el in psr.iter():
+        if el.attrib.get("ParagraphBreakType") in ("NextPage", "NextOddPage", "NextColumn"):
+            return True
+    return False
+
+
 def collapse_table_trailing_gap(root):
     """Collapses the oversized gap a table leaves above the following paragraph.
 
@@ -392,7 +411,8 @@ def collapse_table_trailing_gap(root):
     paragraph-return under the table, plus leading Br runs at the start of the next
     paragraph) that push the following prose far below the table. Those blank lines are
     removed so the gap after a table matches a normal inter-paragraph gap. Paragraphs that
-    carry their own prose alongside a table are left untouched."""
+    carry their own prose alongside a table, as well as page-break spacers or chapter
+    headings immediately after a table, are left untouched."""
     changed = False
     parent_map = {c: p for p in root.iter() for c in p}
     for psr in list(root.iter()):
@@ -416,6 +436,8 @@ def collapse_table_trailing_gap(root):
         for k in range(idx + 1, len(sibs)):
             nxt = sibs[k]
             if _ln(nxt.tag) == "ParagraphStyleRange":
+                if _is_protected_post_table_psr(nxt):
+                    break
                 if _strip_leading_blank_lines(nxt):
                     changed = True
                 break

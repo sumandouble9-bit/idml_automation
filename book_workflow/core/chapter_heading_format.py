@@ -6,6 +6,7 @@ LS = "\u2028"
 _PREFIX = r"(?:BOOK|PART|CHAPTER|SECTION|CANTO|VOLUME|CAP\u00cdTULO|CAPITULO|PARTE|LIBRO|SECCI\u00d3N|SECCION|ACTO|TOMO)"
 _DASH_RE = re.compile(r"^(" + _PREFIX + r"\b[^\u2014\u2013]*?)\s*[\u2014\u2013]\s*(\S.*)$", re.I)
 _DOT_RE = re.compile(r"^(" + _PREFIX + r"\s+[IVXLCDM0-9]+)\s*[.:]\s+(\S.*)$", re.I)
+_SPACE_RE = re.compile(r"^((?i:" + _PREFIX + r")\s+(?:[IVXLCDM]+|[0-9]+))\s+(\S.*)$")
 _START_RE = re.compile(r"^\s*" + _PREFIX + r"\s+(?:[IVXLCDM0-9]+|[A-Z\u00c1\u00c9\u00cd\u00d3\u00da\u00d1][A-Z\u00c1\u00c9\u00cd\u00d3\u00da\u00d1.]+)\b", re.I)
 _HEAD_STYLE_KEYS = ("chapter", "sub-heading", "master_chapter", "after_chapter")
 _ROMAN_ATTACHED = re.compile(
@@ -21,8 +22,10 @@ def _lname(tag):
 
 def _split_heading_text(txt):
     """Splits heading text into number and title components separated by a soft break."""
-    t = re.sub(r"\s+", " ", txt.replace(LS, " ")).strip()
-    m = _DASH_RE.match(t) or _DOT_RE.match(t)
+    if LS in txt:
+        return None
+    t = re.sub(r"\s+", " ", txt).strip()
+    m = _DASH_RE.match(t) or _DOT_RE.match(t) or _SPACE_RE.match(t)
     if not m:
         return None
     a, b = m.group(1).strip(), m.group(2).strip()

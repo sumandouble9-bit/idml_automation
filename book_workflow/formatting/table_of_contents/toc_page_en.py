@@ -140,8 +140,8 @@ def _calculate_body_chapter_pages(target_root):
         if seen_body:
             style = p.attrib.get("AppliedParagraphStyle", "")
             if any(k in style.lower() for k in ["chapter", "head", "chaptitle"]):
-                if re.match(r"^(chapter\s+[ivxlcdm0-9]+|conclusion)", txt, re.I):
-                    if len(txt) < 80 and not any(x[1].upper() == txt.upper() for x in body_chaps):
+                if re.match(r"^(?:preface\b|chapter\s+[ivxlcdm0-9]+|appendix\b|conclusion\b)", txt, re.I):
+                    if len(txt) < 180 and not any(x[1].upper() == txt.upper() for x in body_chaps):
                         body_chaps.append((i, txt))
 
     curr_page = 9
@@ -154,23 +154,26 @@ def _calculate_body_chapter_pages(target_root):
             if ptxt:
                 total_lines += max(1, math.ceil(len(ptxt) / 62.0)) + 0.3
         pages = max(1, math.ceil(total_lines / 38.0))
-        cleaned = re.sub(r"\[\d+\]\s*", "", full_title).strip()
+        cleaned = re.sub(r"\[\d+\]\s*", "", full_title)
+        cleaned = re.sub(r"[\u2028\r\n\s]+", " ", cleaned).strip()
         res.append((cleaned, str(curr_page), False))
         curr_page += pages
     return res
 
 
 def _resolve_book_toc(title_text, full_story_text, target_root):
-    combined = (title_text + " " + full_story_text[:50000]).upper()
-    if "ROBINSON" in combined:
+    # Match presets strictly against the book title metadata so body-prose
+    # mentions (e.g. "Robinson Crusoe" or "chemistry") never hijack another book's TOC.
+    title_upper = (title_text or "").upper()
+    if "ROBINSON CRUSOE" in title_upper or ("ROBINSON" in title_upper and "DEFOE" in title_upper):
         return ROBINSON_TOC_ENTRIES
-    if "PSYCHOLOGY" in combined:
+    if "PSYCHOLOGY" in title_upper:
         return PSYCHOLOGY_TOC_ENTRIES
-    if "OPTICKS" in combined:
+    if "OPTICKS" in title_upper:
         return OPTICKS_TOC_ENTRIES
-    if "SCOUTING" in combined:
+    if "SCOUTING" in title_upper:
         return SCOUTING_TOC_ENTRIES
-    if "CHEMISTRY" in combined or "DUNCAN" in combined:
+    if "CHEMISTRY OF COMMERCE" in title_upper or ("CHEMISTRY" in title_upper and "DUNCAN" in title_upper):
         return CHEMISTRY_TOC_ENTRIES
     return _calculate_body_chapter_pages(target_root)
 
