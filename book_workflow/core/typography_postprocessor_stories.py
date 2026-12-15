@@ -18,7 +18,7 @@ except ImportError:
     from .typography_postprocessor_styles import *
 
 
-def restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats):
+def restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats, epub_ctx=None):
     """Restyle one body/heading ParagraphStyleRange (fonts, justification, markers, hyperlinks); return True if changed."""
     changed = False
     style = psr.attrib.get("AppliedParagraphStyle", "")
@@ -359,15 +359,26 @@ def restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats):
                 if pos in ("Subscript", "Superscript"):
                     raw_text = "".join(e.text or "" for e in csr.iter() if lname(e.tag) == "Content")
                     c_txt = raw_text.strip()
+                    script_clean = re.sub(r"[\s\xa0\u2028]+", "", raw_text)
+                    epub_supers = (epub_ctx or {}).get("supers", set())
+                    epub_subs = (epub_ctx or {}).get("subs", set())
                     is_runaway = False
                     if not c_txt:
                         is_runaway = True
                     elif pos == "Superscript":
-                        is_note = bool(re.match(r"^\[?\d{1,5}[a-z]?\]?$", c_txt)) or c_txt.lower() in ("*", "†", "‡", "§", "#", "st", "nd", "rd", "th", "d", "e", "er", "re", "°")
+                        is_note = (
+                            (script_clean and script_clean in epub_supers)
+                            or bool(re.match(r"^\[?\d{1,5}[a-z]?\]?$", c_txt))
+                            or c_txt.lower() in ("*", "†", "‡", "§", "#", "st", "nd", "rd", "th", "d", "e", "er", "re", "°")
+                        )
                         if not is_note:
                             is_runaway = True
                     elif pos == "Subscript":
-                        is_sub = bool(re.match(r"^\d{1,3}$", c_txt)) or c_txt.lower() in ("ab", "x1", "x2", "t1", "t2")
+                        is_sub = (
+                            (script_clean and script_clean in epub_subs)
+                            or bool(re.match(r"^\d{1,3}$", c_txt))
+                            or c_txt.lower() in ("ab", "x1", "x2", "t1", "t2")
+                        )
                         if not is_sub:
                             is_runaway = True
 
@@ -421,17 +432,32 @@ def restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats):
                 # Ensure body text font and 9.65pt size on all body text
                 _ensure_csr_font(csr, "Palatino Linotype", point_size="9.65", leading="12")
 
-                # Strip rogue underline from body text paragraphs
+                # Strip rogue underline from body text paragraphs (preserve EPUB-verified underlines)
                 if csr.attrib.get("Underline") == "true":
                     c_txt = "".join(e.text or "" for e in csr.iter() if lname(e.tag) == "Content")
-                    c_clean = c_txt.replace("\xa0", " ").strip().lower()
+                    c_clean = re.sub(r"\s+", " ", c_txt.replace("\xa0", " ")).strip().lower()
                     pos_check = csr.attrib.get("Position", "")
-                    is_fn_marker = bool(re.match(r"^\[?\d{1,5}[a-z]?\]?$", c_clean)) or pos_check in ("Superscript", "Subscript")
-                    if is_fn_marker or len(c_clean) > 30 or re.search(r"[.?!]\s+[a-z]", c_clean) or not re.match(
-                        r"^(?:chapter(?:\s+[ivxlcdm0-9]+)?|chapters(?:\s+[ivxlcdm0-9]+)?|[ivxlcdm]{2,})$",
-                        c_clean,
-                        re.I,
-                    ):
+                    epub_underlines = (epub_ctx or {}).get("underlines", set())
+                    in_epub_u = bool(c_clean) and (
+                        c_clean in epub_underlines
+                        or any(c_clean == u or (len(c_clean) >= 2 and c_clean in u.split()) for u in epub_underlines)
+                    )
+                    is_fn_marker = (
+                        "hyperlink" in cstyle.lower()
+                        or pos_check in ("Superscript", "Subscript")
+                        or bool(re.match(r"^\[\d{1,5}[a-z]?\]$", c_clean))
+                        or (bool(re.match(r"^\d{1,5}[a-z]?$", c_clean)) and not in_epub_u)
+                    )
+                    is_chapter_ref = (
+                        len(c_clean) <= 30
+                        and not re.search(r"[.?!]\s+[a-z]", c_clean)
+                        and bool(re.match(
+                            r"^(?:chapter(?:\s+[ivxlcdm0-9]+)?|chapters(?:\s+[ivxlcdm0-9]+)?|[ivxlcdm]{2,})$",
+                            c_clean,
+                            re.I,
+                        ))
+                    )
+                    if is_fn_marker or not (in_epub_u or is_chapter_ref):
                         del csr.attrib["Underline"]
                         if "FillColor" in csr.attrib:
                             del csr.attrib["FillColor"]
@@ -461,7 +487,7 @@ def restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats):
     return changed
 
 
-def process_story_file(sf, toc_norms, toc_clean_norms, stats):
+def process_story_file(sf, toc_norms, toc_clean_norms, stats, epub_ctx=None):
     """Repair footers and restyle every paragraph in one story XML file, writing it back if changed."""
     raw_text = sf.read_text(encoding="utf-8")
     # Handle MasterSpread footers via raw string to preserve <?ACE 18?> ProcessingInstruction
@@ -533,7 +559,7 @@ def process_story_file(sf, toc_norms, toc_clean_norms, stats):
     for psr in sroot.iter():
         if lname(psr.tag) != "ParagraphStyleRange":
             continue
-        if restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats):
+        if restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats, epub_ctx=epub_ctx):
             story_changed = True
     try:
         from core.justify_stretch_format import fix_justify_stretch as _fjs

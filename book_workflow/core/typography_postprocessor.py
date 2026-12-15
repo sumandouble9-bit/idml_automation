@@ -43,9 +43,32 @@ def postprocess_idml(idml_path: Path) -> dict:
         stories_dir = tmp_dir / "Stories"
         toc_norms, toc_clean_norms = collect_toc_norms(tmp_dir)
 
+        epub_ctx = None
+        try:
+            try:
+                from core.epub_style_enricher import find_matching_epub, extract_epub_formatting, _norm_for_match
+                from core.epub_script_positions import epub_script_texts
+            except ImportError:
+                from epub_style_enricher import find_matching_epub, extract_epub_formatting, _norm_for_match
+                from epub_script_positions import epub_script_texts
+            ep = find_matching_epub(idml_path)
+            if ep:
+                fmt = extract_epub_formatting(ep)
+                scripts = epub_script_texts(ep)
+                underlines = {_norm_for_match(u).lower() for u in fmt.get("underline", set()) if u}
+                supers = set(scripts.get("Superscript", set())) | {
+                    re.sub(r"[\s\xa0\u2028]+", "", s) for s in fmt.get("superscript", set()) if s
+                }
+                subs = set(scripts.get("Subscript", set())) | {
+                    re.sub(r"[\s\xa0\u2028]+", "", s) for s in fmt.get("subscript", set()) if s
+                }
+                epub_ctx = {"underlines": underlines, "supers": supers, "subs": subs}
+        except Exception:
+            epub_ctx = None
+
         if stories_dir.is_dir():
             for sf in stories_dir.glob("*.xml"):
-                process_story_file(sf, toc_norms, toc_clean_norms, stats)
+                process_story_file(sf, toc_norms, toc_clean_norms, stats, epub_ctx=epub_ctx)
 
         # -------------------------------------------------------------
         # 3. Re-pack IDML cleanly

@@ -85,9 +85,11 @@ class _StoryProcessor:
 
         self.lower_italics = set()
         self.lower_bolds = set()
+        self.epub_subs = set()
         if self.epub_fmt:
             self.lower_italics = {re.sub(r"\s+", " ", s).strip().lower() for s in self.epub_fmt.get("italic", set()) if s}
             self.lower_bolds = {re.sub(r"\s+", " ", s).strip().lower() for s in self.epub_fmt.get("bold", set()) if s}
+            self.epub_subs = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in self.epub_fmt.get("subscript", set()) if s}
 
     def run(self):
         """Process every story XML file and return the aggregated fix counters."""
@@ -203,7 +205,7 @@ class _StoryProcessor:
             self.changed = True
         if char_ops.merge_and_split_ref_markers(psr, self.in_footnotes, is_fn_style, self.stats):
             self.changed = True
-        if char_ops.handle_chem_and_subscript(psr, self.stats):
+        if char_ops.handle_chem_and_subscript(psr, self.stats, epub_subs=self.epub_subs):
             self.changed = True
         if char_ops.apply_char_styles(psr, self.epub_fmt, self.lower_italics, self.lower_bolds, self.epub_underlines, self.stats):
             self.changed = True

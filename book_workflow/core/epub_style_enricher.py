@@ -131,6 +131,8 @@ def ensure_character_styles_in_xml(styles_xml_path: Path):
             ("CharacterStyle/italic", {"FontStyle": "Italic"}),
             ("CharacterStyle/bolditalic", {"FontStyle": "Bold Italic"}),
             ("CharacterStyle/underlinalign", {"Underline": "true"}),
+            ("CharacterStyle/superscript", {"Position": "Superscript", "Underline": "false"}),
+            ("CharacterStyle/subscript", {"Position": "Subscript", "Underline": "false"}),
         ]
 
         parent_group = next((g for g in root.iter() if lname(g.tag) == "RootCharacterStyleGroup"), root)
@@ -165,7 +167,7 @@ def ensure_character_styles_in_xml(styles_xml_path: Path):
 
 
 def _parse_epub_css(zf):
-    """Extracts italic, bold, and underline CSS class names from EPUB stylesheets."""
+    """Extracts italic, bold, underline, superscript, and subscript CSS rules from EPUB stylesheets."""
     italic_classes = {
         'italic', 'bolditalic', 'fowauthor', 'head2', 'head2a', 'head3',
         'head3a', 'h3a', 'h4', 'h6', 'h6a', 'ch_author', 'ch_authora',
@@ -176,6 +178,11 @@ def _parse_epub_css(zf):
         'box_title', 'box_num', 'box_h1', 'box_h2', 'box_h3', 'index-head', 'strong'
     }
     underline_classes = {'underline'}
+    underline_tags = {'u', 'ins'}
+    super_classes = set()
+    sub_classes = set()
+    super_tags = {'sup'}
+    sub_tags = {'sub'}
 
     for n in zf.namelist():
         if not n.lower().endswith('.css'):
@@ -187,26 +194,56 @@ def _parse_epub_css(zf):
                 selectors, body = m.group(1), m.group(2).lower()
                 is_it = bool(re.search(r'font-style\s*:\s*(italic|oblique)', body))
                 is_bd = bool(re.search(r'font-weight\s*:\s*(bold|700|800|900)', body))
-                is_ul = bool(re.search(r'text-decoration\s*:\s*underline', body))
-                if not (is_it or is_bd or is_ul):
+                is_ul = bool(re.search(r'text-decoration(?:-line)?\s*:\s*[^;]*\bunderline\b', body))
+                is_no_ul = bool(re.search(r'text-decoration(?:-line)?\s*:\s*none\b', body)) and not is_ul
+                is_sup = bool(re.search(r'vertical-align\s*:\s*super\b', body))
+                is_sub = bool(re.search(r'vertical-align\s*:\s*(?:sub|text-bottom)\b', body))
+                if not (is_it or is_bd or is_ul or is_no_ul or is_sup or is_sub):
                     continue
                 for sel in selectors.split(','):
+                    sel_s = sel.strip().lower()
+                    is_table_sel = bool(re.match(r'^(?:table|tr|td|th)\b', sel_s))
+                    bare_tag = sel_s.split(':', 1)[0].strip() if re.fullmatch(r'[a-z0-9]+(?::[a-z-]+)?', sel_s) else None
+                    if bare_tag:
+                        if is_no_ul and bare_tag in underline_tags:
+                            underline_tags.discard(bare_tag)
+                        if is_ul and bare_tag not in ('a', 'html', 'body'):
+                            underline_tags.add(bare_tag)
+                        if not is_table_sel:
+                            if is_sup:
+                                super_tags.add(bare_tag)
+                            if is_sub:
+                                sub_tags.add(bare_tag)
                     for cm in re.finditer(r'\.([A-Za-z0-9_-]+)', sel):
                         cname = cm.group(1)
                         if is_it:
                             italic_classes.add(cname)
                         if is_bd:
                             bold_classes.add(cname)
-                        if is_ul:
+                        if is_ul and 'hyperlink' not in cname.lower():
                             underline_classes.add(cname)
+                        if not is_table_sel:
+                            if is_sup:
+                                super_classes.add(cname)
+                            if is_sub:
+                                sub_classes.add(cname)
         except Exception:
             pass
 
-    return italic_classes, bold_classes, underline_classes
+    return {
+        "italic_classes": italic_classes,
+        "bold_classes": bold_classes,
+        "underline_classes": underline_classes,
+        "underline_tags": underline_tags,
+        "super_classes": super_classes,
+        "sub_classes": sub_classes,
+        "super_tags": super_tags,
+        "sub_tags": sub_tags,
+    }
 
 
 def _canonical_span_type(styles):
-    """Maps a frozenset of {'italic','bold','underline'} into a canonical span type string."""
+    """Maps a frozenset of styles into a canonical font/underline span type string."""
     has_it = "italic" in styles
     has_bd = "bold" in styles
     has_ul = "underline" in styles
@@ -222,6 +259,15 @@ def _canonical_span_type(styles):
     return base
 
 
+def _script_from_styles(styles):
+    """Returns 'Superscript', 'Subscript', or '' from a parsed style frozenset."""
+    if "superscript" in styles:
+        return "Superscript"
+    if "subscript" in styles:
+        return "Subscript"
+    return ""
+
+
 class _EpubBlockParser(HTMLParser):
     """Stack-based XHTML parser that resolves nested tags, <br/>, and CSS inheritance."""
 
@@ -229,14 +275,19 @@ class _EpubBlockParser(HTMLParser):
         "area", "base", "br", "col", "embed", "hr", "img", "input",
         "link", "meta", "param", "source", "track", "wbr",
     })
-    _BLOCK_TAGS = frozenset({"p", "blockquote", "li", "div"})
+    _BLOCK_TAGS = frozenset({"p", "blockquote", "li", "div", "td", "th"})
     _SKIP_CONTAINER_TAGS = frozenset({"head", "style", "script", "title"})
 
-    def __init__(self, italic_classes, bold_classes, underline_classes):
+    def __init__(self, css_rules):
         super().__init__(convert_charrefs=True)
-        self.italic_classes = italic_classes
-        self.bold_classes = bold_classes
-        self.underline_classes = underline_classes
+        self.italic_classes = css_rules["italic_classes"]
+        self.bold_classes = css_rules["bold_classes"]
+        self.underline_classes = css_rules["underline_classes"]
+        self.underline_tags = css_rules["underline_tags"]
+        self.super_classes = css_rules["super_classes"]
+        self.sub_classes = css_rules["sub_classes"]
+        self.super_tags = css_rules["super_tags"]
+        self.sub_tags = css_rules["sub_tags"]
         self.style_stack = []
         self.block_stack = []
         self.skip_depth = 0
@@ -249,8 +300,14 @@ class _EpubBlockParser(HTMLParser):
             styles.add("italic")
         if t in ("b", "strong"):
             styles.add("bold")
-        if t == "u":
+        if t in self.underline_tags:
             styles.add("underline")
+        if t in self.super_tags:
+            styles.add("superscript")
+            styles.discard("subscript")
+        elif t in self.sub_tags:
+            styles.add("subscript")
+            styles.discard("superscript")
 
         cls_attr = attrs_dict.get("class") or ""
         if cls_attr:
@@ -261,6 +318,13 @@ class _EpubBlockParser(HTMLParser):
                 styles.add("bold")
             if classes & self.underline_classes:
                 styles.add("underline")
+            if t not in ("table", "tr", "td", "th"):
+                if classes & self.super_classes:
+                    styles.add("superscript")
+                    styles.discard("subscript")
+                if classes & self.sub_classes:
+                    styles.add("subscript")
+                    styles.discard("superscript")
 
         sty_attr = (attrs_dict.get("style") or "").lower()
         if sty_attr:
@@ -272,10 +336,20 @@ class _EpubBlockParser(HTMLParser):
                 styles.add("bold")
             elif re.search(r'font-weight\s*:\s*normal', sty_attr):
                 styles.discard("bold")
-            if re.search(r'text-decoration\s*:\s*underline', sty_attr):
+            if re.search(r'text-decoration(?:-line)?\s*:\s*[^;]*\bunderline\b', sty_attr):
                 styles.add("underline")
-            elif re.search(r'text-decoration\s*:\s*none', sty_attr):
+            elif re.search(r'text-decoration(?:-line)?\s*:\s*none\b', sty_attr):
                 styles.discard("underline")
+            if t not in ("table", "tr", "td", "th"):
+                if re.search(r'vertical-align\s*:\s*super\b', sty_attr):
+                    styles.add("superscript")
+                    styles.discard("subscript")
+                elif re.search(r'vertical-align\s*:\s*(?:sub|text-bottom)\b', sty_attr):
+                    styles.add("subscript")
+                    styles.discard("superscript")
+                elif re.search(r'vertical-align\s*:\s*(?:baseline|normal)\b', sty_attr):
+                    styles.discard("superscript")
+                    styles.discard("subscript")
 
         return frozenset(styles)
 
@@ -331,7 +405,7 @@ class _EpubBlockParser(HTMLParser):
                 if self.block_stack[i]["tag"] == t:
                     frame = self.block_stack.pop(i)
                     del self.block_stack[i:]
-                    if not frame["has_child_block"] and t in ("p", "blockquote", "li", "div"):
+                    if not frame["has_child_block"] and t in ("p", "blockquote", "li", "div", "td", "th"):
                         self.blocks.append(frame["parts"])
                     break
 
@@ -385,7 +459,8 @@ def _extract_block_spans(parts):
         while j < n and char_styles[j] == st:
             j += 1
         stype = _canonical_span_type(st)
-        if stype:
+        pos = _script_from_styles(st)
+        if stype or pos:
             s_idx, e_idx = i, j
             while s_idx < e_idx and norm_match[s_idx] == " ":
                 s_idx += 1
@@ -396,14 +471,15 @@ def _extract_block_spans(parts):
                     "phrase": plain[s_idx:e_idx],
                     "norm_phrase": norm_match[s_idx:e_idx],
                     "stype": stype,
+                    "pos": pos,
                     "ep_start": s_idx,
                     "ep_end": e_idx,
                 })
         i = j
 
     # Also collect full contiguous phrases per individual style (for table/short-phrase lookup)
-    style_phrases = {"italic": [], "bold": [], "underline": []}
-    for style_name in ("italic", "bold", "underline"):
+    style_phrases = {"italic": [], "bold": [], "underline": [], "superscript": [], "subscript": []}
+    for style_name in ("italic", "bold", "underline", "superscript", "subscript"):
         idx = 0
         while idx < n:
             if style_name in char_styles[idx]:
@@ -436,6 +512,8 @@ def extract_epub_formatting(epub_path: Path):
       - 'bold': set of bold phrases
       - 'italic': set of italic phrases
       - 'underline': set of underlined phrases
+      - 'superscript': set of superscript phrases
+      - 'subscript': set of subscript phrases
       - 'para_map': dict mapping norm_key -> list of parsed paragraph dicts
       - 'all_paras': list of all extracted paragraphs
     """
@@ -443,6 +521,8 @@ def extract_epub_formatting(epub_path: Path):
         "bold": set(),
         "italic": set(),
         "underline": set(),
+        "superscript": set(),
+        "subscript": set(),
         "para_map": {},
         "all_paras": []
     }
@@ -452,7 +532,7 @@ def extract_epub_formatting(epub_path: Path):
 
     try:
         with zipfile.ZipFile(epub_path, "r") as zf:
-            italic_classes, bold_classes, underline_classes = _parse_epub_css(zf)
+            css_rules = _parse_epub_css(zf)
             html_files = sorted(
                 n for n in zf.namelist()
                 if n.lower().endswith(('.xhtml', '.html', '.htm'))
@@ -467,7 +547,7 @@ def extract_epub_formatting(epub_path: Path):
                 except Exception:
                     continue
 
-                parser = _EpubBlockParser(italic_classes, bold_classes, underline_classes)
+                parser = _EpubBlockParser(css_rules)
                 parser.feed(content)
                 parser.close()
 
@@ -476,7 +556,7 @@ def extract_epub_formatting(epub_path: Path):
                     if not extracted:
                         continue
 
-                    for style_name in ("italic", "bold", "underline"):
+                    for style_name in ("italic", "bold", "underline", "superscript", "subscript"):
                         for phrase in extracted["style_phrases"][style_name]:
                             out[style_name].add(phrase)
 
@@ -573,7 +653,7 @@ def _align_epub_spans_to_p_text(ep_norm, spans, p_text):
     if ep_norm == idml_norm:
         intervals = []
         for sp in spans:
-            ep_s, ep_e, stype = sp["ep_start"], sp["ep_end"], sp["stype"]
+            ep_s, ep_e, stype, pos = sp["ep_start"], sp["ep_end"], sp["stype"], sp.get("pos", "")
             if ep_s < ep_e <= len(orig_map):
                 o_start = orig_map[ep_s][0]
                 o_end = orig_map[ep_e - 1][1]
@@ -582,7 +662,7 @@ def _align_epub_spans_to_p_text(ep_norm, spans, p_text):
                 while o_end > o_start and p_text[o_end - 1].isspace():
                     o_end -= 1
                 if o_start < o_end:
-                    intervals.append((o_start, o_end, stype))
+                    intervals.append((o_start, o_end, stype, pos))
         return intervals, False
 
     sm = SequenceMatcher(None, ep_norm, idml_norm, autojunk=False)
@@ -617,7 +697,7 @@ def _align_epub_spans_to_p_text(ep_norm, spans, p_text):
     intervals = []
     any_unmapped = False
     for sp in spans:
-        ep_s, ep_e, stype = sp["ep_start"], sp["ep_end"], sp["stype"]
+        ep_s, ep_e, stype, pos = sp["ep_start"], sp["ep_end"], sp["stype"], sp.get("pos", "")
         mapped_indices = [
             char_map[k]
             for k in range(max(0, ep_s), min(ep_len, ep_e))
@@ -635,7 +715,7 @@ def _align_epub_spans_to_p_text(ep_norm, spans, p_text):
         while o_end > o_start and p_text[o_end - 1].isspace():
             o_end -= 1
         if o_start < o_end:
-            intervals.append((o_start, o_end, stype))
+            intervals.append((o_start, o_end, stype, pos))
         else:
             any_unmapped = True
 
@@ -669,7 +749,8 @@ def _apply_style_to_csr(csr, stype, pos=""):
     """Sets AppliedCharacterStyle and FontStyle/Underline consistently on a CharacterStyleRange."""
     if pos in ("Superscript", "Subscript"):
         csr.set("Position", pos)
-        if not csr.attrib.get("AppliedCharacterStyle"):
+        cur_cs = csr.attrib.get("AppliedCharacterStyle", "")
+        if not cur_cs or "no character style" in cur_cs.lower() or "hyperlink" in cur_cs.lower():
             csr.set(
                 "AppliedCharacterStyle",
                 "CharacterStyle/superscript" if pos == "Superscript" else "CharacterStyle/subscript",
@@ -725,6 +806,25 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
     stream = []
     sample_props = None
 
+    def _append_node_to_stream(node, cur_csr):
+        ntag = lname(node.tag)
+        if ntag == "Properties":
+            return
+        if ntag == "Content":
+            if node.text:
+                stream.append(("content", node.text, cur_csr))
+        elif ntag == "Br":
+            stream.append(("br",))
+        elif ntag == "Change" and node.attrib.get("ChangeType") == "InsertedText":
+            for sub in list(node):
+                if lname(sub.tag) == "CharacterStyleRange":
+                    for gsub in list(sub):
+                        _append_node_to_stream(gsub, sub)
+                else:
+                    _append_node_to_stream(sub, cur_csr)
+        else:
+            stream.append(("other", node, cur_csr))
+
     for csr in list(psr):
         if lname(csr.tag) == "CharacterStyleRange":
             props = next((s for s in csr if lname(s.tag) == "Properties"), None)
@@ -732,16 +832,7 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
                 sample_props = copy.deepcopy(props)
 
             for child in list(csr):
-                ctag = lname(child.tag)
-                if ctag == "Properties":
-                    continue
-                if ctag == "Content":
-                    if child.text:
-                        stream.append(("content", child.text, csr))
-                elif ctag == "Br":
-                    stream.append(("br",))
-                else:
-                    stream.append(("other", child, csr))
+                _append_node_to_stream(child, csr)
 
     if not stream:
         return None, 0
@@ -816,9 +907,12 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
                     )
                 else:
                     char_target_style = list(char_orig_style) if any_unmapped else [""] * len(p_text)
-                    for start, end, stype in intervals:
+                    char_target_pos = list(char_pos)
+                    for start, end, stype, sp_pos in intervals:
                         for idx_c in range(start, end):
                             char_target_style[idx_c] = stype
+                            if sp_pos:
+                                char_target_pos[idx_c] = sp_pos
 
                     # Emit CSRs grouped by contiguous (style, position, orig_attrib_if_pos) & inline others
                     n_txt = len(p_text)
@@ -831,11 +925,11 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
                                 new_csrs.append(o_csr)
 
                         cur_st = char_target_style[idx_c]
-                        cur_pos = char_pos[idx_c]
+                        cur_pos = char_target_pos[idx_c]
                         cur_oattr = char_orig_attrib[idx_c] if cur_pos else None
                         end_c = idx_c + 1
                         while end_c < n_txt and end_c not in other_at_offset:
-                            if char_target_style[end_c] != cur_st or char_pos[end_c] != cur_pos:
+                            if char_target_style[end_c] != cur_st or char_target_pos[end_c] != cur_pos:
                                 break
                             if cur_pos and char_orig_attrib[end_c] is not cur_oattr:
                                 break
@@ -854,7 +948,7 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
                             if sample_props is not None:
                                 csr.append(copy.deepcopy(sample_props))
                             _apply_style_to_csr(csr, cur_st, pos=cur_pos)
-                            if cur_st:
+                            if cur_st or cur_pos:
                                 spans_applied += 1
                             cnt = ET.SubElement(csr, "Content")
                             cnt.text = piece
@@ -928,8 +1022,12 @@ def enrich_story_character_formatting(story_root, formatting_dict, lang="en"):
     para_map = formatting_dict.get("para_map", {})
     lower_italics = {_norm_for_match(s).lower() for s in formatting_dict.get("italic", set()) if s}
     lower_bolds = {_norm_for_match(s).lower() for s in formatting_dict.get("bold", set()) if s}
+    lower_underlines = {_norm_for_match(s).lower() for s in formatting_dict.get("underline", set()) if s}
+    epub_supers = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in formatting_dict.get("superscript", set()) if s}
+    epub_subs = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in formatting_dict.get("subscript", set()) if s}
     tight_italics = {re.sub(r"\s+", "", s) for s in lower_italics}
     tight_bolds = {re.sub(r"\s+", "", s) for s in lower_bolds}
+    tight_underlines = {re.sub(r"\s+", "", s) for s in lower_underlines}
 
     _unwrap_hyperlinks(story_root)
     enriched_count = 0
@@ -967,7 +1065,16 @@ def enrich_story_character_formatting(story_root, formatting_dict, lang="en"):
                     pos = c_csr.attrib.get("Position", "")
                     if pos == "Superscript":
                         txt = "".join(c.text or "" for c in c_csr.iter() if lname(c.tag) == "Content").strip()
-                        if not re.match(r"^(\[\d{1,4}[a-z]?\]|\[[ivxLCDM]+\]|\[[\*\u2020\u2021]\]|\d{1,3}|\*|\u2020|\u2021)$", txt):
+                        clean_script = re.sub(r"[\s\xa0\u2028]+", "", txt)
+                        if not (
+                            clean_script in epub_supers
+                            or re.match(r"^(\[\d{1,4}[a-z]?\]|\[[ivxLCDM]+\]|\[[\*\u2020\u2021]\]|\d{1,3}|\*|\u2020|\u2021)$", txt)
+                        ):
+                            del c_csr.attrib["Position"]
+                    elif pos == "Subscript":
+                        txt = "".join(c.text or "" for c in c_csr.iter() if lname(c.tag) == "Content").strip()
+                        clean_script = re.sub(r"[\s\xa0\u2028]+", "", txt)
+                        if not (clean_script in epub_subs or re.match(r"^\d{1,3}$", txt)):
                             del c_csr.attrib["Position"]
                 if tbl_csrs is not None:
                     continue
@@ -983,6 +1090,11 @@ def enrich_story_character_formatting(story_root, formatting_dict, lang="en"):
                     tight_c = re.sub(r"\s+", "", clean_c)
                     is_cell_it = bool(clean_c) and (clean_c in lower_italics or (len(tight_c) >= 3 and tight_c in tight_italics))
                     is_cell_bd = bool(clean_c) and (clean_c in lower_bolds or (len(tight_c) >= 3 and tight_c in tight_bolds))
+                    is_cell_ul = (
+                        len(clean_c) >= 3
+                        and any(ch.isalnum() for ch in clean_c)
+                        and (clean_c in lower_underlines or (len(tight_c) >= 3 and tight_c in tight_underlines))
+                    )
 
                     if is_cell_it and is_cell_bd:
                         c_csr.set("AppliedCharacterStyle", "CharacterStyle/bolditalic")
@@ -1003,6 +1115,11 @@ def enrich_story_character_formatting(story_root, formatting_dict, lang="en"):
                         if font_st in ("Italic", "Bold", "Bold Italic"):
                             c_csr.set("FontStyle", "Regular")
                             story_changed = True
+                    if is_cell_ul and c_csr.attrib.get("Position") not in ("Superscript", "Subscript"):
+                        c_csr.set("Underline", "true")
+                        if not (is_cell_it or is_cell_bd):
+                            c_csr.set("AppliedCharacterStyle", "CharacterStyle/underlinalign")
+                        story_changed = True
 
     # -------------------------------------------------------------
     # 2. Normalize Body Paragraphs using Paragraph-Aligned Span Projection

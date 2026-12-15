@@ -103,7 +103,19 @@ def _normalize_table_content(table_elem, epub_fmt=None):
                             pos = c_csr.attrib.get("Position", "")
                             if pos == "Superscript":
                                 txt = "".join(c.text or "" for c in c_csr.iter() if lname(c.tag) == "Content").strip()
-                                if not REF_MARKER_REGEX.match(txt):
+                                epub_supers = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in (epub_fmt or {}).get("superscript", set()) if s}
+                                clean_script = re.sub(r"[\s\xa0\u2028]+", "", txt)
+                                if not (
+                                    clean_script in epub_supers
+                                    or REF_MARKER_REGEX.match(txt)
+                                    or re.match(r"^(\d{1,4}|\*|†|‡)$", txt)
+                                ):
+                                    del c_csr.attrib["Position"]
+                            elif pos == "Subscript":
+                                txt = "".join(c.text or "" for c in c_csr.iter() if lname(c.tag) == "Content").strip()
+                                epub_subs = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in (epub_fmt or {}).get("subscript", set()) if s}
+                                clean_script = re.sub(r"[\s\xa0\u2028]+", "", txt)
+                                if not (clean_script in epub_subs or re.match(r"^\d{1,3}$", txt)):
                                     del c_csr.attrib["Position"]
 
                             c_txt = "".join(c.text or "" for c in c_csr.iter() if lname(c.tag) == "Content").strip()
@@ -564,18 +576,26 @@ def _load_epub_underlines_es(target_dir, book_name=None):
 
     for ep in target_epubs:
         try:
-            with zipfile.ZipFile(ep) as z:
-                for name in z.namelist():
-                    if name.endswith((".html", ".xhtml", ".htm")):
-                        raw = z.read(name).decode("utf-8", errors="ignore")
-                        u_tags = re.findall(r"<u\b[^>]*>(.*?)</u>", raw, re.DOTALL | re.IGNORECASE)
-                        for u in u_tags:
-                            clean = re.sub(r"<[^>]+>", "", u)
-                            clean = html.unescape(clean).replace("\xa0", " ").strip().lower()
-                            if clean:
-                                valid_strings.add(clean)
+            from core.epub_style_enricher import extract_epub_formatting, _norm_for_match
+            fmt = extract_epub_formatting(ep)
+            for phrase in fmt.get("underline", set()):
+                clean = _norm_for_match(phrase).lower()
+                if clean:
+                    valid_strings.add(clean)
         except Exception:
-            pass
+            try:
+                with zipfile.ZipFile(ep) as z:
+                    for name in z.namelist():
+                        if name.endswith((".html", ".xhtml", ".htm")):
+                            raw = z.read(name).decode("utf-8", errors="ignore")
+                            for tag in ("u", "ins"):
+                                for u in re.findall(rf"<{tag}\b[^>]*>(.*?)</{tag}>", raw, re.DOTALL | re.IGNORECASE):
+                                    clean = re.sub(r"<[^>]+>", "", u)
+                                    clean = html.unescape(clean).replace("\xa0", " ").strip().lower()
+                                    if clean:
+                                        valid_strings.add(clean)
+            except Exception:
+                pass
     return valid_strings
 
 

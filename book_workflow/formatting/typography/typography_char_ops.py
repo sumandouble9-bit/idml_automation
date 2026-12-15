@@ -248,10 +248,10 @@ def merge_and_split_ref_markers(psr, in_footnotes, is_fn_style, stats):
     return changed
 
 
-def handle_chem_and_subscript(psr, stats):
+def handle_chem_and_subscript(psr, stats, epub_subs=None):
     """Subscript chemical-formula digits and clean leaked subscripts across the paragraph's CSRs; return changed."""
     changed = False
-    txt = ""
+    epub_sub_clean = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in (epub_subs or set()) if s}
 
     # 1. Chemical formulas with digits (e.g. K2O, H2O, C5N4, CO2, P2O5)
     for csr in list(psr):
@@ -295,11 +295,16 @@ def handle_chem_and_subscript(psr, stats):
             cnt_elem = next((e for e in csr.iter() if lname(e.tag) == "Content"), None)
             if cnt_elem is None or not cnt_elem.text:
                 continue
-            is_year = bool(re.match(r"^(18\d\d|19\d\d|20\d\d)", txt.strip()))
-            if not is_year and len(txt.strip()) <= 3 and (re.match(r"^\d+$", txt.strip()) or txt.strip() in ("ab", "t1", "t2", "t3", "x1", "x2")):
+            sub_txt = cnt_elem.text
+            sub_clean = re.sub(r"[\s\xa0\u2028]+", "", sub_txt)
+            if sub_clean and sub_clean in epub_sub_clean:
                 csr.set("Position", "Subscript")
-            elif not is_year and re.match(r"^(\d{1,3})(.*)$", txt, re.S):
-                m = re.match(r"^(\d{1,3})(.*)$", txt, re.S)
+                continue
+            is_year = bool(re.match(r"^(18\d\d|19\d\d|20\d\d)", sub_txt.strip()))
+            if not is_year and len(sub_txt.strip()) <= 3 and (re.match(r"^\d+$", sub_txt.strip()) or sub_txt.strip() in ("ab", "t1", "t2", "t3", "x1", "x2")):
+                csr.set("Position", "Subscript")
+            elif not is_year and re.match(r"^(\d{1,3})(.*)$", sub_txt, re.S):
+                m = re.match(r"^(\d{1,3})(.*)$", sub_txt, re.S)
                 sub_part, rest_part = m.group(1), m.group(2)
                 idx = list(psr).index(csr)
                 psr.remove(csr)
@@ -333,6 +338,8 @@ def handle_chem_and_subscript(psr, stats):
 def apply_char_styles(psr, epub_fmt, lower_italics, lower_bolds, epub_underlines, stats):
     """Apply bold/italic/underline/caps/superscript/subscript character styling to each CSR; return changed."""
     changed = False
+    epub_supers = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in (epub_fmt or {}).get("superscript", set()) if s}
+    epub_subs = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in (epub_fmt or {}).get("subscript", set()) if s}
     for csr in list(psr):
         if lname(csr.tag) != "CharacterStyleRange":
             continue
@@ -379,7 +386,13 @@ def apply_char_styles(psr, epub_fmt, lower_italics, lower_bolds, epub_underlines
         has_u_attr = csr.attrib.get("Underline") == "true"
 
         pos_curr = csr.attrib.get("Position", "")
-        is_note_marker = bool(re.match(r"^\[?\d{1,5}[a-z]?\]?$", ctxt.strip())) or pos_curr in ("Superscript", "Subscript")
+        c_clean = re.sub(r"\s+", " ", ctxt.replace("\xa0", " ")).strip().lower()
+        is_note_marker = (
+            "hyperlink" in cstyle.lower()
+            or pos_curr in ("Superscript", "Subscript")
+            or bool(re.match(r"^\[\d{1,5}[a-z]?\]$", ctxt.strip()))
+            or (bool(re.match(r"^\d{1,5}[a-z]?$", ctxt.strip())) and c_clean not in (epub_underlines or ()))
+        )
         if is_note_marker:
             is_legit_u = False
             is_u_style = False
@@ -389,7 +402,6 @@ def apply_char_styles(psr, epub_fmt, lower_italics, lower_bolds, epub_underlines
                 del csr.attrib["FillColor"]
             changed = True
         elif is_u_style or has_u_attr:
-            c_clean = ctxt.replace("\xa0", " ").strip().lower()
             if c_clean:
                 if epub_underlines:
                     if c_clean in epub_underlines or any(
@@ -441,13 +453,20 @@ def apply_char_styles(psr, epub_fmt, lower_italics, lower_bolds, epub_underlines
             stats["caps_fixed"] += 1
             changed = True
 
-        # Task 13: Superscript markers (e.g. [1], [215], 1, 2)
+        script_clean = re.sub(r"[\s\xa0\u2028]+", "", ctxt)
+        # Task 13: Superscript markers (e.g. [1], [215], 1, 2, -6, EPUB-verified <sup>)
         is_true_super = (
             not is_legit_u
             and (
                 bool(REF_MARKER_REGEX.match(ctxt.strip()))
-                or (re.match(r"^(\d{1,3}|\*|†|‡)$", ctxt.strip()) and (csr.attrib.get("Position") == "Superscript" or "superscript" in cstyle.lower()))
-                or ("superscript" in cstyle.lower() and len(ctxt.strip()) <= 4)
+                or (
+                    (csr.attrib.get("Position") == "Superscript" or "superscript" in cstyle.lower())
+                    and (
+                        (script_clean and script_clean in epub_supers)
+                        or bool(re.match(r"^(\d{1,3}|\*|†|‡)$", ctxt.strip()))
+                        or ("superscript" in cstyle.lower() and len(ctxt.strip()) <= 4)
+                    )
+                )
             )
         )
         if is_true_super:
@@ -459,11 +478,16 @@ def apply_char_styles(psr, epub_fmt, lower_italics, lower_bolds, epub_underlines
             del csr.attrib["Position"]
             changed = True
 
-        # Task 14: Subscript markers
+        # Task 14: Subscript markers (digits, formula vars, or EPUB-verified <sub>)
         is_true_sub = (
-            len(ctxt.strip()) <= 4
-            and (re.match(r"^\d+$", ctxt.strip()) or ctxt.strip() in ("ab", "t1", "t2", "t3", "x1", "x2"))
-            and (csr.attrib.get("Position") == "Subscript" or "subscript" in cstyle.lower())
+            (csr.attrib.get("Position") == "Subscript" or "subscript" in cstyle.lower())
+            and (
+                (script_clean and script_clean in epub_subs)
+                or (
+                    len(ctxt.strip()) <= 4
+                    and (re.match(r"^\d+$", ctxt.strip()) or ctxt.strip() in ("ab", "t1", "t2", "t3", "x1", "x2"))
+                )
+            )
         )
         if is_true_sub:
             csr.set("Position", "Subscript")
