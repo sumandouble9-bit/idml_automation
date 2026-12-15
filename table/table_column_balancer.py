@@ -207,7 +207,17 @@ def balance_table(table, max_table_width=324.0):
                 changed = True
             for attr in ("TextLeftInset", "LeftInset", "TextRightInset", "RightInset",
                          "TextTopInset", "TopInset", "TextBottomInset", "BottomInset"):
-                if cell.attrib.get(attr) != "2":
+                cur_val = cell.attrib.get(attr)
+                need_clamp = False
+                if cur_val is None:
+                    need_clamp = True
+                else:
+                    try:
+                        if float(cur_val) > 2.0 + 1e-6:
+                            need_clamp = True
+                    except ValueError:
+                        need_clamp = True
+                if need_clamp:
                     cell.set(attr, "2")
                     changed = True
 

@@ -190,6 +190,244 @@ def apply_spacing_to_stories(story_root: ET.Element, space_before: str, space_af
     return overrides_updated, breaks_trimmed
 
 
+def _has_non_ws_after_table_or_obj(elem: ET.Element) -> bool:
+    """True if elem holds real non-whitespace text, a table, graphic, or footnote."""
+    for e in elem.iter():
+        t = _lname(e.tag)
+        if t in ("Table", "Rectangle", "Image", "Footnote", "Note", "GraphicLine", "Polygon", "Oval"):
+            return True
+        if t == "Content" and (e.text or "").replace("\u2028", "").replace("\ufeff", "").replace("\xa0", "").strip():
+            return True
+    return False
+
+
+def _is_protected_post_table_psr(psr: ET.Element) -> bool:
+    """True if psr must never be removed (chapter/page break, heading, spacer, or object)."""
+    if psr.attrib.get("StartParagraph") in ("NextPage", "NextOddPage", "NextColumn"):
+        return True
+    if psr.attrib.get("BlankPageSpacer") == "true" or psr.attrib.get("BlankPageProtected") == "true":
+        return True
+    st = (psr.attrib.get("AppliedParagraphStyle", "") or "").lower()
+    if any(k in st for k in EXCLUDED_STYLE_KEYWORDS) or "spacer" in st or "blank" in st:
+        return True
+    return _has_non_ws_after_table_or_obj(psr)
+
+
+def _collapse_post_table_brs_in_psr(psr: ET.Element) -> Tuple[bool, int]:
+    """Return (ends_with_br_after_table, extra_brs_removed) for a table-hosting PSR."""
+    last_tbl_csr = -1
+    last_tbl_k = -1
+    csrs = [c for c in list(psr) if _lname(c.tag) == "CharacterStyleRange"]
+    for ci, csr in enumerate(csrs):
+        for ki, k in enumerate(list(csr)):
+            if _lname(k.tag) == "Table":
+                last_tbl_csr, last_tbl_k = ci, ki
+    if last_tbl_csr < 0:
+        return False, 0
+
+    after_brs = []
+    for ci in range(last_tbl_csr, len(csrs)):
+        csr = csrs[ci]
+        start_k = (last_tbl_k + 1) if ci == last_tbl_csr else 0
+        kids = list(csr)
+        for ki in range(start_k, len(kids)):
+            k = kids[ki]
+            t = _lname(k.tag)
+            if t == "Properties":
+                continue
+            if t == "Br":
+                after_brs.append((csr, k))
+            elif t == "Content" and not (k.text or "").replace("\u2028", "").replace("\ufeff", "").replace("\xa0", "").strip():
+                continue
+            else:
+                return False, 0
+
+    removed = 0
+    if len(after_brs) > 1:
+        for csr, br in after_brs[:-1]:
+            try:
+                csr.remove(br)
+                removed += 1
+            except ValueError:
+                pass
+    return len(after_brs) >= 1, removed
+
+
+def _strip_leading_brs_in_psr(psr: ET.Element) -> int:
+    """Remove leading <Br /> (and blank separator <Content>) before the first real content."""
+    removed = 0
+    for csr in list(psr):
+        if _lname(csr.tag) != "CharacterStyleRange":
+            continue
+        kids = list(csr)
+        stop = False
+        for k in kids:
+            t = _lname(k.tag)
+            if t == "Properties":
+                continue
+            if t == "Br":
+                csr.remove(k)
+                removed += 1
+            elif t == "Content" and not (k.text or "").replace("\u2028", "").replace("\ufeff", "").replace("\xa0", "").strip():
+                csr.remove(k)
+                removed += 1
+            else:
+                stop = True
+                break
+        if len([x for x in list(csr) if _lname(x.tag) != "Properties"]) == 0:
+            try:
+                psr.remove(csr)
+            except ValueError:
+                pass
+        if stop:
+            break
+    return removed
+
+
+def normalize_table_post_gaps_in_story(
+    story_root: ET.Element,
+    space_before: str = DEFAULT_SPACE_BEFORE,
+    space_after: str = DEFAULT_SPACE_AFTER,
+) -> Tuple[int, int]:
+    """Remove extra blank lines after text tables and match SpaceAfter to normal paragraph gap.
+
+    Returns:
+        (gaps_trimmed, table_spacings_updated)
+    """
+    gaps_trimmed = 0
+    tables_updated = 0
+    norm_gap = f"{float(space_before) + float(space_after):g}"
+
+    # Inspect direct sibling sequences under Story or XML wrapper elements.
+    parents = [el for el in story_root.iter() if any(_lname(c.tag) == "ParagraphStyleRange" for c in list(el))]
+    for parent in parents:
+        children = list(parent)
+        to_remove = set()
+        for idx, ch in enumerate(children):
+            if id(ch) in to_remove or _lname(ch.tag) != "ParagraphStyleRange":
+                continue
+            tables = [
+                e for e in ch.iter()
+                if _lname(e.tag) == "Table"
+                and not any(_lname(d.tag) in ("Rectangle", "Image") for d in e.iter())
+            ]
+            if not tables:
+                continue
+
+            ends_br, extra_in_psr = _collapse_post_table_brs_in_psr(ch)
+            gaps_trimmed += extra_in_psr
+
+            next_real_psr = None
+            if ends_br:
+                j = idx + 1
+                while j < len(children):
+                    nxt = children[j]
+                    j += 1
+                    if _lname(nxt.tag) != "ParagraphStyleRange":
+                        break
+                    if not _is_protected_post_table_psr(nxt):
+                        to_remove.add(id(nxt))
+                        gaps_trimmed += 1
+                        continue
+                    # Protected empty spacer -> stop without altering it
+                    if not _has_non_ws_after_table_or_obj(nxt):
+                        break
+                    # Real content PSR right after table: strip leading <Br /> if non-heading
+                    nxt_style = (nxt.attrib.get("AppliedParagraphStyle", "") or "").lower()
+                    if (
+                        nxt.attrib.get("StartParagraph") not in ("NextPage", "NextOddPage", "NextColumn")
+                        and not any(k in nxt_style for k in EXCLUDED_STYLE_KEYWORDS)
+                    ):
+                        gaps_trimmed += _strip_leading_brs_in_psr(nxt)
+                    next_real_psr = nxt
+                    break
+
+            # Align Table SpaceAfter with normal paragraph gap (SpaceBefore + SpaceAfter)
+            target_after = space_after if (
+                next_real_psr is not None
+                and is_target_paragraph_style(next_real_psr.attrib.get("AppliedParagraphStyle", ""))
+            ) else norm_gap
+            for tb in tables:
+                if tb.attrib.get("SpaceAfter") != target_after:
+                    tb.set("SpaceAfter", target_after)
+                    tables_updated += 1
+            if ends_br and ch.attrib.get("SpaceAfter") != "0":
+                # Only zero SpaceAfter on table-only paragraphs (no text before table)
+                has_pre_text = False
+                for e in ch.iter():
+                    if _lname(e.tag) == "Table":
+                        break
+                    if _lname(e.tag) == "Content" and (e.text or "").strip():
+                        has_pre_text = True
+                        break
+                if not has_pre_text:
+                    ch.set("SpaceAfter", "0")
+                    tables_updated += 1
+
+        if to_remove:
+            for ch in list(parent):
+                if id(ch) in to_remove:
+                    parent.remove(ch)
+
+    return gaps_trimmed, tables_updated
+
+
+def normalize_table_post_gaps(idml_path: Union[str, Path]) -> Dict[str, Union[int, str]]:
+    """Normalize vertical gaps immediately after text tables in an IDML file to match normal paragraphs."""
+    idml_path = Path(idml_path)
+    if not idml_path.exists():
+        raise FileNotFoundError(f"IDML not found: {idml_path}")
+
+    total_gaps_trimmed = 0
+    total_tables_updated = 0
+    sb, sa = DEFAULT_SPACE_BEFORE, DEFAULT_SPACE_AFTER
+    temp_dir = Path(tempfile.mkdtemp(prefix="idml_tbl_gap_"))
+
+    try:
+        with zipfile.ZipFile(idml_path, "r") as zin:
+            zin.extractall(temp_dir)
+
+        styles_file = temp_dir / "Resources" / "Styles.xml"
+        if styles_file.exists():
+            s_root = ET.parse(styles_file).getroot()
+            sb, sa = get_normal_spacing(s_root)
+
+        stories_dir = temp_dir / "Stories"
+        if stories_dir.exists():
+            for sf in stories_dir.glob("Story_*.xml"):
+                st_tree = ET.parse(sf)
+                st_root = st_tree.getroot()
+                gt, tu = normalize_table_post_gaps_in_story(st_root, sb, sa)
+                if gt > 0 or tu > 0:
+                    st_tree.write(sf, encoding="utf-8", xml_declaration=True)
+                    total_gaps_trimmed += gt
+                    total_tables_updated += tu
+
+        if total_gaps_trimmed > 0 or total_tables_updated > 0:
+            temp_zip = temp_dir.parent / f"{idml_path.stem}_tbl_gap_fixed.zip"
+            with zipfile.ZipFile(temp_zip, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+                mimetype_file = temp_dir / "mimetype"
+                if mimetype_file.exists():
+                    zout.write(mimetype_file, "mimetype", compress_type=zipfile.ZIP_STORED)
+                for root_dir, _, files in os.walk(temp_dir):
+                    for file in files:
+                        full_p = Path(root_dir) / file
+                        arcname = full_p.relative_to(temp_dir).as_posix()
+                        if arcname == "mimetype":
+                            continue
+                        zout.write(full_p, arcname)
+            shutil.move(str(temp_zip), str(idml_path))
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+    return {
+        "gaps_trimmed": total_gaps_trimmed,
+        "tables_updated": total_tables_updated,
+        "space_before": sb,
+        "space_after": sa,
+    }
+
+
 def apply_normal_paragraph_spacing(idml_path: Union[str, Path]) -> Dict[str, Union[int, str]]:
     """Apply standard normal paragraph spacing to an IDML file."""
     idml_path = Path(idml_path)

@@ -63,6 +63,7 @@ def _collapse_empty_rows_js():
                     for (var c = 0; c < cells.length; c++){
                         var cc = cells[c];
                         try { if (cc.allGraphics.length > 0){ empty = false; break; } } catch (eG0) {}
+                        try { if (cc.overflows){ empty = false; break; } } catch (eOv0) {}
                         var raw = "";
                         try { raw = cc.texts[0].contents; } catch (eT0) {
                             try { raw = cc.contents; } catch (eT1) { raw = ""; }
@@ -120,11 +121,10 @@ def _left_align_table_cells_js():
                     var paras = cell.paragraphs;
                     for (var p = 0; p < paras.length; p++){
                         try { paras[p].justification = Justification.LEFT_ALIGN; } catch (eP) {}
-                        // Remove the body first-line / left indent inside cells so text
-                        // starts flush at the cell's left edge (not pushed right, which
-                        // looks like centering).
+                        // Remove body indents inside cells so text uses full cell width.
                         try { paras[p].firstLineIndent = 0; } catch (eFi) {}
                         try { paras[p].leftIndent = 0; } catch (eLi) {}
+                        try { paras[p].rightIndent = 0; } catch (eRi) {}
                     }
                     n++;
                 } catch (eC) {}
@@ -193,6 +193,12 @@ def _compact_cell_content_js():
     return r"""
     var doc = app.activeDocument;
     var n = 0;
+    function isTrimWs(v){
+        try { if (v === SpecialCharacters.FORCED_LINE_BREAK) return true; } catch (eSp) {}
+        if (typeof v !== "string" || v.length !== 1) return false;
+        var cc = v.charCodeAt(0);
+        return (cc === 32 || cc === 9 || cc === 10 || cc === 13 || cc === 160 || cc === 8232 || cc === 8233);
+    }
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
         for (var t = 0; t < st.tables.length; t++){
@@ -202,9 +208,29 @@ def _compact_cell_content_js():
                     var cell = tb.cells[c];
                     if (cell.allGraphics.length > 0) continue;
                     try { cell.verticalJustification = VerticalJustification.TOP_ALIGN; } catch (eV) {}
-                    var raw = String(cell.contents);
-                    var trimmed = raw.replace(/^\s+/, "").replace(/\s+$/, "");
-                    if (trimmed !== raw){ cell.contents = trimmed; n++; }
+                    // Trim only leading/trailing whitespace characters directly via
+                    // cell.texts[0].characters instead of assigning `cell.contents = ...`:
+                    // reading `cell.contents` on partially-overset cells drops overset
+                    // text (so overwriting `cell.contents` deletes words and strips
+                    // mixed character formatting such as italic/superscript).
+                    if (!cell.texts || cell.texts.length === 0) continue;
+                    var chs = cell.texts[0].characters;
+                    var changed = false;
+                    for (var i = chs.length - 1; i >= 0; i--){
+                        var vEnd = chs[i].contents;
+                        if (!isTrimWs(vEnd)) break;
+                        try { chs[i].remove(); changed = true; } catch (eRmE) { break; }
+                    }
+                    chs = cell.texts[0].characters;
+                    var leadEnd = 0;
+                    for (var j = 0; j < chs.length; j++){
+                        if (!isTrimWs(chs[j].contents)) break;
+                        leadEnd++;
+                    }
+                    for (var k = leadEnd - 1; k >= 0; k--){
+                        try { chs[k].remove(); changed = true; } catch (eRmS) {}
+                    }
+                    if (changed) n++;
                 } catch (eC) {}
             }
             for (var r = 0; r < tb.rows.length; r++){
@@ -250,10 +276,9 @@ def _flow_overset_tail_js():
         var lastFrame = s.textContainers[s.textContainers.length - 1];
         if (lastFrame.constructor.name !== "TextFrame") continue;
         var guard = 0;
-        var lastCharCount = -1;
         while (lastFrame.overflows) {
             guard++;
-            if (guard > 40) break;                 // safety (cap runaway overset loop at 40 pages)
+            if (guard > 200) break;                 // safety (cap runaway overset loop)
             var newPage = doc.pages.add();
             var newFrame = newPage.textFrames.add();
             newFrame.geometricBounds = frameGeom(newPage);
@@ -263,8 +288,7 @@ def _flow_overset_tail_js():
             try { s.recompose(); } catch (eR2) {}
             // If a fresh full-size frame still accepts nothing, it is an
             // unbreakable unit (not our poem/list case) -- stop to avoid a loop.
-            if ((lastFrame.characters.length === 0 || lastFrame.characters.length === lastCharCount) && lastFrame.overflows) break;
-            lastCharCount = lastFrame.characters.length;
+            if (lastFrame.characters.length === 0 && lastFrame.tables.length === 0 && lastFrame.overflows) break;
         }
     }
     doc.viewPreferences.rulerOrigin = oldRuler;
@@ -359,6 +383,133 @@ def _fit_image_tables_to_margin_js():
     """
 
 
+def _normalize_post_table_gap_js():
+    """ExtendScript for normalize_post_table_gap().
+
+    Removes redundant empty/whitespace paragraphs created immediately after text
+    tables (e.g. from repeated table-splitting or source blank breaks) and sets
+    each table's SpaceAfter so the gap below the table matches normal body
+    paragraph spacing (SpaceBefore + SpaceAfter).
+    """
+    return r"""
+    var doc = app.activeDocument;
+    var normBefore = 1.5, normAfter = 3.0;
+    try {
+        var bs = doc.paragraphStyles.itemByName("body_text");
+        if (bs && bs.isValid){
+            if (typeof bs.spaceBefore === "number") normBefore = bs.spaceBefore;
+            if (typeof bs.spaceAfter === "number") normAfter = bs.spaceAfter;
+        }
+    } catch (eBS) {}
+    if (normBefore < 0 || normAfter < 0 || (normBefore + normAfter) <= 0){
+        normBefore = 1.5; normAfter = 3.0;
+    }
+    var normGap = normBefore + normAfter;
+
+    function isProtectedEmptyPara(np){
+        try { if (np.tables.length > 0 || np.allGraphics.length > 0 || np.allPageItems.length > 0) return true; } catch (eO) {}
+        try {
+            var sp = np.startParagraph;
+            if (sp !== StartParagraph.ANYWHERE && sp !== StartParagraph.anywhere) return true;
+        } catch (eSP) {}
+        try {
+            var sn = String(np.appliedParagraphStyle.name).toLowerCase();
+            if (sn.indexOf("chapter") >= 0 || sn.indexOf("chap") >= 0 || sn.indexOf("head") >= 0 ||
+                sn.indexOf("title") >= 0 || sn.indexOf("toc") >= 0 || sn.indexOf("spacer") >= 0 ||
+                sn.indexOf("blank") >= 0 || sn.indexOf("copyright") >= 0) return true;
+        } catch (eSN) {}
+        return false;
+    }
+
+    function isBodySpacingStyle(np){
+        try {
+            var sn = String(np.appliedParagraphStyle.name).toLowerCase();
+            if (sn.indexOf("head") >= 0 || sn.indexOf("chap") >= 0 || sn.indexOf("title") >= 0) return false;
+            return (sn.indexOf("body") >= 0 || sn.indexOf("normal") >= 0 || sn.indexOf("noindent") >= 0 ||
+                    sn.indexOf("block") >= 0 || sn.indexOf("quote") >= 0 || sn.indexOf("extract") >= 0);
+        } catch (eBS2) {}
+        return false;
+    }
+
+    var fixed = 0;
+    for (var s = 0; s < doc.stories.length; s++){
+        var st = doc.stories[s];
+        var stChanged = false;
+        for (var t = 0; t < st.tables.length; t++){
+            var tb = st.tables[t];
+            try {
+                var hasImg = false;
+                for (var g = 0; g < tb.cells.length && !hasImg; g++){
+                    try { if (tb.cells[g].allGraphics.length > 0) hasImg = true; } catch (eG) {}
+                }
+                if (hasImg) continue;
+
+                // Ensure the table paragraph itself does not hold extra blank lines
+                // between the table anchor and its closing paragraph break.
+                var tpara = tb.storyOffset.paragraphs[0];
+                var stOff = tb.storyOffset.index;
+                try {
+                    var pLast = tpara.characters[-1].index;
+                    for (var ci = pLast - 1; ci > stOff; ci--){
+                        var chv = st.characters[ci].contents;
+                        if (typeof chv === "string" && /^[\s\u00a0\u2028\r\n]$/.test(chv)){
+                            st.characters[ci].remove();
+                            stChanged = true;
+                        } else {
+                            break;
+                        }
+                    }
+                } catch (eTrimT) {}
+
+                // Remove any empty/whitespace-only paragraphs immediately following the table.
+                for (var guard = 0; guard < 6; guard++){
+                    tpara = tb.storyOffset.paragraphs[0];
+                    var afterIdx = tpara.characters[-1].index + 1;
+                    if (afterIdx >= st.characters.length) break;
+                    var np = st.characters[afterIdx].paragraphs[0];
+                    if (!np || !np.isValid || np === tpara) break;
+                    if (isProtectedEmptyPara(np)) break;
+                    var npTxt = "";
+                    try { npTxt = String(np.contents); } catch (eNC) { break; }
+                    if (npTxt.replace(/[\s\u00a0\u2028\r\n\ufeff]/g, "").length > 0) break;
+                    try {
+                        np.remove();
+                        fixed++;
+                        stChanged = true;
+                    } catch (eRm) {
+                        break;
+                    }
+                }
+
+                // Match the gap below the table to the normal paragraph gap.
+                tpara = tb.storyOffset.paragraphs[0];
+                try { tpara.spaceAfter = 0; } catch (eSA0) {}
+                var afterIdx2 = tpara.characters[-1].index + 1;
+                var targetGap = normGap;
+                if (afterIdx2 < st.characters.length){
+                    try {
+                        var np2 = st.characters[afterIdx2].paragraphs[0];
+                        if (np2 && np2.isValid && isBodySpacingStyle(np2)){
+                            targetGap = normAfter;
+                        }
+                    } catch (eNP2) {}
+                }
+                try {
+                    if (Math.abs(tb.spaceAfter - targetGap) > 0.05){
+                        tb.spaceAfter = targetGap;
+                        stChanged = true;
+                    }
+                } catch (eTSA) {}
+            } catch (eT) {}
+        }
+        if (stChanged){
+            try { st.recompose(); } catch (eRec) {}
+        }
+    }
+    "POST_TABLE_GAPS_FIXED=" + fixed;
+    """
+
+
 __all__ = [
     'enforce_text_size_js',
     '_collapse_empty_rows_js',
@@ -369,4 +520,5 @@ __all__ = [
     '_flow_overset_tail_js',
     'convert_single_cell_tables_js',
     '_fit_image_tables_to_margin_js',
+    '_normalize_post_table_gap_js',
 ]

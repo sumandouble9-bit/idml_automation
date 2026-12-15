@@ -106,6 +106,37 @@ class AssetInjectionStage(WorkflowStage):
             except Exception:
                 pass
 
+    def normalize_table_post_gaps(self, books):
+        """Remove blank lines immediately after text tables and match normal paragraph gap."""
+        from ..core.paragraph_spacing_manager import normalize_table_post_gaps
+        from ..core.isbn_manager import get_output_base_name
+
+        line = "=" * 70
+        print(f"\n{line}\nSTEP 3e-2: TABLE POST-GAP NORMALIZATION (match normal paragraph spacing)")
+        print(f"Target directory: {self.paths.final_idml_dir}\n{line}")
+
+        stems = set()
+        for book in books:
+            stems.add(book.stem)
+            out_base = get_output_base_name(book.stem)
+            if out_base:
+                stems.add(out_base)
+            prefix = book.stem.split("_")[0]
+            if prefix:
+                stems.add(prefix)
+
+        targets = [f for f in self.paths.final_idml_dir.glob("*.idml")
+                   if any(stem in f.name for stem in stems) and not f.name.endswith(".tmp")]
+
+        total = len(targets)
+        for i, idml in enumerate(targets, 1):
+            try:
+                stats = normalize_table_post_gaps(idml)
+                print(f"  [{i}/{total}] {idml.name}: post-table gaps trimmed={stats['gaps_trimmed']}, "
+                      f"tables updated={stats['tables_updated']} (SpaceAfter={stats['space_after']})")
+            except Exception as exc:
+                print(f"  {idml.name}: [!] table post-gap normalization failed: {exc}")
+
     def normalize_paragraph_spacing(self, books):
         """Enforces standard normal paragraph spacing (SpaceBefore=1.5, SpaceAfter=3)
 
@@ -159,6 +190,7 @@ class AssetInjectionStage(WorkflowStage):
         result.record(code == 0)
         self.fix_chapter_double_breaks(books)
         self.balance_tables(books)
+        self.normalize_table_post_gaps(books)
         self.normalize_paragraph_spacing(books)
         return result
 

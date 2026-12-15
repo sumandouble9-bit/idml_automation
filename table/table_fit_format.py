@@ -171,6 +171,12 @@ def _fit_image_tables_to_margin(app):
     return app.DoScript(ts._fit_image_tables_to_margin_js(), JS)
 
 
+def normalize_post_table_gap(app):
+    """Remove empty blank paragraphs immediately after text tables and match
+    the post-table gap to normal body paragraph spacing."""
+    return app.DoScript(ts._normalize_post_table_gap_js(), JS)
+
+
 def fix_tables_in_doc(app):
     """Public entry point for the pipeline, run on the already-open document.
 
@@ -198,7 +204,14 @@ def fix_tables_in_doc(app):
     rB = _remove_all_table_borders(app)
     r3 = _fix_vertical(app)
     rF = _flow_overset_tail(app)
-    return "%s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s" % (rS, rE, rC, rSp, r0, rA, rL, r1, r2, rB, r3, rF, rI)
+    rH = _hyphenate_overset_cells(app)
+    rF2 = _flow_overset_tail(app)
+    rH2 = ""
+    if "TAIL_PAGES_ADDED=0" not in str(rF2):
+        rH2 = " | " + str(_hyphenate_overset_cells(app))
+    r2_post = _center_narrow_tables(app)
+    rG = normalize_post_table_gap(app)
+    return "%s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s%s | %s | %s" % (rS, rE, rC, rSp, r0, rA, rL, r1, r2, rB, r3, rF, rI, rH, rF2, rH2, r2_post, rG)
 
 
 def _open_doc(app, idml_path):
