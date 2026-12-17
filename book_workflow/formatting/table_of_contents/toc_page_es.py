@@ -198,7 +198,11 @@ def _calculate_body_chapter_pages_es(target_root, toc_entries=None):
                 continue
 
             is_valid_chap = (
-                re.match(r"^(?:cap[íi]tulo|parte|libro|acto|secci[óo]n|primer\s+cap[íi]tulo|segundo\s+cap[íi]tulo|prefacio|prólogo|introducci[óo]n|epílogo)\b", clean, re.I)
+                re.match(
+                    r"^(?:cap[íi]tulo|parte|libro|acto|secci[óo]n|discurso|carta|serm[óo]n|canto|lecci[óo]n|tratado|art[íi]culo|ensayo|ap[eé]ndice|primer\s+cap[íi]tulo|segundo\s+cap[íi]tulo|prefacio|prólogo|introducci[óo]n|epílogo|posdata)\b",
+                    clean,
+                    re.I,
+                )
                 or re.match(r"^\d{1,3}\.\s+[A-ZÁÉÍÓÚÑ]", clean)
                 or re.match(r"^[IVXLCDM]+\.?\s+[A-ZÁÉÍÓÚÑ]", clean)
                 or (any(k in style.lower() for k in ["chap", "sub-heading"]) and len(clean) >= 3 and not re.match(r"^\d+$", clean))

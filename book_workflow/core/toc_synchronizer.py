@@ -155,7 +155,25 @@ def normalize_heading(s: str) -> str:
 # The TOC heading is always in the front matter, so only where the TOC STARTS is searched in a bounded span;
 # its LENGTH is not bounded (a long TOC can run over any number of pages).
 TOC_START_SEARCH_PAGES = 12
-TOC_HEADING_TEXTS = ["CONTENTS", "TABLE OF CONTENTS", "CONTENIDO", "ÍNDICE", "INDICE"]
+TOC_HEADING_TEXTS = [
+    "CONTENTS", "TABLE OF CONTENTS",
+    "CONTENIDO", "TABLA DE CONTENIDO", "TABLA DE CONTENIDOS",
+    "INDICE", "INDICE GENERAL", "SUMARIO",
+    "TABLE DES MATIERES", "SOMMAIRE", "INHALT", "INHALTSVERZEICHNIS", "INDICE GENERALE",
+]
+TOC_STYLE_KEYS = ("toc", "content", "contenido", "indice", "sumario")
+CHAPTER_LABEL_WORDS = frozenset({
+    "CHAPTER", "CHAPTERS", "CAPITULO", "CAPITULOS", "CHAPITRE", "CAPITOLO", "KAPITEL",
+    "BOOK", "LIBRO", "LIVRE", "BUCH",
+    "PART", "PARTE", "PARTIE", "TEIL",
+    "SECTION", "SECCION", "SEZIONE",
+    "DISCOURSE", "DISCURSO", "LETTER", "CARTA", "LETTRE",
+    "LECTURE", "LECCION", "SERMON", "CANTO", "ACT", "ACTO", "ACTE",
+    "SCENE", "ESCENA", "ESSAY", "ENSAYO", "APPENDIX", "APENDICE",
+    "VOLUME", "VOLUMEN", "TOMO", "TOME", "TREATISE", "TRATADO",
+    "ARTICLE", "ARTICULO", "LESSON", "STORY", "CUENTO",
+})
+NON_LABEL_SHORT_WORDS = frozenset({"A", "AN", "AND", "AT", "BY", "DE", "DEL", "EL", "EN", "ET", "FOR", "IN", "LA", "LAS", "LE", "LES", "LOS", "OF", "ON", "OR", "THE", "TO", "UN", "UNA", "WITH", "Y"})
 # A continuation page counts as TOC when this share of its lines end in a page number.
 TOC_NUMBERED_LINE_SHARE = 0.5
 TOC_MIN_LINES = 3
@@ -189,8 +207,10 @@ def _text_lines(text):
 def _has_toc_heading(text, lines, heading_in_top_lines):
     """True when the page carries the TOC heading: in its first lines, or anywhere on the page."""
     if heading_in_top_lines:
-        return any(h in [l.upper() for l in lines[:3]] for h in TOC_HEADING_TEXTS)
-    return any(h in text.upper() for h in TOC_HEADING_TEXTS)
+        top_norm = {normalize_heading(l) for l in lines[:3]}
+        return any(h in top_norm for h in TOC_HEADING_TEXTS)
+    full_norm = normalize_heading(text)
+    return any(re.search(rf"(?:^|\s){re.escape(h)}(?:\s|$)", full_norm) for h in TOC_HEADING_TEXTS)
 
 
 def detect_toc_pages(doc, start_page_index=0, heading_in_top_lines=True):
@@ -250,7 +270,10 @@ def extract_pdf_chapter_pages(pdf_path: Path):
                 curr_part = norm
 
             is_chap = (
-                re.match(r"^(?:CHAPTER|CAPITULO|BOOK|LIBRO|PART|PARTE|SECCION|PREFACE|PREFACIO|PROLOGO|INTRODUCCION|NOTA)\b", norm)
+                re.match(
+                    r"^(?:CHAPTER|CAPITULO|DISCURSO|BOOK|LIBRO|PART|PARTE|SECCION|SECTION|CARTA|LETTER|LECTURE|LECCION|SERMON|CANTO|ACT|ACTO|ESSAY|ENSAYO|TRATADO|TOMO|VOLUME|VOLUMEN|PREFACE|PREFACIO|PROLOGO|INTRODUCCION|NOTA|APPENDIX|APENDICE|POSDATA)\b",
+                    norm,
+                )
                 or re.match(r"^(?:[IVXLCDM]+|\d{1,3}(?:\.|\s+[A-Z]))\b", norm)
             )
             if is_chap:
@@ -274,6 +297,144 @@ def extract_pdf_chapter_pages(pdf_path: Path):
 
     doc.close()
     return chaps
+
+
+def _is_toc_style(style: str) -> bool:
+    """True if paragraph style name belongs to a TOC entry (language-agnostic)."""
+    sl = (style or "").lower()
+    return any(k in sl for k in TOC_STYLE_KEYS)
+
+
+def _parse_toc_heading_parts(norm_t: str):
+    """Extract (prefix_word, num_str, sub_words, sub_title) from a normalized TOC title."""
+    tokens = norm_t.split()
+    prefix_word = ""
+    num_str = ""
+    sub_start = 0
+
+    if len(tokens) >= 2 and (
+        tokens[0] in CHAPTER_LABEL_WORDS
+        or (tokens[0] not in NON_LABEL_SHORT_WORDS and re.fullmatch(r"[A-Z]+", tokens[0]) and len(tokens[0]) >= 3)
+    ) and re.fullmatch(r"(?:[IVXLCDM]+|\d{1,3})", tokens[1]):
+        prefix_word = tokens[0]
+        num_str = tokens[1]
+        sub_start = 2
+    elif tokens and re.fullmatch(r"(?:[IVXLCDM]+|\d{1,3})", tokens[0]):
+        num_str = tokens[0]
+        sub_start = 1
+
+    sub_words = [w for w in tokens[sub_start:] if len(w) >= 2]
+    sub_title = " ".join(sub_words)
+    return prefix_word, num_str, sub_words, sub_title
+
+
+def _word_found(needle: str, haystack: str) -> bool:
+    """Whole-word/phrase boundary match so e.g. DISCURSO I never matches DISCURSO II."""
+    if not needle or not haystack:
+        return False
+    return bool(re.search(rf"(?:^|\s){re.escape(needle)}(?:\s|$)", haystack))
+
+
+def _compact_found(clean_needle: str, clean_haystack: str) -> bool:
+    """Boundary-safe whitespace-stripped match (allows TIFONI while blocking CHAPTERII in CHAPTERIII)."""
+    if len(clean_needle) < 4 or not clean_haystack:
+        return False
+    if clean_needle[-1].isdigit() or clean_needle[-1] in "IVXLCDM":
+        pat = rf"(?<![A-Z0-9]){re.escape(clean_needle)}(?![IVXLCDM0-9])"
+    else:
+        pat = rf"(?<![A-Z0-9]){re.escape(clean_needle)}"
+    return bool(re.search(pat, clean_haystack))
+
+
+def _page_top_numeral(top_lines, prefix_word: str):
+    """If the top heading lines declare a numbered chapter/division, return its numeral token."""
+    for ln in top_lines[:3]:
+        tokens = ln.split()
+        if not tokens:
+            continue
+        if len(tokens) >= 2 and (tokens[0] in CHAPTER_LABEL_WORDS or (prefix_word and tokens[0] == prefix_word)):
+            if re.fullmatch(r"(?:[IVXLCDM]+|\d{1,3})", tokens[1]):
+                return tokens[1]
+        if len(tokens) == 1 and re.fullmatch(r"(?:[IVXLCDM]+|\d{1,3})", tokens[0]):
+            return tokens[0]
+    return ""
+
+
+def _match_toc_title_page(title: str, pages_data, curr_min: int):
+    """Find the earliest page >= curr_min matching `title`, preferring top-of-page matches across all pages."""
+    norm_t = normalize_heading(title)
+    if not norm_t:
+        return None
+    prefix_word, num_str, sub_words, sub_title = _parse_toc_heading_parts(norm_t)
+    clean_norm_t = re.sub(r"[\s\.\-_]+", "", norm_t)
+    sub_2 = " ".join(sub_words[:2]) if len(sub_words) >= 2 else ""
+    sub_3 = " ".join(sub_words[:3]) if len(sub_words) >= 3 else ""
+
+    candidates = [(pnum, norm_lines) for pnum, norm_lines in pages_data if pnum >= curr_min and norm_lines]
+
+    # Tier 1: Exact whole-phrase (or boundary-safe compact) match in top heading block across remaining pages
+    for pnum, norm_lines in candidates:
+        heading_block = " ".join(norm_lines[:6])
+        if _word_found(norm_t, heading_block):
+            return pnum
+        page_num = _page_top_numeral(norm_lines[:3], prefix_word) if num_str else ""
+        if page_num and page_num != num_str:
+            continue
+        if any(_compact_found(clean_norm_t, re.sub(r"[\s\.\-_]+", "", l)) for l in norm_lines[:4]):
+            return pnum
+        if len(clean_norm_t) >= 12:
+            clean_head = re.sub(r"[\s\.\-_]+", "", " ".join(norm_lines[:3]))
+            if _compact_found(clean_norm_t, clean_head):
+                return pnum
+
+    # Tier 2: Chapter numeral line in top[:4] + prefix/subtitle confirmation
+    if num_str:
+        num_pat = (
+            rf"^(?:{re.escape(prefix_word)}|CHAPTER|CAPITULO|PART|PARTE|BOOK|LIBRO|DISCURSO|SECCION|SECTION|CARTA|ACT|ACTO)?\s*{re.escape(num_str)}$"
+            if prefix_word else rf"^{re.escape(num_str)}$"
+        )
+        for pnum, norm_lines in candidates:
+            top = norm_lines[:6]
+            heading_block = " ".join(top)
+            has_num = any(re.match(num_pat, l) for l in top[:4])
+            if not has_num and prefix_word:
+                has_num = any(_word_found(f"{prefix_word} {num_str}", l) for l in top[:4])
+            if has_num:
+                if not sub_title or _word_found(sub_title, heading_block) or (sub_2 and _word_found(sub_2, heading_block)):
+                    return pnum
+
+    # Tier 3: Subtitle phrase in top heading block (only when no conflicting chapter number on that page)
+    if sub_title and len(sub_title) >= 6:
+        for pnum, norm_lines in candidates:
+            top = norm_lines[:6]
+            if num_str:
+                page_num = _page_top_numeral(top, prefix_word)
+                if page_num and page_num != num_str:
+                    continue
+            heading_block = " ".join(top)
+            if _word_found(sub_title, heading_block) or (sub_3 and _word_found(sub_3, heading_block)):
+                return pnum
+
+    # Tier 4: Full-page fallback for mid-page headings / appendices (e.g. POSDATA), respecting chapter numerals
+    if len(norm_t) >= 4:
+        for pnum, norm_lines in candidates:
+            if num_str:
+                page_num = _page_top_numeral(norm_lines, prefix_word)
+                if page_num and page_num != num_str:
+                    continue
+            if any(norm_t == l for l in norm_lines):
+                return pnum
+        if len(norm_t) >= 6:
+            for pnum, norm_lines in candidates:
+                if num_str:
+                    page_num = _page_top_numeral(norm_lines, prefix_word)
+                    if page_num and page_num != num_str:
+                        continue
+                all_block = " ".join(norm_lines)
+                if _word_found(norm_t, all_block):
+                    return pnum
+
+    return None
 
 
 def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
@@ -324,12 +485,12 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
         for item in zin.infolist():
             if item.filename.startswith("Stories/Story_"):
                 raw = zin.read(item.filename).decode("utf-8", errors="ignore")
-                if "toc" in raw.lower() or "content" in raw.lower():
+                if any(k in raw.lower() for k in TOC_STYLE_KEYS):
                     try:
                         root = ET.fromstring(raw)
                         for psr in root.findall(".//ParagraphStyleRange"):
                             style = psr.attrib.get("AppliedParagraphStyle", "")
-                            if "toc" in style.lower() or "content" in style.lower():
+                            if _is_toc_style(style):
                                 for csr in psr.findall(".//CharacterStyleRange"):
                                     for cnt in csr.findall(".//Content"):
                                         if not cnt.text:
@@ -357,60 +518,7 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
     curr_min = max(front_matter_pages) + 1
 
     for title, old_p in toc_items:
-        norm_t = normalize_heading(title)
-        m_num = re.match(r"^(?:CHAPTER|CAPITULO)?\s*([IVXLCDM]+|\d{1,3})\b", norm_t)
-        if not m_num:
-            m_num = re.search(r"\b([IVXLCDM]+|\d{1,3})\b", norm_t)
-        num_str = m_num.group(1) if m_num else ""
-        words = [w for w in norm_t.split() if w not in {"CHAPTER", "CAPITULO", num_str} and len(w) >= 2]
-        sub_title = " ".join(words)
-
-        matched_p = None
-        for pnum, norm_lines in pages_data:
-            if pnum < curr_min:
-                continue
-            # Heading lines are strictly in the top block on a chapter start page
-            top = norm_lines[:6]
-            heading_block = " ".join(top)
-
-            # Strategy 1: Exact full title in top heading block
-            if norm_t in heading_block:
-                matched_p = pnum
-                break
-
-            # Strategy 1b: Whitespace/punctuation-stripped match (e.g. TIFÓN I vs TIFÓNI)
-            clean_norm_t = re.sub(r"[\s\.\-_]+", "", norm_t)
-            clean_block = re.sub(r"[\s\.\-_]+", "", heading_block)
-            if len(clean_norm_t) >= 4 and clean_norm_t in clean_block:
-                matched_p = pnum
-                break
-
-            # Strategy 2: Numeral line in top[:3] + subtitle in heading block
-            if num_str:
-                has_num = any(re.match(rf"^(?:CHAPTER|CAPITULO)?\s*{re.escape(num_str)}$", l) for l in top[:3])
-                if has_num:
-                    if not sub_title or sub_title in heading_block or (len(words) >= 2 and " ".join(words[:2]) in heading_block):
-                        matched_p = pnum
-                        break
-
-            # Strategy 3: Full subtitle phrase in heading block (contiguous phrase, NOT loose words)
-            if sub_title and len(sub_title) >= 6:
-                if sub_title in heading_block:
-                    matched_p = pnum
-                    break
-                if len(words) >= 3 and " ".join(words[:3]) in heading_block:
-                    matched_p = pnum
-                    break
-
-            # Strategy 4: Full title appears in page lines (for mid-page headings/appendices like POSDATA)
-            if not matched_p and len(norm_t) >= 4:
-                if any(norm_t == l or norm_t in l for l in norm_lines):
-                    matched_p = pnum
-                    break
-                all_block = " ".join(norm_lines)
-                if len(norm_t) >= 6 and norm_t in all_block:
-                    matched_p = pnum
-                    break
+        matched_p = _match_toc_title_page(title, pages_data, curr_min)
 
         if matched_p is not None:
             curr_min = matched_p
@@ -488,13 +596,13 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
                     pass
             if item.filename.startswith("Stories/Story_"):
                 raw = data.decode("utf-8", errors="ignore")
-                if "toc" in raw.lower() or "content" in raw.lower():
+                if any(k in raw.lower() for k in TOC_STYLE_KEYS):
                     try:
                         root = ET.fromstring(data)
                         story_changed = False
                         for psr in root.findall(".//ParagraphStyleRange"):
                             style = psr.attrib.get("AppliedParagraphStyle", "")
-                            if "toc" in style.lower() or "content" in style.lower():
+                            if _is_toc_style(style):
                                 # Disable hyphenation on TOC paragraphs so a long title wraps
                                 # to the next line instead of breaking with a "-".
                                 if psr.attrib.get("Hyphenation", "true").lower() != "false":

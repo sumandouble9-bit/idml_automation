@@ -501,6 +501,13 @@ def apply(target_dir, reference_dir):
     copy_named_styles(target_dir, reference_dir, styles_to_copy)
     sync_fonts(target_dir, reference_dir)
 
+    from ..document_setup.document_setup_impl import (
+        update_designmap_text_variables,
+        update_master_footer_stories,
+    )
+    update_designmap_text_variables(target_dir, book_title=title)
+    update_master_footer_stories(target_dir, title)
+
     return {
         "title": title,
         "subtitle": subtitle,

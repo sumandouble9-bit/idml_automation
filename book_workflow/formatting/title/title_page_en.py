@@ -539,7 +539,7 @@ def apply(target_dir, reference_dir):
         update_designmap_text_variables,
         update_master_footer_stories,
     )
-    update_designmap_text_variables(target_dir)
+    update_designmap_text_variables(target_dir, book_title=title)
     update_master_footer_stories(target_dir, title)
 
     return {

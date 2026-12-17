@@ -270,33 +270,50 @@ def apply_spreads_and_pages(target_dir):
 
 
 def clean_header_title(raw_title):
-    """Clean and truncate raw title cleanly at subtitle/word boundary for running footers."""
-    clean = re.sub(r"[\u2028\r\n]+", " ", raw_title).strip()
-    clean = clean.split(":")[0].strip()
-    for sep in [" FOR AMERICAN", " A Journey Around", "A Journey Around", "VOL.", "Vol.", "Volume"]:
+    """Clean and shorten long book titles to 4-5 words + '...' for running footers."""
+    clean = re.sub(r"[\u2028\r\n]+", " ", raw_title or "").strip()
+    clean = re.sub(r"\s+", " ", clean)
+    clean = re.split(r"[:;\u2014\u2013]", clean, maxsplit=1)[0].strip()
+    for sep in (" FOR AMERICAN", " A Journey Around", "A Journey Around", " VOL.", " Vol.", " Volume"):
         if sep in clean:
-            clean = clean.split(sep)[0].strip()
-    if len(clean) > 38:
-        clean = clean[:38].rsplit(" ", 1)[0].strip()
+            clean = clean.split(sep, 1)[0].strip()
+    m_sent = re.match(r"^(.{12,}?)\.\s+\S", clean)
+    if m_sent:
+        clean = m_sent.group(1).strip()
+
+    words = clean.split()
+    if len(clean) > 38 or len(words) > 6:
+        kept = words[:5]
+        while len(kept) > 4 and len(" ".join(kept)) > 35:
+            kept.pop()
+        while len(kept) > 1 and len(" ".join(kept)) > 35:
+            kept.pop()
+        prefix = " ".join(kept).rstrip(",;:-.").strip()
+        if len(kept) < len(words):
+            return f"{prefix}..."
+        return prefix
     return clean
 
 
-def extract_book_title(target_dir):
-    """Extract clean primary book title for running footers and variables."""
-    # 1. Try Title Page story if already generated
+def _extract_raw_book_title(target_dir):
+    """Extract raw primary book title from Title Page story or main story front paragraphs."""
     t_story = Path(target_dir) / "Stories" / "Story_u_title_story.xml"
     if t_story.exists():
         try:
             root = parse(t_story)
             ps0 = next((p for p in root.iter() if lname(p.tag) == "ParagraphStyleRange"), None)
             if ps0 is not None:
+                csrs = [e for e in ps0.iter() if lname(e.tag) == "CharacterStyleRange"]
+                if csrs:
+                    txt = "".join(c.text or "" for c in csrs[0].iter() if lname(c.tag) == "Content").strip()
+                    if txt:
+                        return txt
                 txt = "".join(c.text or "" for c in ps0.iter() if lname(c.tag) == "Content").strip()
                 if txt:
-                    return clean_header_title(txt)
+                    return txt
         except Exception:
             pass
 
-    # 2. Try main story front paragraphs
     mpath, mroot = find_main_story(target_dir)
     if mroot is not None:
         for p in list(mroot.iter())[:10]:
@@ -305,31 +322,47 @@ def extract_book_title(target_dir):
                 if txt and len(txt) > 3 and not any(k in txt.lower() for k in ["copyright", "contents", "isbn", "double 9", "all rights"]):
                     clean = re.sub(r"[\u2028\r\n]+.*$", "", txt).strip()
                     if clean:
-                        return clean_header_title(clean)
+                        return clean
 
     return "Book Title"
 
 
-def update_designmap_text_variables(target_dir):
-    """Ensure Running Header text variable maps to main_page_title (matching Reference)."""
+def extract_book_title(target_dir):
+    """Extract clean primary book title for running footers and variables."""
+    return clean_header_title(_extract_raw_book_title(target_dir))
+
+
+def update_designmap_text_variables(target_dir, book_title=None):
+    """Configure Running Header text variable to display the cleaned/shortened footer title cleanly."""
     dm_path = Path(target_dir) / "designmap.xml"
     if not dm_path.exists():
         return False
+    raw_title = book_title or _extract_raw_book_title(target_dir)
+    short_title = clean_header_title(raw_title)
     try:
         root = parse(dm_path)
         changed = False
         for tv in root.iter():
             if lname(tv.tag) == "TextVariable" and tv.attrib.get("Name") == "Running Header":
-                tv.set("VariableType", "MatchParagraphStyleType")
-                pref = next((c for c in tv if "MatchParagraphStylePreference" in lname(c.tag)), None)
-                if pref is None:
-                    pref = ET.SubElement(tv, "MatchParagraphStylePreference")
-                pref.set("TextBefore", "")
-                pref.set("TextAfter", "")
-                pref.set("AppliedParagraphStyle", "ParagraphStyle/main_page_title")
-                pref.set("SearchStrategy", "FirstOnPage")
-                pref.set("ChangeCase", "None")
-                pref.set("DeleteEndPunctuation", "false")
+                if short_title and short_title != "Book Title":
+                    tv.set("VariableType", "CustomTextType")
+                    for ch in list(tv):
+                        tv.remove(ch)
+                    pref = ET.SubElement(tv, "CustomTextVariablePreference")
+                    props = ET.SubElement(pref, "Properties")
+                    cnt = ET.SubElement(props, "Contents", {"type": "string"})
+                    cnt.text = short_title
+                else:
+                    tv.set("VariableType", "MatchParagraphStyleType")
+                    pref = next((c for c in tv if "MatchParagraphStylePreference" in lname(c.tag)), None)
+                    if pref is None:
+                        pref = ET.SubElement(tv, "MatchParagraphStylePreference")
+                    pref.set("TextBefore", "")
+                    pref.set("TextAfter", "")
+                    pref.set("AppliedParagraphStyle", "ParagraphStyle/main_page_title")
+                    pref.set("SearchStrategy", "FirstOnPage")
+                    pref.set("ChangeCase", "None")
+                    pref.set("DeleteEndPunctuation", "false")
                 changed = True
         if changed:
             write_xml(root, dm_path)
