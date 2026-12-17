@@ -749,19 +749,21 @@ def _apply_style_to_csr(csr, stype, pos=""):
     """Sets AppliedCharacterStyle and FontStyle/Underline consistently on a CharacterStyleRange."""
     if pos in ("Superscript", "Subscript"):
         csr.set("Position", pos)
-        cur_cs = csr.attrib.get("AppliedCharacterStyle", "")
-        if not cur_cs or "no character style" in cur_cs.lower() or "hyperlink" in cur_cs.lower():
-            csr.set(
-                "AppliedCharacterStyle",
-                "CharacterStyle/superscript" if pos == "Superscript" else "CharacterStyle/subscript",
-            )
-    if stype in _STYLE_CHAR_MAP:
+        script_cs = "CharacterStyle/superscript" if pos == "Superscript" else "CharacterStyle/subscript"
+        csr.set("AppliedCharacterStyle", script_cs)
+        if stype in _STYLE_CHAR_MAP:
+            _, attrs = _STYLE_CHAR_MAP[stype]
+            for k, v in attrs.items():
+                csr.set(k, v)
+        else:
+            csr.set("FontStyle", "Regular")
+            csr.set("Underline", "false")
+    elif stype in _STYLE_CHAR_MAP:
         cs_name, attrs = _STYLE_CHAR_MAP[stype]
-        if pos not in ("Superscript", "Subscript"):
-            csr.set("AppliedCharacterStyle", cs_name)
+        csr.set("AppliedCharacterStyle", cs_name)
         for k, v in attrs.items():
             csr.set(k, v)
-    elif pos not in ("Superscript", "Subscript"):
+    else:
         csr.set("AppliedCharacterStyle", r"CharacterStyle/$ID/[No character style]")
         csr.set("FontStyle", "Regular")
 
@@ -795,6 +797,29 @@ def _preserve_para_items(para_items, sample_props, clean_p, lower_italics, lower
             csr = ET.Element("CharacterStyleRange", dict(item[2].attrib))
             csr.append(copy.deepcopy(item[1]))
             out.append(csr)
+    return out
+
+
+_ELEM_RE = r'(?:He|Li|Be|Ne|Na|Mg|Al|Si|Cl|Ar|Ca|Sc|Ti|Cr|Mn|Fe|Co|Ni|Cu|Zn|Ga|Ge|As|Se|Br|Kr|Rb|Sr|Zr|Nb|Mo|Tc|Ru|Rh|Pd|Ag|Cd|In|Sn|Sb|Te|Xe|Cs|Ba|La|Ce|Pr|Nd|Pm|Sm|Eu|Gd|Tb|Dy|Ho|Er|Tm|Yb|Lu|Hf|Ta|Re|Os|Ir|Pt|Au|Hg|Tl|Pb|Bi|Po|At|Rn|Fr|Ra|Ac|Th|Pa|H|B|C|N|O|F|P|S|K|V|Y|I|W|U)'
+_CHEM_RE = re.compile(rf'\b((?:{_ELEM_RE}\d*){_ELEM_RE}\d+(?:{_ELEM_RE}\d*)*|(?:{_ELEM_RE}\d+){_ELEM_RE}+(?:{_ELEM_RE}\d*)*|(?:H2|O2|N2))\b')
+_REF_MARKER_RE = re.compile(r'(\[\d{1,4}[a-z]?\]|\[[ivxLCDM]+\]|\[[\*\u2020\u2021]\])')
+
+
+def _preserved_script_mask(p_text, char_pos):
+    """Return baseline target_pos preserving only pipeline-added chem subscripts and body ref superscripts."""
+    n = len(p_text)
+    out = [""] * n
+    for m in _CHEM_RE.finditer(p_text):
+        for dm in re.finditer(r'\d+', m.group(1)):
+            for idx_c in range(m.start(1) + dm.start(), m.start(1) + dm.end()):
+                if idx_c < n and char_pos[idx_c] == "Subscript":
+                    out[idx_c] = "Subscript"
+    for m in _REF_MARKER_RE.finditer(p_text):
+        if m.start(1) == 0:
+            continue
+        for idx_c in range(m.start(1), m.end(1)):
+            if idx_c < n and char_pos[idx_c] == "Superscript":
+                out[idx_c] = "Superscript"
     return out
 
 
@@ -907,7 +932,7 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
                     )
                 else:
                     char_target_style = list(char_orig_style) if any_unmapped else [""] * len(p_text)
-                    char_target_pos = list(char_pos)
+                    char_target_pos = list(char_pos) if any_unmapped else _preserved_script_mask(p_text, char_pos)
                     for start, end, stype, sp_pos in intervals:
                         for idx_c in range(start, end):
                             char_target_style[idx_c] = stype
@@ -961,17 +986,27 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
                             o_csr.append(copy.deepcopy(elem))
                             new_csrs.append(o_csr)
             else:
-                # EPUB had NO spans in this paragraph -> Force Regular (while preserving Superscript/Subscript & others)
+                # EPUB had NO spans in this paragraph -> Force Regular (dropping leaked Position unless exact match failed)
+                idml_norm_ns = _norm_for_match(p_text)
+                exact_no_spans = bool(ep_norm and idml_norm_ns and (ep_norm == idml_norm_ns or SequenceMatcher(None, ep_norm, idml_norm_ns, autojunk=False).ratio() >= 0.85))
+                if exact_no_spans:
+                    no_span_pos = _preserved_script_mask(p_text, char_pos)
+                else:
+                    no_span_pos = list(char_pos)
+                pos_off = 0
                 for it in para_items:
                     if it[0] == "content":
                         attrib = dict(it[2].attrib)
-                        pos_val = attrib.get("Position", "")
-                        if pos_val in ("Superscript", "Subscript"):
-                            if "hyperlink" in attrib.get("AppliedCharacterStyle", "").lower():
-                                attrib["AppliedCharacterStyle"] = (
-                                    "CharacterStyle/superscript" if pos_val == "Superscript"
-                                    else "CharacterStyle/subscript"
-                                )
+                        run_len = len(it[1])
+                        non_ws_pos = [no_span_pos[k] for k in range(pos_off, pos_off + run_len) if not p_text[k].isspace()]
+                        kept_pos = non_ws_pos[0] if (non_ws_pos and all(p == non_ws_pos[0] for p in non_ws_pos)) else ""
+                        pos_off += run_len
+                        if kept_pos in ("Superscript", "Subscript"):
+                            attrib["AppliedCharacterStyle"] = (
+                                "CharacterStyle/superscript" if kept_pos == "Superscript"
+                                else "CharacterStyle/subscript"
+                            )
+                            attrib["Position"] = kept_pos
                             csr = ET.Element("CharacterStyleRange", attrib)
                             if sample_props is not None:
                                 csr.append(copy.deepcopy(sample_props))
