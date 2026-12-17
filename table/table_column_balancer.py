@@ -133,11 +133,25 @@ def compute_balanced_widths(table, num_rows, num_cols, title_rows, is_24, cur_wi
         widths[0] = round(widths[0] + diff, 2)
         return widths
 
+    title_min_w = 0.0
+    for r in title_rows:
+        t_txt = get_clean_text(get_cell(table, 0, r))
+        if t_txt:
+            title_min_w = max(title_min_w, len(t_txt) * 5.2 + 16.0)
+
     if num_cols == 2:
-        mw1 = col_max_words[1]
-        ml1 = col_max_lens[1]
-        w1 = max(65.0, ml1 * 5.2 + 16.0, mw1 * 5.5 + 16.0)
-        w0 = max_table_width - w1
+        ml0, mw0 = col_max_lens[0], col_max_words[0]
+        ml1, mw1 = col_max_lens[1], col_max_words[1]
+        w1 = max(55.0, ml1 * 5.2 + 16.0, mw1 * 5.5 + 16.0) if has_data[1] else 20.0
+        w0 = max(55.0, ml0 * 5.2 + 16.0, mw0 * 5.5 + 16.0) if has_data[0] else 20.0
+        tot2 = max(w0 + w1, title_min_w)
+        if tot2 > max_table_width:
+            w1 = min(w1, max_table_width * 0.6)
+            w0 = max_table_width - w1
+        elif tot2 > w0 + w1:
+            extra = tot2 - (w0 + w1)
+            w0 += extra * 0.5
+            w1 += extra * 0.5
         return [round(w0, 2), round(w1, 2)]
 
     demands = []
@@ -147,21 +161,19 @@ def compute_balanced_widths(table, num_rows, num_cols, title_rows, is_24, cur_wi
         if not has_data[c]:
             demands.append(15.0)
         elif ml <= 3:
-            demands.append(max(36.0, mw * 5.5 + 12.0))
+            demands.append(max(24.0, mw * 5.5 + 12.0))
         elif ml <= 8:
-            demands.append(max(48.0, mw * 5.5 + 12.0))
+            demands.append(max(44.0, mw * 5.5 + 12.0))
         elif ml <= 16:
-            demands.append(max(60.0, mw * 5.5 + 14.0))
+            demands.append(max(58.0, mw * 5.5 + 14.0))
         else:
-            demands.append(max(80.0, mw * 5.5 + 16.0))
-
-    if col_max_lens[0] <= 3 and col_max_lens[1] > 15 and num_cols == 3:
-        return [36.0, 220.0, 68.0]
+            demands.append(max(72.0, ml * 5.0 + 16.0, mw * 5.5 + 16.0))
 
     tot_d = sum(demands)
-    scale = max_table_width / tot_d
+    target_w = min(max_table_width, max(tot_d, title_min_w))
+    scale = target_w / tot_d if tot_d > 0 else 1.0
     widths = [round(d * scale, 2) for d in demands]
-    diff = round(max_table_width - sum(widths), 2)
+    diff = round(target_w - sum(widths), 2)
     widest = max(range(num_cols), key=lambda i: widths[i])
     widths[widest] = round(widths[widest] + diff, 2)
     return widths

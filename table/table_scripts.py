@@ -1135,6 +1135,162 @@ def _center_narrow_tables_js():
         return w;
     }
     function tblWidth(tb){ var w = 0; for (var c=0;c<tb.columns.length;c++) w += tb.columns[c].width; return w; }
+    function osCount(tb){ var n = 0; for (var c=0;c<tb.cells.length;c++){ if (tb.cells[c].overflows) n++; } return n; }
+    function lineRenderedWidth(ln){
+        try {
+            var w = ln.endHorizontalOffset - ln.horizontalOffset;
+            if (w >= 0) return w;
+        } catch (e1) {}
+        try {
+            if (ln.characters.length > 0){
+                var w2 = ln.characters[-1].endHorizontalOffset - ln.characters[0].horizontalOffset;
+                if (w2 >= 0) return w2;
+            }
+        } catch (e2) {}
+        return -1;
+    }
+    function cellStartCol(cell){
+        try {
+            var p = String(cell.name).split(":");
+            if (p.length === 2){
+                var ci = parseInt(p[0], 10);
+                if (!isNaN(ci)) return ci;
+            }
+        } catch (e1) {}
+        try { return cell.parentColumn.index; } catch (e2) {}
+        return -1;
+    }
+    // Tighten columns that hold only single-line or empty cells with unused
+    // right-side slack so over-stretched tables can be centered cleanly.
+    // Never runs if any cell is already overset, and immediately rolls back
+    // if recomposition introduces any overset or extra line wrap.
+    function shrinkSlackColumnsForCenter(tb, st, usable){
+        if (tb.columns.length < 2) return;
+        if (osCount(tb) > 0) return;
+
+        var nCols = tb.columns.length;
+        var origW = [];
+        var targetW = [];
+        for (var c = 0; c < nCols; c++){
+            var cw = tb.columns[c].width;
+            origW.push(cw);
+            targetW.push(cw);
+        }
+
+        var prevLines = [];
+        for (var k = 0; k < tb.cells.length; k++){
+            var lc = 0;
+            try { lc = tb.cells[k].lines.length; } catch (eL) { return; }
+            prevLines.push(lc);
+        }
+
+        var spanned = [];
+        for (var ci = 0; ci < nCols; ci++){
+            var colCells;
+            try { colCells = tb.columns[ci].cells; } catch (eC) { continue; }
+            var lockCol = false;
+            var hasNonEmpty = false;
+            var maxNeed = 0;
+            for (var j = 0; j < colCells.length; j++){
+                var cl = colCells[j];
+                var cSpan = 1;
+                try { cSpan = cl.columnSpan; } catch (eSp) {}
+                if (cSpan > 1){
+                    spanned.push(cl);
+                    continue;
+                }
+                var txt = "";
+                try { txt = String(cl.contents).replace(/[\s\u00a0\ufeff\u2028]+/g, ""); } catch (eTxt) {}
+                if (!txt) continue;
+                hasNonEmpty = true;
+                var nLns = 0;
+                try { nLns = cl.lines.length; } catch (eLn) { lockCol = true; break; }
+                if (nLns > 1){ lockCol = true; break; }
+                if (nLns === 1){
+                    var rw = lineRenderedWidth(cl.lines[0]);
+                    if (rw < 0){ lockCol = true; break; }
+                    var li = 2, ri = 2;
+                    try { li = cl.leftInset; } catch (eLI) {}
+                    try { ri = cl.rightInset; } catch (eRI) {}
+                    var need = rw + li + ri + 8;
+                    if (need > maxNeed) maxNeed = need;
+                }
+            }
+            if (lockCol) continue;
+            if (!hasNonEmpty){
+                targetW[ci] = Math.min(origW[ci], 14);
+            } else if (maxNeed > 0){
+                var candW = Math.max(16, Math.ceil(maxNeed));
+                if (candW < origW[ci] - 2) targetW[ci] = candW;
+            }
+        }
+
+        // Ensure column-spanning header/title cells still fit on one line without wrapping
+        for (var si = 0; si < spanned.length; si++){
+            var sc = spanned[si];
+            var cs = cellStartCol(sc);
+            var spanLen = 1;
+            try { spanLen = sc.columnSpan; } catch (eSL) {}
+            if (cs < 0 || cs + spanLen > nCols) continue;
+            var sNeed = 0;
+            try {
+                if (sc.lines.length === 1){
+                    var sw = lineRenderedWidth(sc.lines[0]);
+                    if (sw > 0){
+                        var sli = 2, sri = 2;
+                        try { sli = sc.leftInset; } catch (e1) {}
+                        try { sri = sc.rightInset; } catch (e2) {}
+                        sNeed = sw + sli + sri + 10;
+                    }
+                } else if (sc.lines.length > 1) {
+                    sNeed = 0;
+                    for (var slk = 0; slk < sc.lines.length; slk++){
+                        var lwk = lineRenderedWidth(sc.lines[slk]);
+                        if (lwk > sNeed) sNeed = lwk;
+                    }
+                    if (sNeed > 0) sNeed += 14;
+                }
+            } catch (eSN) {}
+            if (sNeed <= 0) continue;
+            var curSpanSum = 0;
+            for (var x = cs; x < cs + spanLen; x++) curSpanSum += targetW[x];
+            if (curSpanSum < sNeed){
+                var deficit = sNeed - curSpanSum;
+                for (var x2 = cs; x2 < cs + spanLen && deficit > 0.5; x2++){
+                    var cap = origW[x2] - targetW[x2];
+                    if (cap > 0){
+                        var add = Math.min(cap, deficit);
+                        targetW[x2] += add;
+                        deficit -= add;
+                    }
+                }
+            }
+        }
+
+        var newTw = 0, oldTw = 0;
+        for (var c2 = 0; c2 < nCols; c2++){ oldTw += origW[c2]; newTw += targetW[c2]; }
+        if (oldTw - newTw <= 4 || usable - newTw <= 4) return;
+
+        for (var c3 = 0; c3 < nCols; c3++){
+            try { tb.columns[c3].width = targetW[c3]; } catch (eW) {}
+        }
+        st.recompose();
+
+        var bad = (osCount(tb) > 0);
+        if (!bad){
+            for (var k2 = 0; k2 < tb.cells.length; k2++){
+                try {
+                    if (tb.cells[k2].lines.length > prevLines[k2]){ bad = true; break; }
+                } catch (eChk) { bad = true; break; }
+            }
+        }
+        if (bad){
+            for (var c4 = 0; c4 < nCols; c4++){
+                try { tb.columns[c4].width = origW[c4]; } catch (eRst) {}
+            }
+            st.recompose();
+        }
+    }
 
     var centered = 0;
     for (var s = 0; s < doc.stories.length; s++){
@@ -1159,6 +1315,7 @@ def _center_narrow_tables_js():
                     var _mw = marginWidth(_pg);
                     if (_mw > 0 && usable > _mw) usable = _mw;
                 } catch (eMW) {}
+                shrinkSlackColumnsForCenter(tb, st, usable);
                 var tw = tblWidth(tb);
                 var leftover = usable - tw;
 
