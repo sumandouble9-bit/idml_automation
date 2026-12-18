@@ -11,6 +11,10 @@ _BLOCK_TAGS = ("p", "h1", "h2", "h3", "h4", "h5", "h6", "div", "blockquote", "li
 
 
 _FOOTNOTE_ENTRY = re.compile(r"^\s*\[\d{1,4}[a-z]?\]")
+_INDEX_HEADING = re.compile(
+    r"^\s*(?:index|índice|indice)(?:\s+(?:of\s+(?:authors|subjects|names|places|topics|contents|persons|titles)|de\s+\w+|general|alfab[ée]tico|onom[áa]stico|anal[íi]tico))?\.?\s*$",
+    re.I,
+)
 
 
 def _lname(tag):
@@ -50,9 +54,10 @@ def _format_from_decl(decl):
 # turns one CSS declaration block into an IDML formatting dict (align + block indents).
 
 
-def build_class_format(epub_path):
+def _build_class_formats(epub_path):
     class_fmt = {}
     key_fmt = {}
+    index_key_fmt = {}
     try:
         with zipfile.ZipFile(str(epub_path), "r") as zf:
             for n in zf.namelist():
@@ -62,27 +67,44 @@ def build_class_format(epub_path):
                         f = _format_from_decl(m.group(2))
                         if f:
                             class_fmt[m.group(1).lower()] = f
-            for n in zf.namelist():
+            for n in sorted(zf.namelist()):
                 if not n.lower().endswith((".xhtml", ".html", ".htm")):
                     continue
                 doc = zf.read(n).decode("utf-8", "ignore")
-                for tag in _BLOCK_TAGS:
-                    for m in re.finditer(r"<" + tag + r"\b([^>]*)>(.*?)</" + tag + r">", doc, re.I | re.S):
-                        attrs, inner = m.group(1), m.group(2)
-                        fmt = {}
-                        mc = re.search(r'class=["\']([^"\']+)["\']', attrs)
-                        if mc:
-                            for c in mc.group(1).split():
-                                fmt.update(class_fmt.get(c.lower(), {}))
-                        ms = re.search(r'style=["\']([^"\']+)["\']', attrs)
-                        if ms:
-                            fmt.update(_format_from_decl(ms.group(1)))
-                        if fmt:
-                            k = _norm_key(re.sub(r"<[^>]+>", " ", inner))
-                            if len(k) >= 2:
+                in_idx = "index" in Path(n).stem.lower()
+                # Track document order of headings + blocks so index entries stay isolated.
+                for m in re.finditer(r"<(h[1-6]|p|blockquote|li|div)\b([^>]*)>(.*?)</\1>", doc, re.I | re.S):
+                    tag, attrs, inner = m.group(1).lower(), m.group(2), m.group(3)
+                    if re.search(r"<(p|div|table|blockquote)\b", inner, re.I):
+                        continue
+                    plain_inner = re.sub(r"<[^>]+>", " ", inner)
+                    if tag.startswith("h"):
+                        if _INDEX_HEADING.match(plain_inner):
+                            in_idx = True
+                        elif tag == "h1" and plain_inner.strip():
+                            in_idx = False
+                    fmt = {}
+                    mc = re.search(r'class=["\']([^"\']+)["\']', attrs)
+                    if mc:
+                        for c in mc.group(1).split():
+                            fmt.update(class_fmt.get(c.lower(), {}))
+                    ms = re.search(r'style=["\']([^"\']+)["\']', attrs)
+                    if ms:
+                        fmt.update(_format_from_decl(ms.group(1)))
+                    if fmt:
+                        k = _norm_key(plain_inner)
+                        if len(k) >= 2:
+                            if in_idx:
+                                index_key_fmt[k] = fmt
+                            else:
                                 key_fmt[k] = fmt
     except Exception:
         pass
+    return key_fmt, index_key_fmt
+
+
+def build_class_format(epub_path):
+    key_fmt, _ = _build_class_formats(epub_path)
     return key_fmt
 # builds norm_key -> {align, li, ri} for every EPUB block carrying alignment/indent CSS.
 
@@ -119,23 +141,39 @@ def _is_note_continuation(style_lower, txt):
     return "quote" in style_lower and not _FOOTNOTE_ENTRY.match(txt)
 
 
-def apply_class_format(story_root, key_fmt):
+def apply_class_format(story_root, key_fmt, index_key_fmt=None):
     changed = False
     in_notes = False
+    in_index = False
+    idx_map = index_key_fmt or {}
     for psr in story_root.iter():
         if _lname(psr.tag) != "ParagraphStyleRange":
             continue
         in_notes = _next_notes_state(psr, in_notes)
         sl = psr.attrib.get("AppliedParagraphStyle", "").lower()
-        if any(k in sl for k in _SKIP_STYLES):
-            continue
         txt = "".join(c.text or "" for c in psr.iter() if _lname(c.tag) == "Content")
+        if any(k in sl for k in _SKIP_STYLES):
+            if any(k in sl for k in ("chapter", "head", "title")) and txt.strip():
+                if _INDEX_HEADING.match(txt):
+                    in_index = True
+                elif "chapter_name" in sl or "chapter-name" in sl:
+                    in_index = False
+            continue
         if not txt.strip():
             continue
+        if in_index:
+            fmt = idx_map.get(_norm_key(txt))
+            if not fmt:
+                if "quote" in sl or "block" in sl:
+                    if psr.attrib.get("Justification") != "LeftAlign":
+                        psr.set("Justification", "LeftAlign")
+                        changed = True
+                    changed = _reset_note_indents(psr) or changed
+                continue
         if in_notes and _is_note_continuation(sl, txt):
             changed = _reset_note_indents(psr) or changed
             continue
-        fmt = key_fmt.get(_norm_key(txt))
+        fmt = idx_map.get(_norm_key(txt)) if in_index else key_fmt.get(_norm_key(txt))
         if not fmt:
             continue
         align = fmt.get("align")
@@ -200,8 +238,8 @@ def apply_epub_classes(idml_path):
             break
     if epub is None:
         return 0
-    key_fmt = build_class_format(epub)
-    if not key_fmt:
+    key_fmt, index_key_fmt = _build_class_formats(epub)
+    if not key_fmt and not index_key_fmt:
         return 0
     with zipfile.ZipFile(str(idml_path), "r") as zin:
         names = zin.namelist()
@@ -213,7 +251,7 @@ def apply_epub_classes(idml_path):
                 root = ET.fromstring(data[n])
             except Exception:
                 continue
-            if apply_class_format(root, key_fmt):
+            if apply_class_format(root, key_fmt, index_key_fmt=index_key_fmt):
                 data[n] = ET.tostring(root, encoding="utf-8", xml_declaration=True)
                 hits += 1
     if hits:

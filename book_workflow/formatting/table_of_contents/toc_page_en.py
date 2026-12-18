@@ -484,6 +484,12 @@ def apply(target_dir, reference_dir):
                 break
         write_xml(sroot, styles_path)
 
+    try:
+        from core.toc_hierarchy_format import apply_toc_hierarchy_to_extracted
+    except ImportError:
+        from ...core.toc_hierarchy_format import apply_toc_hierarchy_to_extracted
+    apply_toc_hierarchy_to_extracted(target_dir)
+
     fonts_synced = sync_fonts(target_dir, reference_dir)
 
     return {

@@ -21,6 +21,11 @@ def get_cell(table, col_idx, row_idx):
     return None
 
 
+def _is_numeric_item(text):
+    t = text.strip()
+    return bool(t) and len(t) <= 6 and all(ch.isdigit() or ch in ".)-" for ch in t) and any(ch.isdigit() for ch in t)
+
+
 def detect_imbalance(table, num_rows, num_cols, cur_widths):
     tot_w = sum(cur_widths)
     if num_rows < 2 or num_cols < 2 or tot_w <= 0:
@@ -32,14 +37,24 @@ def detect_imbalance(table, num_rows, num_cols, cur_widths):
 
     title_rows = set()
     for r in range(min(2, num_rows)):
-        c0_text = get_clean_text(get_cell(table, 0, r))
+        cell0 = get_cell(table, 0, r)
+        if cell0 is None or int(cell0.attrib.get("ColumnSpan", "1") or "1") > 1:
+            continue
+        c0_text = get_clean_text(cell0)
         other_empty = True
         for c in range(1, num_cols):
             if get_clean_text(get_cell(table, c, r)):
                 other_empty = False
                 break
-        if c0_text and len(c0_text) > 10 and other_empty:
-            title_rows.add(r)
+        if c0_text and len(c0_text) >= 2 and not _is_numeric_item(c0_text) and other_empty:
+            # Verify there is multi-column data below this row so 1-col lists aren't treated as titles
+            has_multi_col_data = any(
+                bool(get_clean_text(get_cell(table, c, dr)))
+                for dr in range(num_rows) if dr != r
+                for c in range(1, num_cols)
+            )
+            if has_multi_col_data:
+                title_rows.add(r)
 
     if not title_rows:
         return False, set(), False
@@ -53,9 +68,26 @@ def detect_imbalance(table, num_rows, num_cols, cur_widths):
                 col0_data_lens.append(len(t))
 
     avg_data = sum(col0_data_lens) / len(col0_data_lens) if col0_data_lens else 0
+    max_data = max(col0_data_lens) if col0_data_lens else 0
     t0_len = max(len(get_clean_text(get_cell(table, 0, r))) for r in title_rows)
 
-    if (t0_len > 2 * avg_data or len(col0_data_lens) == 0) and col0_ratio > 0.40:
+    all_col0_data_numeric = bool(col0_data_lens) and all(
+        _is_numeric_item(get_clean_text(get_cell(table, 0, r)))
+        for r in range(num_rows)
+        if r not in title_rows and get_clean_text(get_cell(table, 0, r))
+    )
+    is_title_wider_than_col0_data = (
+        len(col0_data_lens) == 0
+        or t0_len > max_data
+        or t0_len > 1.5 * avg_data
+        or all_col0_data_numeric
+    )
+    need_rebalance = (
+        col0_ratio > 0.40
+        or cur_widths[0] > max(26.0, max_data * 5.8 + 12.0)
+        or is_title_wider_than_col0_data
+    )
+    if is_title_wider_than_col0_data and need_rebalance:
         return True, title_rows, False
 
     return False, set(), False
@@ -115,7 +147,11 @@ def compute_balanced_widths(table, num_rows, num_cols, title_rows, is_24, cur_wi
                 txt = get_clean_text(get_cell(table, c, r))
                 if txt:
                     lens.append(len(txt))
-                    words.extend([len(w) for w in txt.split()])
+                    # Break on whitespace, slashes, soft breaks, and hyphens to gauge shortest unbreakable chunk
+                    for tok in txt.replace("\u2028", " ").replace("-", "- ").replace("/", "/ ").split():
+                        tok_clean = tok.strip("\xad")
+                        if tok_clean:
+                            words.append(len(tok_clean))
         col_max_lens.append(max(lens) if lens else 0)
         col_max_words.append(max(words) if words else 0)
         has_data.append(bool(lens))
@@ -143,36 +179,65 @@ def compute_balanced_widths(table, num_rows, num_cols, title_rows, is_24, cur_wi
         ml0, mw0 = col_max_lens[0], col_max_words[0]
         ml1, mw1 = col_max_lens[1], col_max_words[1]
         w1 = max(55.0, ml1 * 5.2 + 16.0, mw1 * 5.5 + 16.0) if has_data[1] else 20.0
-        w0 = max(55.0, ml0 * 5.2 + 16.0, mw0 * 5.5 + 16.0) if has_data[0] else 20.0
+        if not has_data[0]:
+            w0 = 20.0
+        elif ml0 <= 4:
+            w0 = max(24.0, ml0 * 5.2 + 12.0, mw0 * 5.5 + 12.0)
+        elif ml0 <= 8:
+            w0 = max(40.0, ml0 * 5.2 + 14.0, mw0 * 5.5 + 14.0)
+        else:
+            w0 = max(55.0, ml0 * 5.2 + 16.0, mw0 * 5.5 + 16.0)
         tot2 = max(w0 + w1, title_min_w)
         if tot2 > max_table_width:
-            w1 = min(w1, max_table_width * 0.6)
-            w0 = max_table_width - w1
+            if ml0 <= 6:
+                w0 = min(w0, max_table_width * 0.35)
+                w1 = max_table_width - w0
+            else:
+                w1 = min(w1, max_table_width * 0.6)
+                w0 = max_table_width - w1
         elif tot2 > w0 + w1:
             extra = tot2 - (w0 + w1)
-            w0 += extra * 0.5
-            w1 += extra * 0.5
+            if ml0 <= 6:
+                w1 += extra
+            else:
+                w0 += extra * 0.5
+                w1 += extra * 0.5
         return [round(w0, 2), round(w1, 2)]
 
     demands = []
+    floors = []
     for c in range(num_cols):
         mw = col_max_words[c]
         ml = col_max_lens[c]
         if not has_data[c]:
             demands.append(15.0)
+            floors.append(12.0)
         elif ml <= 3:
             demands.append(max(24.0, mw * 5.5 + 12.0))
+            floors.append(max(22.0, mw * 5.6 + 6.0))
         elif ml <= 8:
             demands.append(max(44.0, mw * 5.5 + 12.0))
+            floors.append(max(24.0, min(mw, 6) * 5.8 + 6.0))
         elif ml <= 16:
             demands.append(max(58.0, mw * 5.5 + 14.0))
+            floors.append(max(28.0, min(mw, 6) * 5.8 + 6.0))
         else:
             demands.append(max(72.0, ml * 5.0 + 16.0, mw * 5.5 + 16.0))
+            floors.append(max(30.0, min(mw, 6) * 5.8 + 6.0))
 
     tot_d = sum(demands)
     target_w = min(max_table_width, max(tot_d, title_min_w))
-    scale = target_w / tot_d if tot_d > 0 else 1.0
-    widths = [round(d * scale, 2) for d in demands]
+    if tot_d > target_w and sum(floors) <= target_w:
+        rem_w = target_w - sum(floors)
+        excess = [max(0.0, d - fl) for d, fl in zip(demands, floors)]
+        tot_ex = sum(excess)
+        if tot_ex > 0:
+            widths = [round(fl + rem_w * (ex / tot_ex), 2) for fl, ex in zip(floors, excess)]
+        else:
+            widths = [round(fl, 2) for fl in floors]
+    else:
+        scale = target_w / tot_d if tot_d > 0 else 1.0
+        widths = [round(d * scale, 2) for d in demands]
     diff = round(target_w - sum(widths), 2)
     widest = max(range(num_cols), key=lambda i: widths[i])
     widths[widest] = round(widths[widest] + diff, 2)
@@ -212,25 +277,37 @@ def balance_table(table, max_table_width=324.0):
                     col.set("SingleColumnWidth", str(w))
                     changed = True
 
+    final_widths = [float(c.attrib.get("SingleColumnWidth", 0)) for c in cols]
     for cell in table.iter():
         if cell.tag.endswith("Cell"):
             if cell.attrib.get("ClipContentToTextCell") != "false":
                 cell.set("ClipContentToTextCell", "false")
                 changed = True
+            cname = cell.attrib.get("Name", "")
+            col_w = 40.0
+            if ":" in cname:
+                try:
+                    cidx = int(cname.split(":", 1)[0])
+                    if 0 <= cidx < len(final_widths):
+                        col_w = final_widths[cidx]
+                except ValueError:
+                    pass
+            max_h_inset = 1.0 if col_w < 38.0 else 2.0
             for attr in ("TextLeftInset", "LeftInset", "TextRightInset", "RightInset",
                          "TextTopInset", "TopInset", "TextBottomInset", "BottomInset"):
                 cur_val = cell.attrib.get(attr)
+                cap = max_h_inset if "Left" in attr or "Right" in attr else 2.0
                 need_clamp = False
                 if cur_val is None:
                     need_clamp = True
                 else:
                     try:
-                        if float(cur_val) > 2.0 + 1e-6:
+                        if float(cur_val) > cap + 1e-6:
                             need_clamp = True
                     except ValueError:
                         need_clamp = True
                 if need_clamp:
-                    cell.set(attr, "2")
+                    cell.set(attr, str(int(cap) if cap.is_integer() else cap))
                     changed = True
 
     for row in rows:

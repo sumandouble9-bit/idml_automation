@@ -177,6 +177,14 @@ def normalize_post_table_gap(app):
     return app.DoScript(ts._normalize_post_table_gap_js(), JS)
 
 
+def _run_step(label, fn):
+    t0 = time.time()
+    print(f"    [table] {label}...", flush=True)
+    res = fn()
+    print(f"    [table] {label} done ({time.time() - t0:.1f}s)", flush=True)
+    return res
+
+
 def fix_tables_in_doc(app):
     """Public entry point for the pipeline, run on the already-open document.
 
@@ -191,27 +199,29 @@ def fix_tables_in_doc(app):
     the text frame being grown (guarded so the page count can never run away), which
     is what keeps the body text flowing normally. Returns a summary.
     """
-    rS = enforce_text_size(app, 9.65)
-    rE = _collapse_empty_rows(app)
-    rC = _compact_cell_content(app)
+    rS = _run_step("enforce_text_size", lambda: enforce_text_size(app, 9.65))
+    rE = _run_step("collapse_empty_rows", lambda: _collapse_empty_rows(app))
+    rC = _run_step("compact_cell_content", lambda: _compact_cell_content(app))
     rSp = "LIST_TABLES_SPLIT=via_text_flow"
-    r0 = _break_poem_tables(app)
-    rA = _align_autogrow_cells(app)
-    rL = _left_align_table_cells(app)
-    r1 = _fix_tables_and_breakable(app)
-    rI = _fit_image_tables_to_margin(app)
-    r2 = _center_narrow_tables(app)
-    rB = _remove_all_table_borders(app)
-    r3 = _fix_vertical(app)
-    rF = _flow_overset_tail(app)
-    rH = _hyphenate_overset_cells(app)
-    rF2 = _flow_overset_tail(app)
+    r0 = _run_step("break_poem_tables", lambda: _break_poem_tables(app))
+    rA = _run_step("align_autogrow_cells", lambda: _align_autogrow_cells(app))
+    rL = _run_step("left_align_table_cells", lambda: _left_align_table_cells(app))
+    r1 = _run_step("fix_tables_and_breakable", lambda: _fix_tables_and_breakable(app))
+    rI = _run_step("fit_image_tables", lambda: _fit_image_tables_to_margin(app))
+    r2 = _run_step("center_narrow_tables", lambda: _center_narrow_tables(app))
+    rB = _run_step("remove_table_borders", lambda: _remove_all_table_borders(app))
+    r3 = _run_step("fix_vertical", lambda: _fix_vertical(app))
+    rF = _run_step("flow_overset_tail", lambda: _flow_overset_tail(app))
+    rH = _run_step("hyphenate_overset_cells", lambda: _hyphenate_overset_cells(app))
+    rF2 = _run_step("flow_overset_tail_2", lambda: _flow_overset_tail(app))
     rH2 = ""
     if "TAIL_PAGES_ADDED=0" not in str(rF2):
-        rH2 = " | " + str(_hyphenate_overset_cells(app))
-    r2_post = _center_narrow_tables(app)
-    rG = normalize_post_table_gap(app)
-    return "%s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s%s | %s | %s" % (rS, rE, rC, rSp, r0, rA, rL, r1, r2, rB, r3, rF, rI, rH, rF2, rH2, r2_post, rG)
+        rH2 = " | " + str(_run_step("hyphenate_overset_cells_2", lambda: _hyphenate_overset_cells(app)))
+    r2_post = ""
+    if "OVERSET_FIXED=0" not in str(rH) or "TAIL_PAGES_ADDED=0" not in str(rF2) or rH2:
+        r2_post = " | " + str(_run_step("center_narrow_tables_post", lambda: _center_narrow_tables(app)))
+    rG = _run_step("normalize_post_table_gap", lambda: normalize_post_table_gap(app))
+    return "%s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s%s%s | %s" % (rS, rE, rC, rSp, r0, rA, rL, r1, r2, rB, r3, rF, rI, rH, rF2, rH2, r2_post, rG)
 
 
 def _open_doc(app, idml_path):

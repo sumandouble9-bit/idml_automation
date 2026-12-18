@@ -201,26 +201,13 @@ class QualityAuditAndExportStage(WorkflowStage):
         return result
 
     def _sync_toc_and_rename(self, target_idmls, convert_to_pdf, force):
-        from ..core.toc_synchronizer import sync_idml_toc_from_pdf
         from ..core.isbn_manager import get_output_base_name
 
-        print("\nVerifying TOC page synchronization against generated PDFs...")
+        # convert_batch(..., verify_toc=True) in run() already synced TOC page numbers
+        # and refreshed the PDF once when needed; avoid duplicating PDF export here.
         for idml in target_idmls:
             clean_stem = idml.stem.replace("_injected", "").replace("_normalized", "").replace("_formatted", "")
             base_out = get_output_base_name(clean_stem)
-            pdf_candidates = [
-                self.paths.final_pdf_dir / f"{base_out}.pdf",
-                self.paths.final_pdf_dir / f"{clean_stem}.pdf",
-                self.paths.final_pdf_dir / f"{idml.stem}.pdf",
-            ]
-            pdf = next((p for p in pdf_candidates if p.exists()), None)
-            if pdf:
-                synced = sync_idml_toc_from_pdf(idml, pdf)
-                if synced > 0:
-                    print(f"  [TOC Sync] Synchronized {synced} TOC entry(ies) in {idml.name}. Refreshing final PDF...")
-                    convert_to_pdf.convert_batch(target_path=str(idml), output_dir=str(self.paths.final_pdf_dir), force=True)
-                else:
-                    print(f"  [TOC Verified] {idml.name} TOC is 100% in sync with {pdf.name}.")
             if base_out:
                 final_target = self.paths.final_idml_dir / f"{base_out}.idml"
                 if idml != final_target and idml.exists():
@@ -233,8 +220,9 @@ class QualityAuditAndExportStage(WorkflowStage):
                 renamed_dir = self.paths.final_output_root / "renamed_output_files"
                 renamed_dir.mkdir(parents=True, exist_ok=True)
                 target_src = final_target if final_target.exists() else idml
-                shutil.copy2(target_src, renamed_dir / f"{base_out}.idml")
-                print(f"  [Renamed IDML] Saved {base_out}.idml into renamed_output_files/")
+                if target_src.exists():
+                    shutil.copy2(target_src, renamed_dir / f"{base_out}.idml")
+                    print(f"  [Renamed IDML] Saved {base_out}.idml into renamed_output_files/")
 
 
 # Alias

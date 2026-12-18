@@ -15,26 +15,87 @@ var CENTER     = __CENTER__;
 var BLOCK      = __BLOCK__;
 var RIGHT      = __RIGHT__;
 var BLOCK_LEFT = __BLOCK_LEFT__;
+var IDX_CENTER = __IDX_CENTER__;
+var IDX_BLOCK  = __IDX_BLOCK__;
+var IDX_RIGHT  = __IDX_RIGHT__;
+var IDX_BOLD   = __IDX_BOLD__;
 var doc = app.activeDocument;
 var _prevRedraw = app.scriptPreferences.enableRedraw;
 app.scriptPreferences.enableRedraw = false;
-function key(s){ return String(s).replace(/[^a-zA-Z0-9]/g, "").toLowerCase().substring(0, 60); }
+function key(s){ return String(s).replace(/[^a-zA-Z0-9\u00c0-\u017f]/g, "").toLowerCase().substring(0, 60); }
 function isSkipStyle(sn){
     var skip = ["chapter","head","toc","title","copyright","verso","author","caption","folio","running","doublenine","master","index","verse","poem"];
     for (var i = 0; i < skip.length; i++){ if (sn.indexOf(skip[i]) >= 0) return true; }
     return false;
 }
+function isIndexHeading(ptxt, sn){
+    var clean = String(ptxt || "").replace(/[\s\u2028\r\n\u00a0]+/g, " ").replace(/^\s+|\s+$/g, "");
+    if (/^(?:index|índice|indice)(?:\s+(?:of\s+(?:authors|subjects|names|places|topics|contents|persons|titles)|de\s+\w+|general|alfab[ée]tico|onom[áa]stico|anal[íi]tico))?\.?$/i.test(clean)){
+        return (sn.indexOf("chapter") >= 0 || sn.indexOf("head") >= 0 || sn.indexOf("title") >= 0 || clean.length <= 28);
+    }
+    return false;
+}
 var bodyStyle = null;
+var noCharStyle = null;
+try { noCharStyle = doc.characterStyles[0]; } catch(eCS0) {}
 var _aps = doc.allParagraphStyles;
 for (var _i = 0; _i < _aps.length; _i++){ if (_aps[_i].name == "body_text"){ bodyStyle = _aps[_i]; break; } }
-var nCenter = 0, nBlock = 0, nRight = 0, nBlockJust = 0;
+var nCenter = 0, nBlock = 0, nRight = 0, nBlockJust = 0, nIdxClean = 0;
 for (var si = 0; si < doc.stories.length; si++){
     var paras = doc.stories[si].paragraphs;
+    var inIndex = false;
     for (var pi = 0; pi < paras.length; pi++){
         try {
             var p = paras[pi];
             var ptxt = ""; try { ptxt = p.contents; } catch(eT){}
+            var sn = ""; try { sn = p.appliedParagraphStyle.name.toLowerCase(); } catch(e){}
+            if (isIndexHeading(ptxt, sn)){
+                inIndex = true;
+                continue;
+            }
+            if (inIndex && (sn.indexOf("chapter_name") >= 0 || sn.indexOf("chapter-name") >= 0) && ptxt.replace(/\s+/g, "").length > 0){
+                inIndex = false;
+            }
             var k = key(ptxt);
+            if (inIndex){
+                if (isSkipStyle(sn)) continue;
+                var idxCtr = !!IDX_CENTER[k];
+                var idxRgt = !!IDX_RIGHT[k];
+                var idxBlk = !!IDX_BLOCK[k];
+                if (!idxBlk && (sn.indexOf("quote") >= 0 || sn.indexOf("block") >= 0)){
+                    try { if (bodyStyle){ p.appliedParagraphStyle = bodyStyle; nBlock++; } } catch(e){}
+                    try { p.leftIndent = 0; p.rightIndent = 0; } catch(e){}
+                }
+                if (idxCtr){
+                    try { if (p.justification != Justification.CENTER_ALIGN){ p.justification = Justification.CENTER_ALIGN; nCenter++; } } catch(e){}
+                } else if (idxRgt){
+                    try { if (p.justification != Justification.RIGHT_ALIGN){ p.justification = Justification.RIGHT_ALIGN; nRight++; } } catch(e){}
+                } else {
+                    try { if (p.justification != Justification.LEFT_ALIGN){ p.justification = Justification.LEFT_ALIGN; } } catch(e){}
+                    try { p.leftIndent = 0; p.rightIndent = 0; } catch(e){}
+                }
+                if (!IDX_BOLD[k]){
+                    try {
+                        var tsr = p.textStyleRanges;
+                        for (var ri = 0; ri < tsr.length; ri++){
+                            var r = tsr[ri];
+                            var csn = ""; try { csn = r.appliedCharacterStyle.name.toLowerCase(); } catch(eC){}
+                            var rfs = ""; try { rfs = String(r.fontStyle).toLowerCase(); } catch(eF){}
+                            if (csn.indexOf("bold") >= 0 || csn === "b" || rfs.indexOf("bold") >= 0){
+                                if (csn.indexOf("italic") >= 0 || rfs.indexOf("italic") >= 0){
+                                    try { var itSt = doc.characterStyles.itemByName("italic"); if (itSt && itSt.isValid) r.appliedCharacterStyle = itSt; } catch(eIt){}
+                                    try { r.fontStyle = "Italic"; } catch(eFI){}
+                                } else {
+                                    try { if (noCharStyle) r.appliedCharacterStyle = noCharStyle; } catch(eNC){}
+                                    try { r.fontStyle = "Regular"; } catch(eFR){}
+                                }
+                                nIdxClean++;
+                            }
+                        }
+                    } catch(eTSR){}
+                }
+                continue;
+            }
             var isCenter = (k.length >= 4) ? !!CENTER[k] : false;
             var isRight = (k.length >= 4) ? !!RIGHT[k] : false;
             var isBlock = (k.length >= 4) ? !!BLOCK[k] : false;
@@ -47,7 +108,6 @@ for (var si = 0; si < doc.stories.length; si++){
                 try { if (p.justification != Justification.RIGHT_ALIGN){ p.justification = Justification.RIGHT_ALIGN; nRight++; } } catch(e){}
             }
 
-            var sn = ""; try { sn = p.appliedParagraphStyle.name.toLowerCase(); } catch(e){}
             if ((sn.indexOf("quote") >= 0 || sn.indexOf("block") >= 0) && !isBlock && !isCenter && !isRight && k.length >= 4){
                 try { if (bodyStyle){ p.appliedParagraphStyle = bodyStyle; nBlock++; } } catch(e){}
             }
@@ -80,7 +140,7 @@ for (var si = 0; si < doc.stories.length; si++){
     }
 }
 try { app.scriptPreferences.enableRedraw = _prevRedraw; } catch(eRD){}
-"CENTER=" + nCenter + " BLOCK_RESET=" + nBlock + " BLOCK_JUST=" + nBlockJust + " RIGHT=" + nRight;
+"CENTER=" + nCenter + " BLOCK_RESET=" + nBlock + " BLOCK_JUST=" + nBlockJust + " RIGHT=" + nRight + " IDX_CLEAN=" + nIdxClean;
 """
 
 
@@ -91,5 +151,9 @@ def run(app, epub_path):
     js = (_JS.replace("__CENTER__", _obj(cls["center"]))
              .replace("__BLOCK__", _obj(cls["block"]))
              .replace("__RIGHT__", _obj(cls["right"]))
-             .replace("__BLOCK_LEFT__", _obj(cls["block_left"])))
+             .replace("__BLOCK_LEFT__", _obj(cls["block_left"]))
+             .replace("__IDX_CENTER__", _obj(cls.get("index_center", ())))
+             .replace("__IDX_BLOCK__", _obj(cls.get("index_block", ())))
+             .replace("__IDX_RIGHT__", _obj(cls.get("index_right", ())))
+             .replace("__IDX_BOLD__", _obj(cls.get("index_bold", ()))))
     return app.DoScript(js, JS)

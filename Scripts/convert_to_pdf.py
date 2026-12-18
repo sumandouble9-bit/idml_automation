@@ -13,6 +13,8 @@ DEFAULT_INPUT_DIR = ROOT_DIR / "Output" / "injected_idml_files"
 DEFAULT_OUTPUT_DIR = ROOT_DIR / "Output" / "pdf_files"
 FONTS_DIR = ROOT_DIR / "Fonts"
 FORMATTED_FONTS_DIR = ROOT_DIR / "Output" / "Document fonts"
+if str(ROOT_DIR / "book_workflow") not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR / "book_workflow"))
 
 JS = 1246973031
 
@@ -361,6 +363,30 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
     except Exception as e_ff:
         print(f"      [Front matter] pass skipped: {e_ff}")
 
+    # Re-align stacked narrow tables against the final resolved page layout, then
+    # guarantee zero remaining table cell oversets before saving IDML/PDF.
+    try:
+        from table import table_scripts as _tbl_scripts
+        _stack_res = app.DoScript(_tbl_scripts._align_table_stacks_js(), JS)
+        print(f"      [Table stack align] {_stack_res}")
+        _ov_guard_res = app.DoScript(_tbl_scripts._fix_overset_cells_quick_js(), JS)
+        print(f"      [Table cell overset guard] {_ov_guard_res}")
+        if "OVERSET_FIXED=" in str(_ov_guard_res) and not str(_ov_guard_res).endswith("OVERSET_FIXED=0 TABLES=0"):
+            try:
+                _stack_res2 = app.DoScript(_tbl_scripts._align_table_stacks_js(), JS)
+                print(f"      [Table stack re-align] {_stack_res2}")
+            except Exception:
+                pass
+        try:
+            import overset_resolve
+            _ov_a, _ov_l, _ = overset_resolve.run(app)
+            if _ov_a or _ov_l:
+                print(f"      [Overset post-stack] added={_ov_a}, left={_ov_l}")
+        except Exception:
+            pass
+    except Exception as e_st:
+        print(f"      [Table stack align] skipped: {e_st}")
+
     # PHASE 3: trim trailing blank pages, SAVE the resolved pagination back to
     # the IDML (so the IDML deliverable matches the PDF - the overset fix lives
     # in the IDML, not only the PDF), then export the PDF, all from the same
@@ -421,6 +447,7 @@ def convert_batch(
     output_dir: str = None,
     force: bool = False,
     limit: int = None,
+    verify_toc: bool = True,
 ) -> int:
     start_time = time.time()
 
@@ -523,17 +550,18 @@ def convert_batch(
                 res = convert_single_idml(app, idml_file, out_pdf)
                 print(f"      [OK] Created PDF: {out_pdf.name} ({res['pages']} pages, {res['size_mb']:.2f} MB)")
                 
-                try:
-                    from core.toc_synchronizer import sync_idml_toc_from_pdf
-                    synced = sync_idml_toc_from_pdf(idml_file, out_pdf)
-                    if synced > 0:
-                        print(f"      [TOC Sync] Synchronized {synced} TOC entry(ies) in {idml_file.name}. Re-exporting synchronized PDF...")
-                        res = convert_single_idml(app, idml_file, out_pdf)
-                        print(f"      [OK] Synchronized PDF: {out_pdf.name} ({res['pages']} pages)")
-                    else:
-                        print(f"      [TOC Verified] TOC is 100% in sync with PDF.")
-                except Exception as e_sync:
-                    print(f"      [TOC Sync Note] {e_sync}")
+                if verify_toc:
+                    try:
+                        from core.toc_synchronizer import sync_idml_toc_from_pdf
+                        synced = sync_idml_toc_from_pdf(idml_file, out_pdf)
+                        if synced > 0:
+                            print(f"      [TOC Sync] Synchronized {synced} TOC entry(ies) in {idml_file.name}. Re-exporting synchronized PDF...")
+                            res = convert_single_idml(app, idml_file, out_pdf)
+                            print(f"      [OK] Synchronized PDF: {out_pdf.name} ({res['pages']} pages)")
+                        else:
+                            print(f"      [TOC Verified] TOC is 100% in sync with PDF.")
+                    except Exception as e_sync:
+                        print(f"      [TOC Sync Note] {e_sync}")
 
                 # Save standardized final IDML name ({Sr No.}_{Spanish Print ISBN-13}.idml)
                 try:

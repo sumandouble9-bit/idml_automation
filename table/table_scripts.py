@@ -2,8 +2,10 @@
 
 try:
     from table_scripts_extra import *
+    from table_scripts_extra import _fast_js
 except ImportError:
     from .table_scripts_extra import *
+    from .table_scripts_extra import _fast_js
 
 
 def _break_poem_tables_js():
@@ -465,7 +467,7 @@ def _fix_vertical_js():
 
 def _align_autogrow_cells_js():
     """ExtendScript for _align_autogrow_cells()."""
-    return r'''
+    return _fast_js(r'''
     var doc = app.activeDocument;
     var J = Justification;
     function isJust(j){ return j==J.LEFT_JUSTIFIED || j==J.RIGHT_JUSTIFIED || j==J.CENTER_JUSTIFIED || j==J.FULLY_JUSTIFIED; }
@@ -489,47 +491,82 @@ def _align_autogrow_cells_js():
         for (var t = 0; t < st.tables.length; t++){
             var tb = st.tables[t];
             try {
-                var hasImg = false;
-                for (var c0 = 0; c0 < tb.cells.length && !hasImg; c0++){
-                    try { if (tb.cells[c0].allGraphics.length > 0) hasImg = true; } catch (eH) {}
+                var gArr = null, hasImg = false;
+                try { gArr = tb.cells.everyItem().allGraphics; } catch (eGA) {}
+                if (gArr && gArr.length){
+                    for (var c0 = 0; c0 < gArr.length; c0++){
+                        if (gArr[c0] && gArr[c0].length > 0){ hasImg = true; break; }
+                    }
+                } else {
+                    for (var c1 = 0; c1 < tb.cells.length && !hasImg; c1++){
+                        try { if (tb.cells[c1].allGraphics.length > 0) hasImg = true; } catch (eH) {}
+                    }
                 }
                 if (hasImg) continue;                      // leave image tables alone
 
-                for (var c = 0; c < tb.cells.length; c++){
-                    var cell = tb.cells[c];
-                    try {
-                        var ps = cell.paragraphs;
-                        for (var p = 0; p < ps.length; p++){
-                            var pp = ps[p];
-                            // Hyphenate long cell words so they fit in a narrow column
-                            // WITHOUT stealing width from the number columns (which
-                            // would hide the data). Left-align so justified text does
-                            // not spread words apart.
-                            try { pp.hyphenation = true; } catch (e1) {}
-                            try { pp.hyphenateCapitalizedWords = true; } catch (e2) {}
-                            try { pp.hyphenateAfterFirst = 3; } catch (e3) {}
-                            try { pp.hyphenateBeforeLast = 3; } catch (e4) {}
-                            try { pp.minimumHyphenatedWordLength = 6; } catch (e5) {}
-                            try { pp.hyphenationZone = 0; } catch (e5b) {}
-                            try { pp.hyphenateLastWord = true; } catch (e5c) {}
-                            try { pp.keepLinesTogether = false; } catch (e5k1) {}
-                            try { pp.keepAllLinesTogether = false; } catch (e5k2) {}
-                            try { pp.keepFirstAndLastLines = false; } catch (e5k3) {}
-                            try { pp.rightIndent = 0; } catch (e5d) {}
-                            try { if (isJust(pp.justification)) pp.justification = J.LEFT_ALIGN; } catch (e6) {}
+                var batchedP = false;
+                try {
+                    var pe = tb.cells.everyItem().paragraphs.everyItem();
+                    pe.hyphenation = true;
+                    pe.hyphenateCapitalizedWords = true;
+                    pe.hyphenateAfterFirst = 3;
+                    pe.hyphenateBeforeLast = 3;
+                    pe.minimumHyphenatedWordLength = 6;
+                    pe.hyphenationZone = 0;
+                    pe.hyphenateLastWord = true;
+                    pe.keepLinesTogether = false;
+                    pe.keepAllLinesTogether = false;
+                    pe.keepFirstAndLastLines = false;
+                    pe.rightIndent = 0;
+                    var jArr = pe.justification;
+                    var anyJ = false;
+                    if (jArr && jArr.length){
+                        for (var ji = 0; ji < jArr.length; ji++){
+                            if (isJust(jArr[ji])){ anyJ = true; break; }
                         }
-                    } catch (eC) {}
+                    }
+                    if (anyJ) pe.justification = J.LEFT_ALIGN;
+                    batchedP = true;
+                } catch (eBatP) {}
+                if (!batchedP){
+                    for (var c = 0; c < tb.cells.length; c++){
+                        var cell = tb.cells[c];
+                        try {
+                            var ps = cell.paragraphs;
+                            for (var p = 0; p < ps.length; p++){
+                                var pp = ps[p];
+                                try { pp.hyphenation = true; } catch (e1) {}
+                                try { pp.hyphenateCapitalizedWords = true; } catch (e2) {}
+                                try { pp.hyphenateAfterFirst = 3; } catch (e3) {}
+                                try { pp.hyphenateBeforeLast = 3; } catch (e4) {}
+                                try { pp.minimumHyphenatedWordLength = 6; } catch (e5) {}
+                                try { pp.hyphenationZone = 0; } catch (e5b) {}
+                                try { pp.hyphenateLastWord = true; } catch (e5c) {}
+                                try { pp.keepLinesTogether = false; } catch (e5k1) {}
+                                try { pp.keepAllLinesTogether = false; } catch (e5k2) {}
+                                try { pp.keepFirstAndLastLines = false; } catch (e5k3) {}
+                                try { pp.rightIndent = 0; } catch (e5d) {}
+                                try { if (isJust(pp.justification)) pp.justification = J.LEFT_ALIGN; } catch (e6) {}
+                            }
+                        } catch (eC) {}
+                    }
                 }
-                for (var r = 0; r < tb.rows.length; r++){
-                    try { tb.rows[r].autoGrow = true; } catch (eR) {}
-                    try { tb.rows[r].heightType = RowHeightType.AT_LEAST; } catch (eRT) {}
+                try {
+                    var re = tb.rows.everyItem();
+                    re.autoGrow = true;
+                    re.heightType = RowHeightType.AT_LEAST;
+                } catch (eBatR) {
+                    for (var r = 0; r < tb.rows.length; r++){
+                        try { tb.rows[r].autoGrow = true; } catch (eR) {}
+                        try { tb.rows[r].heightType = RowHeightType.AT_LEAST; } catch (eRT) {}
+                    }
                 }
                 touched++;
             } catch (eT) {}
         }
     }
-    "CELLS_ALIGNED=" + touched;
-    '''
+    __res = "CELLS_ALIGNED=" + touched;
+    ''')
 
 
 def _hyphenate_overset_cells_js():
@@ -674,7 +711,11 @@ def _hyphenate_overset_cells_js():
             try { tpara.justification = Justification.LEFT_ALIGN; } catch (eJ) {}
             var leftover = usable - tw;
             if (leftover > 4){
-                try { tpara.leftIndent = leftover / 2; } catch (eL) {}
+                var curLI = 0;
+                try { curLI = tpara.leftIndent; } catch (eC) {}
+                if (curLI <= 0.1 || curLI + tw > usable + 0.25){
+                    try { tpara.leftIndent = leftover / 2; } catch (eL) {}
+                }
             } else {
                 try { tpara.leftIndent = 0; } catch (eL0) {}
             }
@@ -824,6 +865,8 @@ def _hyphenate_overset_cells_js():
             try { pp.firstLineIndent = 0; } catch (e10) {}
             try { pp.leftIndent = 0; } catch (e11) {}
             try { pp.rightIndent = 0; } catch (e12) {}
+            try { if (p === 0) pp.spaceBefore = 0; } catch (e13) {}
+            try { if (p === ps.length - 1) pp.spaceAfter = 0; } catch (e14) {}
         }
         try { cell.texts[0].noBreak = false; } catch (eNB) {}
         try { cell.clipContentToCell = false; } catch (eCL) {}
@@ -1038,8 +1081,11 @@ def _hyphenate_overset_cells_js():
                     applyCellHyphenAttrs(rc, touchedStyles);
                     if (hyphenateCellWords(rc, 6)) zeroed = true;
                     if (!rc.overflows) continue;
+                    try { rc.rows[0].autoGrow = true; rc.rows[0].heightType = RowHeightType.AT_LEAST; if (rc.rows[0].minimumHeight > 3) rc.rows[0].minimumHeight = 3; } catch (eRowA) {}
                     if (rc.leftInset > 0) { rc.leftInset = 0; zeroed = true; }
                     if (rc.rightInset > 0) { rc.rightInset = 0; zeroed = true; }
+                    if (rc.topInset > 0.5) { rc.topInset = 0.5; zeroed = true; }
+                    if (rc.bottomInset > 0.5) { rc.bottomInset = 0.5; zeroed = true; }
                 } catch (eRI) {}
             }
             if (zeroed){ try { stR.recompose(); } catch (eRZ) {} }
@@ -1064,6 +1110,46 @@ def _hyphenate_overset_cells_js():
                 if (trSet){
                     try { stR.recompose(); } catch (eRT) {}
                     if (osCount(tbR) > 0) rebalanceTableCols(tbR, stR, 80);
+                }
+            }
+            // Pass 5 (last-resort safety net): zero vertical insets and nudge leading/size
+            // only on still-overset cells so zero table cell overset survives.
+            if (osCount(tbR) > 0){
+                var lastChanged = false;
+                for (var ciL = 0; ciL < tbR.cells.length; ciL++){
+                    try {
+                        var lc = tbR.cells[ciL];
+                        if (!lc.overflows) continue;
+                        try { lc.topInset = 0; lc.bottomInset = 0; lc.leftInset = 0; lc.rightInset = 0; } catch (eLI) {}
+                        try {
+                            var lps = lc.paragraphs;
+                            for (var lp = 0; lp < lps.length; lp++){
+                                lps[lp].spaceBefore = 0;
+                                lps[lp].spaceAfter = 0;
+                            }
+                        } catch (eLP) {}
+                        try { lc.texts[0].leading = 10.8; } catch (eLL) {}
+                        lastChanged = true;
+                    } catch (eLC) {}
+                }
+                if (lastChanged){
+                    try { stR.recompose(); } catch (eRL) {}
+                    if (osCount(tbR) > 0) rebalanceTableCols(tbR, stR, 80);
+                }
+                if (osCount(tbR) > 0){
+                    var szSteps = [9.0, 8.5, 8.0];
+                    for (var szi = 0; szi < szSteps.length && osCount(tbR) > 0; szi++){
+                        var sz = szSteps[szi];
+                        for (var ciS = 0; ciS < tbR.cells.length; ciS++){
+                            try {
+                                var sc = tbR.cells[ciS];
+                                if (!sc.overflows) continue;
+                                sc.texts[0].pointSize = sz;
+                                sc.texts[0].leading = sz + 1.5;
+                            } catch (eSz) {}
+                        }
+                        try { stR.recompose(); } catch (eRSz) {}
+                    }
                 }
             }
         }
@@ -1100,9 +1186,537 @@ def _hyphenate_overset_cells_js():
     "OVERSET_BEFORE=" + before + " OVERSET_AFTER=" + after + " OVERSET_FIXED=" + (before - after);
     '''
 
+
+def _fix_overset_cells_quick_js():
+    """Fast post-layout table cell overset guard for Step 4 export.
+
+    Scans placed text tables via batched everyItem().overflows (<0.5s when clean)
+    and fixes only tables with overflowing cells using width rebalancing, soft
+    hyphenation, spacing cleanup, and inset/tracking/size fallback.
+    """
+    return _fast_js(r'''
+    var doc = app.activeDocument;
+    var oldRuler = doc.viewPreferences.rulerOrigin;
+    doc.viewPreferences.rulerOrigin = RulerOrigin.SPREAD_ORIGIN;
+    var facing = doc.documentPreferences.facingPages;
+    var COL_FLOOR = 14, EMPTY_FLOOR = 6;
+    var SHY = String.fromCharCode(173);
+    var reLetter = /[A-Za-z\u00C0-\u024F]/;
+
+    function marginWidth(pg){
+        var pb = pg.bounds, mp = pg.marginPreferences, l, r;
+        if (facing && pg.side == PageSideOptions.LEFT_HAND){ l = pb[1]+mp.right; r = pb[3]-mp.left; }
+        else { l = pb[1]+mp.left; r = pb[3]-mp.right; }
+        return r - l;
+    }
+    function usableWidthFor(tb){
+        var w = 0;
+        try {
+            var tf = tb.storyOffset.parentTextFrames[0];
+            var gb = tf.geometricBounds;
+            var cols = 1, gut = 0;
+            try { cols = tf.textFramePreferences.textColumnCount; } catch (e1) {}
+            try { gut  = tf.textFramePreferences.textColumnGutter; } catch (e2) {}
+            w = ((gb[3]-gb[1]) - (cols-1)*gut) / cols;
+            try { var mw = marginWidth(tf.parentPage); if (mw > 0 && w > mw) w = mw; } catch (eMW) {}
+        } catch (eT) {}
+        return (!w || w <= 0) ? 324 : w;
+    }
+    function isTablePlaced(tb){ try { return (tb.storyOffset.parentTextFrames.length > 0); } catch (e) { return false; } }
+    function hasAnyImg(tb){
+        try {
+            var gArr = tb.cells.everyItem().allGraphics;
+            if (gArr && gArr.length){
+                for (var i = 0; i < gArr.length; i++){ if (gArr[i] && gArr[i].length > 0) return true; }
+                return false;
+            }
+        } catch (eGA) {}
+        for (var c0 = 0; c0 < tb.cells.length; c0++){ try { if (tb.cells[c0].allGraphics.length > 0) return true; } catch (eH) {} }
+        return false;
+    }
+    function fastOsCount(tb){
+        try {
+            var ov = tb.cells.everyItem().overflows;
+            if (ov && ov.length){
+                var n = 0;
+                for (var i = 0; i < ov.length; i++){ if (ov[i]) n++; }
+                return n;
+            }
+        } catch (eOV) {}
+        var n2 = 0;
+        for (var c = 0; c < tb.cells.length; c++){ try { if (tb.cells[c].overflows) n2++; } catch (e) {} }
+        return n2;
+    }
+    function tblWidth(tb){ var w = 0; for (var c = 0; c < tb.columns.length; c++) w += tb.columns[c].width; return w; }
+    function colIsOverset(col){
+        try { var cs = col.cells; for (var k = 0; k < cs.length; k++){ try { if (cs[k].overflows) return true; } catch (e) {} } } catch (e2) {}
+        return false;
+    }
+    function colHasContent(col){
+        try {
+            var cs = col.cells;
+            for (var k = 0; k < cs.length; k++){
+                var raw = "";
+                try { raw = cs[k].texts[0].contents; } catch (eT) {}
+                if (raw && raw.constructor === Array) raw = raw.join("");
+                if (String(raw).replace(/[\s\u00a0\u2028\r\n]/g, "").length > 0) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+    function needyCols(tb){
+        var a = [];
+        for (var ci = 0; ci < tb.columns.length; ci++){ if (colIsOverset(tb.columns[ci])) a.push(ci); }
+        return a;
+    }
+    function isInArr(arr, idx){ for (var i = 0; i < arr.length; i++) if (arr[i] === idx) return true; return false; }
+    function snapWidths(tb){ var a = []; for (var c = 0; c < tb.columns.length; c++) a.push(tb.columns[c].width); return a; }
+    function restoreWidths(tb, a){ for (var c = 0; c < tb.columns.length && c < a.length; c++){ try { tb.columns[c].width = a[c]; } catch (e) {} } }
+    function colLineCountH(col){
+        var ln = 0;
+        try { var cs = col.cells; for (var k = 0; k < cs.length; k++){ try { ln += cs[k].lines.length; } catch (e) {} } } catch (e2) {}
+        return ln;
+    }
+    function fitTableWithinUsable(tb, st){
+        var usable = usableWidthFor(tb), guard = 0;
+        while (tblWidth(tb) > usable + 0.5 && guard < 200){
+            guard++;
+            var needF = needyCols(tb), wc = -1, wcW = COL_FLOOR;
+            for (var c = 0; c < tb.columns.length; c++){ if (!isInArr(needF, c) && tb.columns[c].width > wcW){ wcW = tb.columns[c].width; wc = c; } }
+            if (wc < 0){ for (var c2 = 0; c2 < tb.columns.length; c2++){ if (tb.columns[c2].width > wcW){ wcW = tb.columns[c2].width; wc = c2; } } }
+            if (wc < 0) break;
+            var cut = Math.min(tblWidth(tb) - usable, Math.min(6, tb.columns[wc].width - COL_FLOOR));
+            if (cut <= 0.25) break;
+            try { tb.columns[wc].width -= cut; st.recompose(); } catch (e) { break; }
+        }
+    }
+    function tryStealFromDonor(tb, st, donorIdx, need, amount){
+        var beforeOs = fastOsCount(tb), snap = snapWidths(tb), share = amount / need.length;
+        try {
+            tb.columns[donorIdx].width -= amount;
+            for (var j = 0; j < need.length; j++) tb.columns[need[j]].width += share;
+        } catch (eMv) { restoreWidths(tb, snap); return false; }
+        try { st.recompose(); } catch (eRM) {}
+        if (fastOsCount(tb) > beforeOs || colIsOverset(tb.columns[donorIdx])){
+            restoreWidths(tb, snap); try { st.recompose(); } catch (eRB) {}
+            return false;
+        }
+        return true;
+    }
+    function rebalanceTableCols(tb, st, maxPasses){
+        fitTableWithinUsable(tb, st);
+        var usable = usableWidthFor(tb), exhausted = {}, wrapped = {};
+        for (var pass = 0; pass < maxPasses; pass++){
+            var need = needyCols(tb);
+            if (need.length === 0) break;
+            var slack = usable - tblWidth(tb);
+            if (slack > 0.5 && tb.columns.length > 1){
+                var shareS = Math.min(6, slack) / need.length;
+                for (var i = 0; i < need.length; i++){ try { tb.columns[need[i]].width += shareS; } catch (eS) {} }
+                try { st.recompose(); } catch (eRS) {}
+                continue;
+            }
+            var donorIdx = -1, donorFloor = COL_FLOOR, bestW = 0;
+            var wrapIdx = -1, wrapFloor = COL_FLOOR, bestWrapW = 0;
+            for (var ci = 0; ci < tb.columns.length; ci++){
+                if (isInArr(need, ci) || exhausted[ci]) continue;
+                var emptyCol = !colHasContent(tb.columns[ci]);
+                var fl = emptyCol ? EMPTY_FLOOR : COL_FLOOR;
+                var w = tb.columns[ci].width;
+                if (w - fl <= 0.5) continue;
+                var score = emptyCol ? (w + 1000) : w;
+                if (!wrapped[ci]){ if (score > bestW){ bestW = score; donorIdx = ci; donorFloor = fl; } }
+                else { if (score > bestWrapW){ bestWrapW = score; wrapIdx = ci; wrapFloor = fl; } }
+            }
+            if (donorIdx < 0){ donorIdx = wrapIdx; donorFloor = wrapFloor; }
+            if (donorIdx < 0) break;
+            var dLinesBefore = colLineCountH(tb.columns[donorIdx]);
+            var room = tb.columns[donorIdx].width - donorFloor;
+            var steal6 = Math.min(6, room);
+            var ok = tryStealFromDonor(tb, st, donorIdx, need, steal6);
+            if (!ok && room >= 1.5 && steal6 > 2) ok = tryStealFromDonor(tb, st, donorIdx, need, Math.min(2, room));
+            if (!ok && room >= 1 && steal6 > 1) ok = tryStealFromDonor(tb, st, donorIdx, need, 1);
+            if (!ok && room >= 0.5 && steal6 > 0.5) ok = tryStealFromDonor(tb, st, donorIdx, need, 0.5);
+            if (!ok) exhausted[donorIdx] = true;
+            else if (!wrapped[donorIdx] && colLineCountH(tb.columns[donorIdx]) > dLinesBefore) wrapped[donorIdx] = true;
+        }
+    }
+    function chunkAlpha34(core){
+        var n = core.length; if (n < 6) return core;
+        var out = "", i = 0;
+        while (i < n){
+            var rem = n - i;
+            if (rem <= 4){ out += core.slice(i); break; }
+            var step = (rem === 8) ? 4 : 3;
+            if (rem - step < 3) step = rem - 3;
+            out += core.slice(i, i + step) + SHY; i += step;
+        }
+        return out;
+    }
+    function addSoftHyphens34(txt){ return txt.split(SHY).join("").replace(/[A-Za-z\u00C0-\u024F]+/g, chunkAlpha34); }
+    function prepCell(cell){
+        var ps = cell.paragraphs;
+        for (var p = 0; p < ps.length; p++){
+            var pp = ps[p];
+            try { pp.hyphenation = true; pp.hyphenateCapitalizedWords = true; pp.hyphenateAfterFirst = 3; pp.hyphenateBeforeLast = 3; pp.minimumHyphenatedWordLength = 6; pp.hyphenationZone = 0; pp.hyphenateLadderLimit = 0; pp.hyphenateLastWord = true; } catch (e1) {}
+            try { pp.keepLinesTogether = false; pp.keepAllLinesTogether = false; pp.keepFirstAndLastLines = false; } catch (e2) {}
+            try { pp.firstLineIndent = 0; pp.leftIndent = 0; pp.rightIndent = 0; pp.spaceBefore = 0; pp.spaceAfter = 0; } catch (e3) {}
+        }
+        try { cell.texts[0].noBreak = false; cell.clipContentToCell = false; } catch (e4) {}
+        try {
+            var chs = cell.characters;
+            for (var ci = chs.length - 1; ci >= 0; ci--){ try { if (chs[ci].contents === "\u00a0") chs[ci].contents = " "; } catch (eNB) {} }
+        } catch (eC) {}
+    }
+    function hyphenateCell(cell, minWordLen){
+        try {
+            var words = cell.words;
+            for (var w = words.length - 1; w >= 0; w--){
+                try {
+                    var word = words[w], txt = word.contents;
+                    if (typeof txt != "string" || !reLetter.test(txt)) continue;
+                    var clean = txt.split(SHY).join("");
+                    if (clean.length < minWordLen) continue;
+                    var out = addSoftHyphens34(clean);
+                    if (out !== txt) word.contents = out;
+                } catch (eW) {}
+            }
+        } catch (eWs) {}
+    }
+
+    function normalizeTableMarginIndent(tb){
+        try {
+            var usable = usableWidthFor(tb), tw = tblWidth(tb), tpara = tb.storyOffset.paragraphs[0];
+            try { tpara.firstLineIndent = 0; tpara.rightIndent = 0; tpara.justification = Justification.LEFT_ALIGN; } catch (eJ) {}
+            var leftover = usable - tw;
+            if (leftover > 4){
+                var curLI = 0; try { curLI = tpara.leftIndent; } catch (eC) {}
+                if (curLI <= 0.1 || curLI + tw > usable + 0.25){ try { tpara.leftIndent = leftover / 2; } catch (eL) {} }
+            } else { try { tpara.leftIndent = 0; } catch (eL0) {} }
+        } catch (eP) {}
+    }
+
+    var before = 0, after = 0, tblFixed = 0;
+    for (var s = 0; s < doc.stories.length; s++){
+        var st = doc.stories[s];
+        var stTables = null;
+        try { stTables = st.tables; } catch (eT0) { continue; }
+        if (!stTables || stTables.length === 0) continue;
+        for (var t = 0; t < stTables.length; t++){
+            var tb = stTables[t];
+            if (!isTablePlaced(tb) || hasAnyImg(tb)) continue;
+            var os0 = fastOsCount(tb);
+            if (os0 === 0) continue;
+            before += os0;
+            tblFixed++;
+            try {
+                var re = tb.rows.everyItem();
+                re.autoGrow = true; re.heightType = RowHeightType.AT_LEAST; re.minimumHeight = 3;
+            } catch (eR) {}
+            for (var ci = 0; ci < tb.cells.length; ci++){
+                var c = tb.cells[ci];
+                prepCell(c);
+                try { if (c.overflows){ c.topInset = 1; c.bottomInset = 1; c.leftInset = 1; c.rightInset = 1; hyphenateCell(c, 5); } } catch (eC1) {}
+            }
+            try { st.recompose(); } catch (eRec1) {}
+            if (fastOsCount(tb) > 0) rebalanceTableCols(tb, st, 80);
+            if (fastOsCount(tb) > 0){
+                for (var ci2 = 0; ci2 < tb.cells.length; ci2++){
+                    var c2 = tb.cells[ci2];
+                    try {
+                        hyphenateCell(c2, 6);
+                        if (c2.overflows){ c2.leftInset = 0; c2.rightInset = 0; c2.topInset = 0.5; c2.bottomInset = 0.5; }
+                    } catch (eC2) {}
+                }
+                try { st.recompose(); } catch (eRec2) {}
+                if (fastOsCount(tb) > 0) rebalanceTableCols(tb, st, 80);
+            }
+            var trSteps = [0, -15];
+            for (var ts = 0; ts < trSteps.length && fastOsCount(tb) > 0; ts++){
+                for (var ci3 = 0; ci3 < tb.cells.length; ci3++){ try { tb.cells[ci3].texts[0].tracking = trSteps[ts]; } catch (eT3) {} }
+                try { st.recompose(); } catch (eRec3) {}
+                if (fastOsCount(tb) > 0) rebalanceTableCols(tb, st, 80);
+            }
+            if (fastOsCount(tb) > 0){
+                for (var ci4 = 0; ci4 < tb.cells.length; ci4++){
+                    var c4 = tb.cells[ci4];
+                    try {
+                        if (!c4.overflows) continue;
+                        c4.topInset = 0; c4.bottomInset = 0; c4.leftInset = 0; c4.rightInset = 0;
+                        c4.texts[0].leading = 10.8;
+                    } catch (eC4) {}
+                }
+                try { st.recompose(); } catch (eRec4) {}
+                if (fastOsCount(tb) > 0) rebalanceTableCols(tb, st, 80);
+                var szSteps = [9.0, 8.5, 8.0];
+                for (var si = 0; si < szSteps.length && fastOsCount(tb) > 0; si++){
+                    for (var ci5 = 0; ci5 < tb.cells.length; ci5++){
+                        var c5 = tb.cells[ci5];
+                        try { if (c5.overflows){ c5.texts[0].pointSize = szSteps[si]; c5.texts[0].leading = szSteps[si] + 1.5; } } catch (eC5) {}
+                    }
+                    try { st.recompose(); } catch (eRec5) {}
+                }
+            }
+            normalizeTableMarginIndent(tb);
+            after += fastOsCount(tb);
+        }
+    }
+    doc.viewPreferences.rulerOrigin = oldRuler;
+    __res = "OVERSET_BEFORE=" + before + " OVERSET_AFTER=" + after + " OVERSET_FIXED=" + (before - after) + " TABLES=" + tblFixed;
+    ''')
+
+def _stack_align_js_body():
+    """Shared ExtendScript helper body for grouping and aligning stacked tables."""
+    return r'''
+    function hasAnyImg(tb){
+        try {
+            var gArr = tb.cells.everyItem().allGraphics;
+            if (gArr && gArr.length){
+                for (var i = 0; i < gArr.length; i++){ if (gArr[i] && gArr[i].length > 0) return true; }
+                return false;
+            }
+        } catch (eGA) {}
+        for (var c0 = 0; c0 < tb.cells.length; c0++){
+            try { if (tb.cells[c0].allGraphics.length > 0) return true; } catch (eH) {}
+        }
+        return false;
+    }
+    function fastOsCount(tb){
+        try {
+            var ov = tb.cells.everyItem().overflows;
+            if (ov && ov.length){
+                var n = 0;
+                for (var i = 0; i < ov.length; i++){ if (ov[i]) n++; }
+                return n;
+            }
+        } catch (eOV) {}
+        return osCount(tb);
+    }
+    function runStackAlignment(st, stGroupList){
+        if (stGroupList.length < 2) return;
+        var groupPlans = [];
+        var idxStart = 0;
+        while (idxStart < stGroupList.length){
+            var grp = [stGroupList[idxStart]];
+            var grpMaxTw = stGroupList[idxStart].tw;
+            var grpMinTw = stGroupList[idxStart].tw;
+            var grpMinUsable = stGroupList[idxStart].usable;
+            var grpMinCols = stGroupList[idxStart].nCols;
+            var grpMaxCols = stGroupList[idxStart].nCols;
+            var idxNext = idxStart + 1;
+            while (idxNext < stGroupList.length){
+                var prev = grp[grp.length - 1];
+                var cand = stGroupList[idxNext];
+                var canMixCols = (cand.nCols >= 2 && cand.nCols <= 3 && grpMinCols >= 2 && grpMaxCols <= 3);
+                if (cand.nCols !== prev.nCols && !canMixCols) break;
+                var samePage = (prev.pageName !== "" && prev.pageName === cand.pageName);
+                var directlyAdjacent = (cand.pStart - prev.pEnd <= 4);
+                var pnP = parseInt(prev.pageName, 10);
+                var pnC = parseInt(cand.pageName, 10);
+                var nextPage = (!isNaN(pnP) && !isNaN(pnC) && pnC >= pnP && (pnC - pnP) <= 1);
+                var adjPageShortGap = (nextPage && (cand.pStart - prev.pEnd) <= 850);
+                if (!samePage && !directlyAdjacent && !adjPageShortGap) break;
+                var candMaxTw = Math.max(grpMaxTw, cand.tw);
+                var candMinTw = Math.min(grpMinTw, cand.tw);
+                var candMinUs = Math.min(grpMinUsable, cand.usable);
+                var maxDiff = (samePage || directlyAdjacent) ? 115 : 85;
+                if (candMaxTw > candMinUs * 0.86 || (candMaxTw - candMinTw) > maxDiff) break;
+                grp.push(cand);
+                grpMaxTw = candMaxTw;
+                grpMinTw = candMinTw;
+                grpMinUsable = candMinUs;
+                if (cand.nCols < grpMinCols) grpMinCols = cand.nCols;
+                if (cand.nCols > grpMaxCols) grpMaxCols = cand.nCols;
+                idxNext++;
+            }
+            idxStart = idxNext;
+            if (grp.length < 2) continue;
+
+            var maxCols = grpMaxCols;
+            var minC = [], maxC = [], innerCnt = [];
+            for (var c6 = 0; c6 < maxCols; c6++){ minC.push(99999); maxC.push(0); innerCnt.push(0); }
+            var snapW = [], snapLI = [];
+            var snapFailed = false;
+            for (var g = 0; g < grp.length; g++){
+                var ws = [];
+                try {
+                    var gCols = grp[g].tb.columns.length;
+                    for (var c7 = 0; c7 < gCols; c7++){
+                        var w1 = grp[g].tb.columns[c7].width;
+                        ws.push(w1);
+                        // Track inner columns (strictly < gCols - 1) separately from trailing padding column.
+                        if (c7 < gCols - 1){
+                            if (w1 < minC[c7]) minC[c7] = w1;
+                            if (w1 > maxC[c7]) maxC[c7] = w1;
+                            innerCnt[c7]++;
+                        }
+                    }
+                } catch (eCW) { snapFailed = true; break; }
+                snapW.push(ws);
+                var oldLI = 0;
+                try { oldLI = grp[g].tpara.leftIndent; } catch (eLI) {}
+                snapLI.push(oldLI);
+            }
+            if (snapFailed) continue;
+
+            var alignCols = [];
+            alignCols.push(innerCnt[0] > 0 && maxC[0] <= 42 && (maxC[0] - minC[0]) <= 22);
+            for (var c8 = 1; c8 < maxCols - 1; c8++){
+                alignCols.push(innerCnt[c8] > 1 && (maxC[c8] - minC[c8]) <= 45);
+            }
+            alignCols.push(false);
+
+            function buildPlanWidths(useInnerAlign){
+                var rowsOut = [], twMax = 0;
+                for (var g2 = 0; g2 < grp.length; g2++){
+                    var rowW = [], rowTw = 0, nc = snapW[g2].length;
+                    for (var c9 = 0; c9 < nc; c9++){
+                        var useAl = (c9 < nc - 1) && ((c9 === 0) ? alignCols[0] : (useInnerAlign && alignCols[c9]));
+                        var cwTarget = useAl ? maxC[c9] : snapW[g2][c9];
+                        rowW.push(cwTarget);
+                        rowTw += cwTarget;
+                    }
+                    rowsOut.push(rowW);
+                    if (rowTw > twMax) twMax = rowTw;
+                }
+                return { rowsOut: rowsOut, twMax: twMax };
+            }
+
+            var built = buildPlanWidths(true);
+            if (built.twMax > grpMinUsable * 0.86 || built.twMax > grpMinUsable - 12){
+                built = buildPlanWidths(false);
+            }
+            var targetRows = built.rowsOut;
+            var groupTargetTw = built.twMax;
+            if (groupTargetTw <= grpMinUsable * 0.86 && groupTargetTw <= grpMinUsable - 12){
+                for (var g2b = 0; g2b < grp.length; g2b++){
+                    var nc2 = snapW[g2b].length;
+                    var sumRow = 0;
+                    for (var c9b = 0; c9b < nc2; c9b++) sumRow += targetRows[g2b][c9b];
+                    var padLast = groupTargetTw - sumRow;
+                    if (padLast > 0.1) targetRows[g2b][nc2 - 1] += padLast;
+                    for (var c10 = 0; c10 < nc2; c10++){
+                        if (Math.abs(grp[g2b].tb.columns[c10].width - targetRows[g2b][c10]) > 0.2){
+                            try { grp[g2b].tb.columns[c10].width = targetRows[g2b][c10]; } catch (eAW) {}
+                        }
+                    }
+                }
+            }
+            groupPlans.push({ grp: grp, snapW: snapW, snapLI: snapLI, minUs: grpMinUsable });
+        }
+
+        if (groupPlans.length > 0){
+            st.recompose();
+            var anyGrpRestored = false;
+            for (var gp = 0; gp < groupPlans.length; gp++){
+                var plan = groupPlans[gp];
+                var groupOk = true;
+                for (var g3 = 0; g3 < plan.grp.length; g3++){
+                    var twNow = tblWidth(plan.grp[g3].tb);
+                    if (twNow <= 0 || fastOsCount(plan.grp[g3].tb) > 0 || twNow > plan.grp[g3].usable - 8){ groupOk = false; break; }
+                }
+                if (groupOk){
+                    for (var g4 = 0; g4 < plan.grp.length; g4++){
+                        var twOwn = tblWidth(plan.grp[g4].tb);
+                        var usOwn = plan.grp[g4].usable;
+                        var ownLI = (usOwn - twOwn > 4) ? ((usOwn - twOwn) / 2) : 0;
+                        try { plan.grp[g4].tb.storyOffset.paragraphs[0].leftIndent = ownLI; } catch (eSLI) {}
+                    }
+                } else {
+                    for (var g5 = 0; g5 < plan.grp.length; g5++){
+                        for (var c11 = 0; c11 < plan.snapW[g5].length; c11++){
+                            try { plan.grp[g5].tb.columns[c11].width = plan.snapW[g5][c11]; } catch (eRW) {}
+                        }
+                        try { plan.grp[g5].tb.storyOffset.paragraphs[0].leftIndent = plan.snapLI[g5]; } catch (eRLI) {}
+                    }
+                    anyGrpRestored = true;
+                }
+            }
+            if (anyGrpRestored) st.recompose();
+        }
+    }
+    '''
+
+
+def _align_table_stacks_js():
+    """Fast ExtendScript pass to align stacked tables on their final paginated pages."""
+    return _fast_js(r'''
+    var doc = app.activeDocument;
+    var oldRuler = doc.viewPreferences.rulerOrigin;
+    doc.viewPreferences.rulerOrigin = RulerOrigin.SPREAD_ORIGIN;
+    var facing = doc.documentPreferences.facingPages;
+
+    function marginWidth(pg){
+        var pb = pg.bounds, mp = pg.marginPreferences, l, r;
+        if (facing && pg.side == PageSideOptions.LEFT_HAND){ l = pb[1]+mp.right; r = pb[3]-mp.left; }
+        else { l = pb[1]+mp.left; r = pb[3]-mp.right; }
+        return r - l;
+    }
+    function usableWidthFor(tb){
+        var w = 0;
+        try {
+            var tf = tb.storyOffset.parentTextFrames[0];
+            var gb = tf.geometricBounds;
+            var cols = 1, gut = 0;
+            try { cols = tf.textFramePreferences.textColumnCount; } catch (e1) {}
+            try { gut  = tf.textFramePreferences.textColumnGutter; } catch (e2) {}
+            w = ((gb[3]-gb[1]) - (cols-1)*gut) / cols;
+        } catch (eT) {}
+        if (!w || w <= 0){ try { w = marginWidth(tb.storyOffset.parentTextFrames[0].parentPage); } catch (eP) {} }
+        if (!w || w <= 0) w = 324;
+        return w;
+    }
+    function tblWidth(tb){ var w = 0; try { for (var c=0;c<tb.columns.length;c++) w += tb.columns[c].width; } catch (eTW) { return 0; } return w; }
+    function osCount(tb){ var n = 0; try { for (var c=0;c<tb.cells.length;c++){ if (tb.cells[c].overflows) n++; } } catch (eOC) { return 999; } return n; }
+    ''' + _stack_align_js_body() + r'''
+    var aligned = 0;
+    for (var s = 0; s < doc.stories.length; s++){
+        var st = doc.stories[s];
+        if (st.tables.length < 1) continue;
+        var stGroupList = [];
+        for (var t0 = 0; t0 < st.tables.length; t0++){
+            var tb = st.tables[t0];
+            try {
+                if (tb.storyOffset.parentTextFrames.length === 0) continue;
+                if (hasAnyImg(tb)) continue;
+                var usable = usableWidthFor(tb);
+                var pgName = "";
+                try {
+                    var _pg = tb.storyOffset.parentTextFrames[0].parentPage;
+                    if (_pg && _pg.isValid){
+                        pgName = String(_pg.name);
+                        var _mw = marginWidth(_pg);
+                        if (_mw > 0 && usable > _mw) usable = _mw;
+                    }
+                } catch (ePg) {}
+                var tw = tblWidth(tb);
+                var leftover = usable - tw;
+                var tpara = tb.storyOffset.paragraphs[0];
+                if (leftover > 4){
+                    try { tpara.leftIndent = leftover / 2; aligned++; } catch (eLI) {}
+                } else {
+                    try { tpara.leftIndent = 0; } catch (eLI0) {}
+                }
+                if (leftover > 16 && fastOsCount(tb) === 0 && tb.columns.length >= 2){
+                    stGroupList.push({
+                        tb: tb, tpara: tpara, usable: usable, pageName: pgName,
+                        nCols: tb.columns.length, tw: tw,
+                        pStart: tpara.insertionPoints[0].index,
+                        pEnd: tpara.insertionPoints[tpara.insertionPoints.length - 1].index
+                    });
+                }
+            } catch (eT) {}
+        }
+        runStackAlignment(st, stGroupList);
+    }
+    doc.viewPreferences.rulerOrigin = oldRuler;
+    __res = "STACK_ALIGNED=" + aligned;
+    ''')
+
+
 def _center_narrow_tables_js():
     """ExtendScript for _center_narrow_tables()."""
-    return r'''
+    return _fast_js(r'''
     var doc = app.activeDocument;
     var oldRuler = doc.viewPreferences.rulerOrigin;
     doc.viewPreferences.rulerOrigin = RulerOrigin.SPREAD_ORIGIN;
@@ -1134,8 +1748,9 @@ def _center_narrow_tables_js():
         if (!w || w <= 0) w = 324;
         return w;
     }
-    function tblWidth(tb){ var w = 0; for (var c=0;c<tb.columns.length;c++) w += tb.columns[c].width; return w; }
-    function osCount(tb){ var n = 0; for (var c=0;c<tb.cells.length;c++){ if (tb.cells[c].overflows) n++; } return n; }
+    function tblWidth(tb){ var w = 0; try { for (var c=0;c<tb.columns.length;c++) w += tb.columns[c].width; } catch (eTW) { return 0; } return w; }
+    function osCount(tb){ var n = 0; try { for (var c=0;c<tb.cells.length;c++){ if (tb.cells[c].overflows) n++; } } catch (eOC) { return 999; } return n; }
+    ''' + _stack_align_js_body() + r'''
     function lineRenderedWidth(ln){
         try {
             var w = ln.endHorizontalOffset - ln.horizontalOffset;
@@ -1160,13 +1775,10 @@ def _center_narrow_tables_js():
         try { return cell.parentColumn.index; } catch (e2) {}
         return -1;
     }
-    // Tighten columns that hold only single-line or empty cells with unused
-    // right-side slack so over-stretched tables can be centered cleanly.
-    // Never runs if any cell is already overset, and immediately rolls back
-    // if recomposition introduces any overset or extra line wrap.
-    function shrinkSlackColumnsForCenter(tb, st, usable){
-        if (tb.columns.length < 2) return;
-        if (osCount(tb) > 0) return;
+    function planShrinkSlack(tb, usable){
+        try {
+        if (tb.columns.length < 2) return null;
+        if (osCount(tb) > 0) return null;
 
         var nCols = tb.columns.length;
         var origW = [];
@@ -1178,20 +1790,15 @@ def _center_narrow_tables_js():
         }
 
         var prevLines = [];
-        for (var k = 0; k < tb.cells.length; k++){
-            var lc = 0;
-            try { lc = tb.cells[k].lines.length; } catch (eL) { return; }
-            prevLines.push(lc);
-        }
-
+        var checkCells = [];
         var spanned = [];
         for (var ci = 0; ci < nCols; ci++){
-            var colCells;
-            try { colCells = tb.columns[ci].cells; } catch (eC) { continue; }
+            var colCells, nColCells = 0;
+            try { colCells = tb.columns[ci].cells; nColCells = colCells.length; } catch (eC) { continue; }
             var lockCol = false;
             var hasNonEmpty = false;
             var maxNeed = 0;
-            for (var j = 0; j < colCells.length; j++){
+            for (var j = 0; j < nColCells; j++){
                 var cl = colCells[j];
                 var cSpan = 1;
                 try { cSpan = cl.columnSpan; } catch (eSp) {}
@@ -1205,6 +1812,8 @@ def _center_narrow_tables_js():
                 hasNonEmpty = true;
                 var nLns = 0;
                 try { nLns = cl.lines.length; } catch (eLn) { lockCol = true; break; }
+                prevLines.push(nLns);
+                checkCells.push(cl);
                 if (nLns > 1){ lockCol = true; break; }
                 if (nLns === 1){
                     var rw = lineRenderedWidth(cl.lines[0]);
@@ -1225,7 +1834,6 @@ def _center_narrow_tables_js():
             }
         }
 
-        // Ensure column-spanning header/title cells still fit on one line without wrapping
         for (var si = 0; si < spanned.length; si++){
             var sc = spanned[si];
             var cs = cellStartCol(sc);
@@ -1256,74 +1864,260 @@ def _center_narrow_tables_js():
             for (var x = cs; x < cs + spanLen; x++) curSpanSum += targetW[x];
             if (curSpanSum < sNeed){
                 var deficit = sNeed - curSpanSum;
-                for (var x2 = cs; x2 < cs + spanLen && deficit > 0.5; x2++){
+                var oldTblSum = 0, curTblSum = 0;
+                for (var xs = 0; xs < nCols; xs++){ oldTblSum += origW[xs]; curTblSum += targetW[xs]; }
+                var freeBudget = Math.max(0, oldTblSum - curTblSum);
+                for (var x2 = cs + spanLen - 1; x2 >= cs + 1 && deficit > 0.5; x2--){
                     var cap = origW[x2] - targetW[x2];
+                    if (x2 === cs + spanLen - 1 && freeBudget > cap) cap = freeBudget;
                     if (cap > 0){
                         var add = Math.min(cap, deficit);
                         targetW[x2] += add;
                         deficit -= add;
+                        freeBudget = Math.max(0, freeBudget - add);
+                    }
+                }
+                if (deficit > 0.5){
+                    var cap0 = origW[cs] - targetW[cs];
+                    if (cap0 > 0){
+                        var add0 = Math.min(cap0, deficit);
+                        targetW[cs] += add0;
                     }
                 }
             }
         }
 
-        var newTw = 0, oldTw = 0;
-        for (var c2 = 0; c2 < nCols; c2++){ oldTw += origW[c2]; newTw += targetW[c2]; }
-        if (oldTw - newTw <= 4 || usable - newTw <= 4) return;
+        var newTw = 0, oldTw = 0, maxColGain = 0;
+        for (var c2 = 0; c2 < nCols; c2++){
+            oldTw += origW[c2];
+            newTw += targetW[c2];
+            if (origW[c2] - targetW[c2] > maxColGain) maxColGain = origW[c2] - targetW[c2];
+        }
+        if (((oldTw - newTw <= 4) && !(maxColGain >= 10 && newTw <= oldTw + 0.5)) || usable - newTw <= 4) return null;
 
         for (var c3 = 0; c3 < nCols; c3++){
             try { tb.columns[c3].width = targetW[c3]; } catch (eW) {}
         }
-        st.recompose();
+        return { tb: tb, origW: origW, prevLines: prevLines, checkCells: checkCells };
+        } catch (ePSS) { return null; }
+    }
 
-        var bad = (osCount(tb) > 0);
-        if (!bad){
-            for (var k2 = 0; k2 < tb.cells.length; k2++){
+    function planWrapLongSentences(tb, usable, wrapFrac){
+        try {
+        if (tb.columns.length < 2) return null;
+        if (osCount(tb) > 0) return null;
+        var curTw = tblWidth(tb);
+        if (curTw <= usable * 0.72) return null;
+        var wf = wrapFrac || 0.62;
+
+        var nCols = tb.columns.length;
+        var origW = [];
+        var targetW = [];
+        for (var c = 0; c < nCols; c++){
+            var cw = tb.columns[c].width;
+            origW.push(cw);
+            targetW.push(cw);
+        }
+
+        var checkCells = [];
+        var origWordBad = {};
+        var origHyphs = [];
+        var anyWrapped = false;
+        for (var ci = 0; ci < nCols; ci++){
+            var colCells, nColCells = 0;
+            try { colCells = tb.columns[ci].cells; nColCells = colCells.length; } catch (eC) { continue; }
+            var maxWordW = 0;
+            var maxLineW = 0;
+            var hasSentence = false;
+            var maxLI = 2, maxRI = 2;
+            var colWordCells = [];
+            for (var j = 0; j < nColCells; j++){
+                var cl = colCells[j];
+                var cSpan = 1;
+                try { cSpan = cl.columnSpan; } catch (eSp) {}
+                if (cSpan > 1) continue;
+                var rawTxt = "";
+                try { rawTxt = String(cl.contents).replace(/^\s+|\s+$/g, ""); } catch (eT) {}
+                if (rawTxt.length < 16 || rawTxt.indexOf(" ") === -1) continue;
+                var parts = rawTxt.split(/\s+/);
+                if (parts.length < 2) continue;
+                hasSentence = true;
+                colWordCells.push({ cl: cl, j: j });
                 try {
-                    if (tb.cells[k2].lines.length > prevLines[k2]){ bad = true; break; }
-                } catch (eChk) { bad = true; break; }
+                    for (var ln = 0; ln < cl.lines.length; ln++){
+                        var lw = lineRenderedWidth(cl.lines[ln]);
+                        if (lw > maxLineW) maxLineW = lw;
+                    }
+                } catch (eLn) {}
+                if (maxLineW <= 88) continue;
+                try {
+                    var wds = cl.words;
+                    for (var wi = 0; wi < wds.length; wi++){
+                        var nl = wds[wi].lines.length;
+                        if (nl > 1) origWordBad[ci + ":" + j + ":" + wi] = true;
+                        else if (nl === 1){
+                            var ww = wds[wi].endHorizontalOffset - wds[wi].horizontalOffset;
+                            if (ww > maxWordW) maxWordW = ww;
+                        }
+                    }
+                } catch (eWw) {}
+                try { maxLI = Math.max(maxLI, cl.leftInset); } catch (e1) {}
+                try { maxRI = Math.max(maxRI, cl.rightInset); } catch (e2) {}
+            }
+            if (!hasSentence || maxLineW <= 88 || maxLineW <= maxWordW + 18) continue;
+            var minSafeW = Math.max(84, Math.ceil(maxWordW + maxLI + maxRI + 10));
+            var candW = Math.max(minSafeW, Math.ceil(maxLineW * wf) + maxLI + maxRI + 10);
+            if (candW < origW[ci] - 10){
+                targetW[ci] = candW;
+                anyWrapped = true;
+                for (var u = 0; u < colWordCells.length; u++){
+                    var wCell = colWordCells[u].cl;
+                    checkCells.push({ ci: ci, j: colWordCells[u].j, cl: wCell });
+                    if (maxWordW + maxLI + maxRI + 6 <= candW){
+                        try {
+                            var tx0 = wCell.texts[0];
+                            origHyphs.push({ tx: tx0, h: tx0.hyphenation });
+                            tx0.hyphenation = false;
+                        } catch (eHy) {}
+                    }
+                }
             }
         }
-        if (bad){
-            for (var c4 = 0; c4 < nCols; c4++){
-                try { tb.columns[c4].width = origW[c4]; } catch (eRst) {}
+        if (!anyWrapped) return null;
+
+        var newTw = 0;
+        for (var c2 = 0; c2 < nCols; c2++) newTw += targetW[c2];
+        if (curTw - newTw < 14 || newTw > usable * 0.85){
+            for (var hr = 0; hr < origHyphs.length; hr++){
+                try { origHyphs[hr].tx.hyphenation = origHyphs[hr].h; } catch (eHr) {}
             }
-            st.recompose();
+            return null;
         }
+
+        for (var c3 = 0; c3 < nCols; c3++){
+            try { tb.columns[c3].width = targetW[c3]; } catch (eW) {}
+        }
+        return { tb: tb, origW: origW, origWordBad: origWordBad, origHyphs: origHyphs, checkCells: checkCells, usable: usable };
+        } catch (ePWL) { return null; }
     }
 
     var centered = 0;
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
-        for (var t = 0; t < st.tables.length; t++){
-            var tb = st.tables[t];
+        if (st.tables.length === 0) continue;
+
+        var metaList = [];
+        for (var t0 = 0; t0 < st.tables.length; t0++){
+            var tb0 = st.tables[t0];
             try {
-                // skip image tables (positioned by the image layout pass)
+                if (tb0.storyOffset.parentTextFrames.length === 0) continue;
                 var hasImg = false;
-                for (var c0 = 0; c0 < tb.cells.length && !hasImg; c0++){
-                    try { if (tb.cells[c0].allGraphics.length > 0) hasImg = true; } catch (eH) {}
+                for (var c0 = 0; c0 < tb0.cells.length && !hasImg; c0++){
+                    try { if (tb0.cells[c0].allGraphics.length > 0) hasImg = true; } catch (eH) {}
                 }
                 if (hasImg) continue;
-
-                var usable = usableWidthFor(tb);
-                // Never allow more usable width than the page MARGIN box. The frame
-                // may have been grown wider than the margin by the reflow jam-escape;
-                // centring against that would push the table past the margin. Capping
-                // to the margin keeps every table inside the text area (all files).
+                var usable0 = usableWidthFor(tb0);
+                var pgName0 = "";
                 try {
-                    var _pg = tb.storyOffset.parentTextFrames[0].parentPage;
-                    var _mw = marginWidth(_pg);
-                    if (_mw > 0 && usable > _mw) usable = _mw;
+                    var _pg0 = tb0.storyOffset.parentTextFrames[0].parentPage;
+                    if (_pg0 && _pg0.isValid) pgName0 = String(_pg0.name);
+                    var _mw0 = marginWidth(_pg0);
+                    if (_mw0 > 0 && usable0 > _mw0) usable0 = _mw0;
                 } catch (eMW) {}
-                shrinkSlackColumnsForCenter(tb, st, usable);
+                metaList.push({ tb: tb0, usable: usable0, pageName: pgName0 });
+            } catch (eM) {}
+        }
+        if (metaList.length === 0) continue;
+
+        // Phase 1: shrink slack columns across the story in one batched recomposition
+        var shrunk = [];
+        for (var m1 = 0; m1 < metaList.length; m1++){
+            var res1 = planShrinkSlack(metaList[m1].tb, metaList[m1].usable);
+            if (res1) shrunk.push(res1);
+        }
+        if (shrunk.length > 0){
+            st.recompose();
+            var anyRestored1 = false;
+            for (var s1 = 0; s1 < shrunk.length; s1++){
+                var rec1 = shrunk[s1];
+                var bad1 = (osCount(rec1.tb) > 0);
+                if (!bad1){
+                    for (var k2 = 0; k2 < rec1.checkCells.length; k2++){
+                        try {
+                            if (rec1.checkCells[k2].lines.length > rec1.prevLines[k2]){ bad1 = true; break; }
+                        } catch (eChk) { bad1 = true; break; }
+                    }
+                }
+                if (bad1){
+                    for (var c4 = 0; c4 < rec1.origW.length; c4++){
+                        try { rec1.tb.columns[c4].width = rec1.origW[c4]; } catch (eRst) {}
+                    }
+                    anyRestored1 = true;
+                }
+            }
+            if (anyRestored1) st.recompose();
+        }
+
+        // Phase 2: wrap long multi-word sentence columns onto 2 lines in one batched recomposition
+        function runWrapPass(candList, frac){
+            var wrapped = [];
+            for (var m2 = 0; m2 < candList.length; m2++){
+                var res2 = planWrapLongSentences(candList[m2].tb, candList[m2].usable, frac);
+                if (res2) wrapped.push(res2);
+            }
+            if (wrapped.length === 0) return [];
+            st.recompose();
+            var anyRestored2 = false;
+            var failed = [];
+            for (var s2 = 0; s2 < wrapped.length; s2++){
+                var rec2 = wrapped[s2];
+                var bad2 = (osCount(rec2.tb) > 0);
+                if (!bad2){
+                    for (var k3 = 0; k3 < rec2.checkCells.length && !bad2; k3++){
+                        try {
+                            var entry2 = rec2.checkCells[k3];
+                            var wds2 = entry2.cl.words;
+                            for (var wi2 = 0; wi2 < wds2.length; wi2++){
+                                if (rec2.origWordBad[entry2.ci + ":" + entry2.j + ":" + wi2]) continue;
+                                if (wds2[wi2].lines.length > 1){
+                                    var wStr = String(wds2[wi2].contents);
+                                    if (wStr.length >= 4 && wStr.indexOf("-") === -1){ bad2 = true; break; }
+                                }
+                            }
+                        } catch (eChk2) { bad2 = true; break; }
+                    }
+                }
+                if (bad2){
+                    for (var c5 = 0; c5 < rec2.origW.length; c5++){
+                        try { rec2.tb.columns[c5].width = rec2.origW[c5]; } catch (eRst2) {}
+                    }
+                    for (var h5 = 0; h5 < rec2.origHyphs.length; h5++){
+                        try { rec2.origHyphs[h5].tx.hyphenation = rec2.origHyphs[h5].h; } catch (eHR) {}
+                    }
+                    anyRestored2 = true;
+                    failed.push({ tb: rec2.tb, usable: rec2.usable });
+                }
+            }
+            if (anyRestored2) st.recompose();
+            return failed;
+        }
+        var failedWrap = runWrapPass(metaList, 0.62);
+        if (failedWrap.length > 0) runWrapPass(failedWrap, 0.72);
+
+        // Phase 3: normalize paragraph spacing/indents, center individual narrow tables, and record stackable candidates
+        var stGroupList = [];
+        for (var m3 = 0; m3 < metaList.length; m3++){
+            var tb = metaList[m3].tb;
+            var usable = metaList[m3].usable;
+            var pgName = metaList[m3].pageName;
+            try {
+                try {
+                    var _pgCur = tb.storyOffset.parentTextFrames[0].parentPage;
+                    if (_pgCur && _pgCur.isValid) pgName = String(_pgCur.name);
+                } catch (ePg) {}
                 var tw = tblWidth(tb);
                 var leftover = usable - tw;
 
-                // Always normalise the table paragraph's indents. A table anchored in
-                // a styled paragraph (e.g. quotes_normal) inherits that paragraph's
-                // left indent, which shifts the whole table right and pushes a
-                // full-width table past the margin. Clear it, then centre only if the
-                // table is genuinely narrower than the column.
                 try { tb.spaceBefore = TABLE_GAP; } catch (eSB) {}
                 try { tb.spaceAfter  = TABLE_GAP; } catch (eSA) {}
 
@@ -1361,9 +2155,22 @@ def _center_narrow_tables_js():
                 } else {
                     try { tpara.leftIndent = 0; } catch (eI0) {}
                 }
+                if (leftover > 16 && osCount(tb) === 0 && tb.columns.length >= 2) {
+                    try {
+                        stGroupList.push({
+                            tb: tb, tpara: tpara, usable: usable, pageName: pgName,
+                            nCols: tb.columns.length, tw: tw,
+                            pStart: tpara.insertionPoints[0].index,
+                            pEnd: tpara.insertionPoints[tpara.insertionPoints.length - 1].index
+                        });
+                    } catch (eGI) {}
+                }
             } catch (eTbl) {}
         }
+
+        // Phase 4: align stacked compatible groups in this story with one batched recomposition
+        try { runStackAlignment(st, stGroupList); } catch (eRSA) {}
     }
     doc.viewPreferences.rulerOrigin = oldRuler;
-    "TABLES_CENTERED=" + centered;
-    '''
+    __res = "TABLES_CENTERED=" + centered;
+    ''')

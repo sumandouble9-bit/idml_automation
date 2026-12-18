@@ -1,48 +1,78 @@
 """ExtendScript (InDesign JS) builders for table fitting (part 2); each returns the script text for app.DoScript."""
 
 
+def _fast_js(body_js):
+    """Wrap an ExtendScript body with redraw disabled and UndoModes.FAST_ENTIRE_SCRIPT."""
+    return (
+        "var __res = '';\n"
+        "var __prevRedraw = app.scriptPreferences.enableRedraw;\n"
+        "app.scriptPreferences.enableRedraw = false;\n"
+        "try {\n"
+        "  app.doScript(function(){\n"
+        + body_js +
+        "\n  }, ScriptLanguage.JAVASCRIPT, undefined, UndoModes.FAST_ENTIRE_SCRIPT);\n"
+        "} finally {\n"
+        "  try { app.scriptPreferences.enableRedraw = __prevRedraw; } catch (eRD) {}\n"
+        "}\n"
+        "__res;\n"
+    )
+
+
 def enforce_text_size_js(size=9.65):
     """ExtendScript for enforce_text_size()."""
-    return r'''
+    return _fast_js(r'''
     var doc = app.activeDocument;
     var SZ = %SZ%;
-    // NOTE: document-wide body paragraph font size/style (9.65 pt Palatino
-    // Regular) is enforced in the FORMATTING step (typography_and_styles.py),
-    // not here. This table pass only normalises TABLE cells to the same size
-    // so cell text matches the body; headings/body prose are untouched here.
-    // Table cells -> SZ (skip image tables).
     var n = 0;
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
         for (var t = 0; t < st.tables.length; t++){
             var tb = st.tables[t];
             try {
-                var hasImg = false;
-                for (var c0 = 0; c0 < tb.cells.length && !hasImg; c0++){
-                    try { if (tb.cells[c0].allGraphics.length > 0) hasImg = true; } catch (eH) {}
+                var gArr = null, hasImg = false;
+                try { gArr = tb.cells.everyItem().allGraphics; } catch (eGA) {}
+                if (gArr && gArr.length){
+                    for (var c0 = 0; c0 < gArr.length; c0++){
+                        if (gArr[c0] && gArr[c0].length > 0){ hasImg = true; break; }
+                    }
+                } else {
+                    for (var c1 = 0; c1 < tb.cells.length && !hasImg; c1++){
+                        try { if (tb.cells[c1].allGraphics.length > 0) hasImg = true; } catch (eH) {}
+                    }
                 }
                 if (hasImg) continue;
-                for (var c = 0; c < tb.cells.length; c++){
-                    try {
-                        var cps = tb.cells[c].paragraphs;
-                        for (var p = 0; p < cps.length; p++){
-                            try { cps[p].clearOverrides(OverrideType.CHARACTER_ONLY); } catch (eCO) {}
-                            try { cps[p].pointSize = SZ; } catch (eP) {}
-                            try { cps[p].leading = 12; } catch (eL) {}
-                        }
-                        n++;
-                    } catch (eC) {}
+                var batched = false;
+                try {
+                    var txAll = tb.cells.everyItem().texts.everyItem();
+                    txAll.clearOverrides(OverrideType.CHARACTER_ONLY);
+                    txAll.pointSize = SZ;
+                    txAll.leading = 12;
+                    n += tb.cells.length;
+                    batched = true;
+                } catch (eBat) {}
+                if (!batched){
+                    for (var c = 0; c < tb.cells.length; c++){
+                        try {
+                            var cps = tb.cells[c].paragraphs;
+                            for (var p = 0; p < cps.length; p++){
+                                try { cps[p].clearOverrides(OverrideType.CHARACTER_ONLY); } catch (eCO) {}
+                                try { cps[p].pointSize = SZ; } catch (eP) {}
+                                try { cps[p].leading = 12; } catch (eL) {}
+                            }
+                            n++;
+                        } catch (eC) {}
+                    }
                 }
             } catch (eT) {}
         }
     }
-    "SIZE_ENFORCED_CELLS=" + n;
-    '''.replace("%SZ%", str(size))
+    __res = "SIZE_ENFORCED_CELLS=" + n;
+    '''.replace("%SZ%", str(size)))
 
 
 def _collapse_empty_rows_js():
     """ExtendScript for _collapse_empty_rows()."""
-    return r"""
+    return _fast_js(r"""
     var doc = app.activeDocument;
     var n = 0;
     for (var s = 0; s < doc.stories.length; s++){
@@ -54,11 +84,6 @@ def _collapse_empty_rows_js():
                 try {
                     var row = tb.rows[r];
                     var cells = row.cells;
-                    // Simple rule: a row is empty ONLY when EVERY cell has no graphic
-                    // and no non-whitespace text. If any single cell has content (e.g.
-                    // the 'Miles.' header cell in a ['', 'Miles.'] row), the whole row
-                    // is kept. Read text via texts[0].contents (robust; contents can be
-                    // an array) and count NBSP as whitespace.
                     var empty = true;
                     for (var c = 0; c < cells.length; c++){
                         var cc = cells[c];
@@ -76,44 +101,80 @@ def _collapse_empty_rows_js():
             }
         }
     }
-    "EMPTY_ROWS_REMOVED=" + n;
-    """
+    __res = "EMPTY_ROWS_REMOVED=" + n;
+    """)
 
 
 def _remove_all_table_borders_js():
     """ExtendScript for _remove_all_table_borders()."""
-    return r"""
+    return _fast_js(r"""
     var doc = app.activeDocument;
     var n = 0;
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
         for (var t = 0; t < st.tables.length; t++){
             var tb = st.tables[t];
-            for (var c = 0; c < tb.cells.length; c++){
-                try {
-                    var cell = tb.cells[c];
-                    cell.topEdgeStrokeWeight = 0;
-                    cell.bottomEdgeStrokeWeight = 0;
-                    cell.leftEdgeStrokeWeight = 0;
-                    cell.rightEdgeStrokeWeight = 0;
-                    n++;
-                } catch (eC) {}
+            var batched = false;
+            try {
+                var ce = tb.cells.everyItem();
+                ce.topEdgeStrokeWeight = 0;
+                ce.bottomEdgeStrokeWeight = 0;
+                ce.leftEdgeStrokeWeight = 0;
+                ce.rightEdgeStrokeWeight = 0;
+                n += tb.cells.length;
+                batched = true;
+            } catch (eBat) {}
+            if (!batched){
+                for (var c = 0; c < tb.cells.length; c++){
+                    try {
+                        var cell = tb.cells[c];
+                        cell.topEdgeStrokeWeight = 0;
+                        cell.bottomEdgeStrokeWeight = 0;
+                        cell.leftEdgeStrokeWeight = 0;
+                        cell.rightEdgeStrokeWeight = 0;
+                        n++;
+                    } catch (eC) {}
+                }
             }
         }
     }
-    "TABLE_BORDERS_REMOVED=" + n;
-    """
+    __res = "TABLE_BORDERS_REMOVED=" + n;
+    """)
 
 
 def _left_align_table_cells_js():
     """ExtendScript for _left_align_table_cells()."""
-    return r"""
+    return _fast_js(r"""
     var doc = app.activeDocument;
     var n = 0;
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
         for (var t = 0; t < st.tables.length; t++){
             var tb = st.tables[t];
+            var gArr = null, hasImg = false;
+            try { gArr = tb.cells.everyItem().allGraphics; } catch (eGA) {}
+            if (gArr && gArr.length){
+                for (var g0 = 0; g0 < gArr.length; g0++){
+                    if (gArr[g0] && gArr[g0].length > 0){ hasImg = true; break; }
+                }
+            } else {
+                for (var g1 = 0; g1 < tb.cells.length; g1++){
+                    try { if (tb.cells[g1].allGraphics.length > 0){ hasImg = true; break; } } catch (eG) {}
+                }
+            }
+            if (!hasImg){
+                var batched = false;
+                try {
+                    var pe = tb.cells.everyItem().paragraphs.everyItem();
+                    pe.justification = Justification.LEFT_ALIGN;
+                    pe.firstLineIndent = 0;
+                    pe.leftIndent = 0;
+                    pe.rightIndent = 0;
+                    n += tb.cells.length;
+                    batched = true;
+                } catch (eBat) {}
+                if (batched) continue;
+            }
             for (var c = 0; c < tb.cells.length; c++){
                 try {
                     var cell = tb.cells[c];
@@ -121,7 +182,6 @@ def _left_align_table_cells_js():
                     var paras = cell.paragraphs;
                     for (var p = 0; p < paras.length; p++){
                         try { paras[p].justification = Justification.LEFT_ALIGN; } catch (eP) {}
-                        // Remove body indents inside cells so text uses full cell width.
                         try { paras[p].firstLineIndent = 0; } catch (eFi) {}
                         try { paras[p].leftIndent = 0; } catch (eLi) {}
                         try { paras[p].rightIndent = 0; } catch (eRi) {}
@@ -131,8 +191,8 @@ def _left_align_table_cells_js():
             }
         }
     }
-    "CELLS_LEFT_ALIGNED=" + n;
-    """
+    __res = "CELLS_LEFT_ALIGNED=" + n;
+    """)
 
 
 def _split_multiline_list_cells_js():
@@ -190,7 +250,7 @@ def _split_multiline_list_cells_js():
 
 def _compact_cell_content_js():
     """ExtendScript for _compact_cell_content()."""
-    return r"""
+    return _fast_js(r"""
     var doc = app.activeDocument;
     var n = 0;
     function isTrimWs(v){
@@ -199,20 +259,38 @@ def _compact_cell_content_js():
         var cc = v.charCodeAt(0);
         return (cc === 32 || cc === 9 || cc === 10 || cc === 13 || cc === 160 || cc === 8232 || cc === 8233);
     }
+    function isTrimCode(cc){
+        return (cc === 32 || cc === 9 || cc === 10 || cc === 13 || cc === 160 || cc === 8232 || cc === 8233);
+    }
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
         for (var t = 0; t < st.tables.length; t++){
             var tb = st.tables[t];
+            var gArr = null, hasImg = false;
+            try { gArr = tb.cells.everyItem().allGraphics; } catch (eGA) {}
+            if (gArr && gArr.length){
+                for (var g0 = 0; g0 < gArr.length; g0++){
+                    if (gArr[g0] && gArr[g0].length > 0){ hasImg = true; break; }
+                }
+            }
+            if (!hasImg){
+                try { tb.cells.everyItem().verticalJustification = VerticalJustification.TOP_ALIGN; } catch (eVJ) {}
+            }
+            var rawArr = null, ovArr = null;
+            try { rawArr = tb.cells.everyItem().contents; } catch (eRA) {}
+            try { ovArr = tb.cells.everyItem().overflows; } catch (eOA) {}
             for (var c = 0; c < tb.cells.length; c++){
                 try {
+                    if (gArr && gArr[c] && gArr[c].length > 0) continue;
+                    var ov = ovArr ? !!ovArr[c] : false;
+                    if (!ov && rawArr && typeof rawArr[c] === "string"){
+                        var rs = rawArr[c];
+                        if (rs.length === 0) continue;
+                        if (!isTrimCode(rs.charCodeAt(0)) && !isTrimCode(rs.charCodeAt(rs.length - 1))) continue;
+                    }
                     var cell = tb.cells[c];
                     if (cell.allGraphics.length > 0) continue;
                     try { cell.verticalJustification = VerticalJustification.TOP_ALIGN; } catch (eV) {}
-                    // Trim only leading/trailing whitespace characters directly via
-                    // cell.texts[0].characters instead of assigning `cell.contents = ...`:
-                    // reading `cell.contents` on partially-overset cells drops overset
-                    // text (so overwriting `cell.contents` deletes words and strips
-                    // mixed character formatting such as italic/superscript).
                     if (!cell.texts || cell.texts.length === 0) continue;
                     var chs = cell.texts[0].characters;
                     var changed = false;
@@ -233,16 +311,24 @@ def _compact_cell_content_js():
                     if (changed) n++;
                 } catch (eC) {}
             }
+            try { tb.rows.everyItem().autoGrow = true; } catch (eAG) {
+                for (var r0 = 0; r0 < tb.rows.length; r0++){
+                    try { tb.rows[r0].autoGrow = true; } catch (eR0) {}
+                }
+            }
+            var mhArr = null;
+            try { mhArr = tb.rows.everyItem().minimumHeight; } catch (eMH) {}
             for (var r = 0; r < tb.rows.length; r++){
                 try {
-                    tb.rows[r].autoGrow = true;
-                    if (tb.rows[r].minimumHeight > 6) tb.rows[r].minimumHeight = 6;
+                    if (!mhArr || mhArr[r] > 6){
+                        if (tb.rows[r].minimumHeight > 6) tb.rows[r].minimumHeight = 6;
+                    }
                 } catch (eR) {}
             }
         }
     }
-    "CELLS_COMPACTED=" + n;
-    """
+    __res = "CELLS_COMPACTED=" + n;
+    """)
 
 
 def _flow_overset_tail_js():
@@ -511,6 +597,7 @@ def _normalize_post_table_gap_js():
 
 
 __all__ = [
+    '_fast_js',
     'enforce_text_size_js',
     '_collapse_empty_rows_js',
     '_remove_all_table_borders_js',

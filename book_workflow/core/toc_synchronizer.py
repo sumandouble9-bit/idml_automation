@@ -479,8 +479,12 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
 
     doc.close()
 
-    # 2. Extract TOC items from IDML story
-    toc_items = []
+    # 2. Extract TOC items from IDML story (understanding split division-label + subtitle pairs)
+    from .toc_hierarchy_format import apply_toc_hierarchy_to_idml, is_division_label_only
+
+    toc_entries = []  # list of (entry_idx, match_title, raw_title, old_p)
+    has_tabbed_toc = False
+    raw_toc_lines = []
     with zipfile.ZipFile(idml_path, "r") as zin:
         for item in zin.infolist():
             if item.filename.startswith("Stories/Story_"):
@@ -497,37 +501,56 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
                                             continue
                                         for line in cnt.text.split("\r"):
                                             if "\t" in line:
-                                                parts = line.split("\t")
-                                                t = parts[0].strip()
-                                                old_p = parts[1].strip()
-                                                if t:
-                                                    toc_items.append((t, old_p))
-                                            else:
-                                                # Word-imported numbered-list TOC: title only, no tab/page yet
-                                                t = line.strip()
-                                                if t:
-                                                    toc_items.append((t, ""))
+                                                has_tabbed_toc = True
+                                            raw_toc_lines.append((item.filename, style, line))
                     except Exception:
                         pass
 
-    if not toc_items:
+    pending_label = ""
+    entry_idx = 0
+    for _fname, style, line in raw_toc_lines:
+        if "\t" in line:
+            parts = line.split("\t", 1)
+            t = re.sub(r"[\u2028\r\n\s]+", " ", parts[0]).strip()
+            old_p = parts[1].strip()
+            if t:
+                match_title = f"{pending_label} {t}".strip() if pending_label else t
+                toc_entries.append((entry_idx, match_title, t, old_p))
+                entry_idx += 1
+            pending_label = ""
+        else:
+            t = re.sub(r"[\u2028\r\n\s]+", " ", line).strip()
+            if not t:
+                continue
+            if has_tabbed_toc or is_division_label_only(t, style):
+                pending_label = t
+            else:
+                toc_entries.append((entry_idx, t, t, ""))
+                entry_idx += 1
+
+    if not toc_entries:
+        if apply_toc_hierarchy_to_idml(idml_path):
+            return 1
         return 0
 
     # 3. Match each TOC item to its exact landing page in the PDF
     page_mapping = {}
     curr_min = max(front_matter_pages) + 1
 
-    for title, old_p in toc_items:
-        matched_p = _match_toc_title_page(title, pages_data, curr_min)
+    for idx_e, match_title, sub_title, _old_p in toc_entries:
+        matched_p = _match_toc_title_page(match_title, pages_data, curr_min)
+        if matched_p is None and match_title != sub_title:
+            matched_p = _match_toc_title_page(sub_title, pages_data, curr_min)
 
         if matched_p is not None:
             curr_min = matched_p
-            page_mapping[title] = matched_p
+            page_mapping[idx_e] = matched_p
         else:
-            page_mapping[title] = curr_min
+            page_mapping[idx_e] = curr_min
 
     # 4. Write synchronized page numbers back into IDML story
     updated_count = 0
+    xml_changed = False
     temp_zip = idml_path.with_suffix(".temp.idml")
 
     # Style name keywords for styles whose non-table PSRs must always have
@@ -557,6 +580,7 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
             stack.extend(reversed(list(cur)))
 
     with zipfile.ZipFile(idml_path, "r") as zin, zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zout:
+        write_entry_idx = 0
         for item in zin.infolist():
             data = zin.read(item.filename)
             # Re-apply Hyphenation="false" on non-table title / copyright / TOC PSRs in every Story.
@@ -571,9 +595,9 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
                             if _psr.attrib.get("Hyphenation", "true").lower() != "false":
                                 _psr.attrib["Hyphenation"] = "false"
                                 _hchanged = True
-                                updated_count += 1
                     if _hchanged:
                         data = ET.tostring(_hroot, encoding="utf-8", xml_declaration=True)
+                        xml_changed = True
                 except Exception:
                     pass
             # Also force Hyphenation="false" on non-table-shared ParagraphStyle definitions.
@@ -589,9 +613,9 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
                             if _ps.attrib.get("Hyphenation", "true").lower() != "false":
                                 _ps.attrib["Hyphenation"] = "false"
                                 _schanged = True
-                                updated_count += 1
                     if _schanged:
                         data = ET.tostring(_sroot, encoding="utf-8", xml_declaration=True)
+                        xml_changed = True
                 except Exception:
                     pass
             if item.filename.startswith("Stories/Story_"):
@@ -617,11 +641,12 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
                                         cnt_changed = False
                                         for line in lines:
                                             if "\t" in line:
-                                                parts = line.split("\t")
-                                                t = parts[0].strip()
+                                                parts = line.split("\t", 1)
+                                                t = re.sub(r"[\u2028\r\n\s]+", " ", parts[0]).strip()
                                                 old_p = parts[1].strip()
-                                                if t in page_mapping:
-                                                    real_p = str(page_mapping[t])
+                                                if t and write_entry_idx in page_mapping:
+                                                    real_p = str(page_mapping[write_entry_idx])
+                                                    write_entry_idx += 1
                                                     if real_p != old_p:
                                                         new_lines.append(f"{parts[0]}\t{real_p}")
                                                         cnt_changed = True
@@ -629,16 +654,20 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
                                                     else:
                                                         new_lines.append(line)
                                                 else:
+                                                    if t:
+                                                        write_entry_idx += 1
                                                     new_lines.append(line)
                                             else:
-                                                # No tab yet — Word-imported numbered-list TOC: append tab+page
-                                                t = line.strip()
-                                                if t and t in page_mapping:
-                                                    real_p = str(page_mapping[t])
+                                                t = re.sub(r"[\u2028\r\n\s]+", " ", line).strip()
+                                                if t and not has_tabbed_toc and not is_division_label_only(t, style) and write_entry_idx in page_mapping:
+                                                    real_p = str(page_mapping[write_entry_idx])
+                                                    write_entry_idx += 1
                                                     new_lines.append(f"{line}\t{real_p}")
                                                     cnt_changed = True
                                                     updated_count += 1
                                                 else:
+                                                    if t and not has_tabbed_toc and not is_division_label_only(t, style):
+                                                        write_entry_idx += 1
                                                     new_lines.append(line)
 
                                         if cnt_changed:
@@ -647,12 +676,18 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
 
                         if story_changed:
                             data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+                            xml_changed = True
                     except Exception:
                         pass
 
             zout.writestr(item, data)
 
-    temp_zip.replace(idml_path)
+    if xml_changed:
+        temp_zip.replace(idml_path)
+    else:
+        temp_zip.unlink(missing_ok=True)
+    # Apply hierarchical TOC cleanup without forcing a redundant PDF re-export when 0 page numbers changed.
+    apply_toc_hierarchy_to_idml(idml_path)
     return updated_count
 
 

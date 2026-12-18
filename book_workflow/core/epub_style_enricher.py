@@ -34,6 +34,15 @@ _QUOTE_TRANS = str.maketrans({
 })
 
 
+def _is_index_heading_text(text):
+    t = re.sub(r"[\s\u2028\xa0]+", " ", (text or "")).strip()
+    return bool(re.match(
+        r"^(?:index|índice|indice)(?:\s+(?:of\s+(?:authors|subjects|names|places|topics|contents|persons|titles)|de\s+\w+|general|alfab[ée]tico|onom[áa]stico|anal[íi]tico))?\.?$",
+        t,
+        re.I,
+    ))
+
+
 def lname(tag):
     return tag.split("}")[-1] if "}" in tag else tag
 
@@ -278,7 +287,7 @@ class _EpubBlockParser(HTMLParser):
     _BLOCK_TAGS = frozenset({"p", "blockquote", "li", "div", "td", "th"})
     _SKIP_CONTAINER_TAGS = frozenset({"head", "style", "script", "title"})
 
-    def __init__(self, css_rules):
+    def __init__(self, css_rules, start_in_index=False):
         super().__init__(convert_charrefs=True)
         self.italic_classes = css_rules["italic_classes"]
         self.bold_classes = css_rules["bold_classes"]
@@ -291,6 +300,7 @@ class _EpubBlockParser(HTMLParser):
         self.style_stack = []
         self.block_stack = []
         self.skip_depth = 0
+        self.in_index = start_in_index
         self.blocks = []
 
     def _apply_tag_styles(self, parent_styles, tag, attrs_dict):
@@ -371,6 +381,8 @@ class _EpubBlockParser(HTMLParser):
             return
 
         ad = {k.lower(): v for k, v in attrs if k}
+        if "index" in (ad.get("epub:type") or "").lower() or "doc-index" in (ad.get("role") or "").lower():
+            self.in_index = True
         next_styles = self._apply_tag_styles(self._current_styles(), t, ad)
         self.style_stack.append((t, next_styles))
 
@@ -405,8 +417,14 @@ class _EpubBlockParser(HTMLParser):
                 if self.block_stack[i]["tag"] == t:
                     frame = self.block_stack.pop(i)
                     del self.block_stack[i:]
-                    if not frame["has_child_block"] and t in ("p", "blockquote", "li", "div", "td", "th"):
-                        self.blocks.append(frame["parts"])
+                    if re.match(r'^h[1-6]$', t):
+                        h_txt = "".join(p[0] for p in frame["parts"]).strip()
+                        if _is_index_heading_text(h_txt):
+                            self.in_index = True
+                        elif t == "h1" and h_txt:
+                            self.in_index = False
+                    elif not frame["has_child_block"] and t in ("p", "blockquote", "li", "div", "td", "th"):
+                        self.blocks.append((frame["parts"], self.in_index))
                     break
 
         for i in range(len(self.style_stack) - 1, -1, -1):
@@ -521,6 +539,9 @@ def extract_epub_formatting(epub_path: Path):
         "bold": set(),
         "italic": set(),
         "underline": set(),
+        "index_bold": set(),
+        "index_italic": set(),
+        "index_underline": set(),
         "superscript": set(),
         "subscript": set(),
         "para_map": {},
@@ -547,11 +568,11 @@ def extract_epub_formatting(epub_path: Path):
                 except Exception:
                     continue
 
-                parser = _EpubBlockParser(css_rules)
+                parser = _EpubBlockParser(css_rules, start_in_index=("index" in Path(hf).stem.lower()))
                 parser.feed(content)
                 parser.close()
 
-                for parts in parser.blocks:
+                for parts, blk_in_index in parser.blocks:
                     extracted = _extract_block_spans(parts)
                     if not extracted:
                         continue
@@ -559,6 +580,8 @@ def extract_epub_formatting(epub_path: Path):
                     for style_name in ("italic", "bold", "underline", "superscript", "subscript"):
                         for phrase in extracted["style_phrases"][style_name]:
                             out[style_name].add(phrase)
+                            if blk_in_index and style_name in ("italic", "bold", "underline"):
+                                out[f"index_{style_name}"].add(phrase)
 
                     nk = norm_key(extracted["plain"])
                     if nk:
@@ -566,6 +589,7 @@ def extract_epub_formatting(epub_path: Path):
                             "plain": extracted["plain"],
                             "norm_match": extracted["norm_match"],
                             "spans": extracted["spans"],
+                            "in_index": blk_in_index,
                         }
                         para_map.setdefault(nk, []).append(para_info)
                         all_paras.append(para_info)
@@ -615,10 +639,18 @@ def _unwrap_hyperlinks(root):
     return changed
 
 
-def _match_epub_para(clean_p, candidates):
-    """Picks the best EPUB paragraph candidate for clean_p, guarding against 60-char norm_key collisions."""
+def _match_epub_para(clean_p, candidates, in_index=False):
+    """Picks the best EPUB paragraph candidate for clean_p, isolating index paragraphs from body chapters."""
     if not candidates:
         return None
+    if in_index:
+        candidates = [c for c in candidates if c.get("in_index")]
+        if not candidates:
+            return None
+    else:
+        non_idx = [c for c in candidates if not c.get("in_index")]
+        if non_idx:
+            candidates = non_idx
     target = _norm_for_match(clean_p)
     if len(candidates) == 1:
         cand = candidates[0]
@@ -768,9 +800,9 @@ def _apply_style_to_csr(csr, stype, pos=""):
         csr.set("FontStyle", "Regular")
 
 
-def _preserve_para_items(para_items, sample_props, clean_p, lower_italics, lower_bolds, clean_rogue=False):
+def _preserve_para_items(para_items, sample_props, clean_p, lower_italics, lower_bolds, clean_rogue=False, force_clean_short=False):
     """Preserves para_items CSRs while syncing FontStyle and optionally stripping rogue long styles."""
-    is_long = len(clean_p) > 60
+    is_long = force_clean_short or len(clean_p) > 60
     clean_p_lower = _norm_for_match(clean_p).lower()
     it_set = lower_italics or set()
     bd_set = lower_bolds or set()
@@ -823,7 +855,7 @@ def _preserved_script_mask(p_text, char_pos):
     return out
 
 
-def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bolds=None):
+def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bolds=None, in_index=False):
     """
     Reconstructs the CharacterStyleRanges of a ParagraphStyleRange by splitting at <Br />
     and aligning each individual paragraph against EPUB para_map with 100% precision.
@@ -895,7 +927,7 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
         p_text = "".join(item[1] for item in para_items if item[0] == "content")
         clean_p = norm(p_text)
         nk = norm_key(clean_p) if len(clean_p) >= 3 else None
-        epub_info = _match_epub_para(clean_p, para_map.get(nk)) if nk and nk in para_map else None
+        epub_info = _match_epub_para(clean_p, para_map.get(nk), in_index=in_index) if nk and nk in para_map else None
 
         if epub_info is not None:
             any_matched = True
@@ -1028,9 +1060,9 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
                         csr.append(copy.deepcopy(it[1]))
                         new_csrs.append(csr)
         else:
-            # Unmatched paragraph: clean rogue italics/bolds from long body text paragraphs
+            # Unmatched paragraph: clean rogue italics/bolds from long body text paragraphs (and all index entries)
             new_csrs.extend(
-                _preserve_para_items(para_items, sample_props, clean_p, lower_italics, lower_bolds, clean_rogue=True)
+                _preserve_para_items(para_items, sample_props, clean_p, lower_italics, lower_bolds, clean_rogue=True, force_clean_short=in_index)
             )
 
         # Re-attach <Br />
@@ -1057,6 +1089,8 @@ def enrich_story_character_formatting(story_root, formatting_dict, lang="en"):
     para_map = formatting_dict.get("para_map", {})
     lower_italics = {_norm_for_match(s).lower() for s in formatting_dict.get("italic", set()) if s}
     lower_bolds = {_norm_for_match(s).lower() for s in formatting_dict.get("bold", set()) if s}
+    idx_italics = {_norm_for_match(s).lower() for s in formatting_dict.get("index_italic", set()) if s}
+    idx_bolds = {_norm_for_match(s).lower() for s in formatting_dict.get("index_bold", set()) if s}
     lower_underlines = {_norm_for_match(s).lower() for s in formatting_dict.get("underline", set()) if s}
     epub_supers = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in formatting_dict.get("superscript", set()) if s}
     epub_subs = {re.sub(r"[\s\xa0\u2028]+", "", s) for s in formatting_dict.get("subscript", set()) if s}
@@ -1159,15 +1193,28 @@ def enrich_story_character_formatting(story_root, formatting_dict, lang="en"):
     # -------------------------------------------------------------
     # 2. Normalize Body Paragraphs using Paragraph-Aligned Span Projection
     # -------------------------------------------------------------
+    in_index = False
     for psr in list(story_root.iter()):
         if lname(psr.tag) != "ParagraphStyleRange" or psr in table_psrs:
             continue
 
         p_style = psr.attrib.get("AppliedParagraphStyle", "")
-        if any(k in p_style.lower() for k in ["chapter", "head", "toc", "title", "copyright", "verso", "author"]):
+        p_low = p_style.lower()
+        if any(k in p_low for k in ["chapter", "head", "toc", "title", "copyright", "verso", "author"]):
+            psr_txt = "".join(c.text or "" for c in psr.iter() if lname(c.tag) == "Content").strip()
+            if _is_index_heading_text(psr_txt):
+                in_index = True
+            elif ("chapter_name" in p_low or "chapter-name" in p_low) and psr_txt:
+                in_index = False
             continue
 
-        new_csrs, count_applied = _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=lower_italics, lower_bolds=lower_bolds)
+        new_csrs, count_applied = _reconstruct_psr_with_epub_spans(
+            psr,
+            para_map,
+            lower_italics=idx_italics if in_index else lower_italics,
+            lower_bolds=idx_bolds if in_index else lower_bolds,
+            in_index=in_index,
+        )
         if new_csrs is not None:
             for ch in list(psr):
                 psr.remove(ch)
