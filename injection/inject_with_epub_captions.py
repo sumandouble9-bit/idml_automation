@@ -389,7 +389,8 @@ class EpubInjector:
         except Exception as e_ps:
             self._log(f"Paragraph style pass note: {e_ps}")
         try:
-            tbl_res = fix_table_fit.fix_tables_in_doc(self.app)
+            epub_file = os.path.join(self.epub_input_dir, f"{clean_base}.epub")
+            tbl_res = fix_table_fit.fix_tables_in_doc(self.app, epub_path=epub_file)
             print(f"Tables fixed: {tbl_res}")
             self._log(f"Tables fixed: {tbl_res}")
         except Exception as e_tbl:

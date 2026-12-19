@@ -10,8 +10,10 @@ JS = 1246973031
 
 try:
     import table_scripts as ts
+    import table_border_sync as tbs
 except ImportError:
     from . import table_scripts as ts
+    from . import table_border_sync as tbs
 
 
 def _is_rpc_error(exc: Exception) -> bool:
@@ -95,6 +97,11 @@ def _collapse_empty_rows(app, const_h=4.0):
     ANY cell is never touched and no cell content is ever cleared - so a header row
     like ['', 'Miles.'] keeps its text instead of being blanked."""
     return app.DoScript(ts._collapse_empty_rows_js(), JS)
+
+
+def _sync_table_borders(app, epub_path=None):
+    """Preserve visible EPUB table borders (0.5 pt solid) and remove borders on borderless EPUB tables."""
+    return tbs.sync_table_borders_from_epub(app, epub_path=epub_path)
 
 
 def _remove_all_table_borders(app):
@@ -185,7 +192,7 @@ def _run_step(label, fn):
     return res
 
 
-def fix_tables_in_doc(app):
+def fix_tables_in_doc(app, epub_path=None):
     """Public entry point for the pipeline, run on the already-open document.
 
     Fixes table CELL overset (red dots) and keeps tables within the text column by
@@ -209,7 +216,7 @@ def fix_tables_in_doc(app):
     r1 = _run_step("fix_tables_and_breakable", lambda: _fix_tables_and_breakable(app))
     rI = _run_step("fit_image_tables", lambda: _fit_image_tables_to_margin(app))
     r2 = _run_step("center_narrow_tables", lambda: _center_narrow_tables(app))
-    rB = _run_step("remove_table_borders", lambda: _remove_all_table_borders(app))
+    rB = _run_step("sync_table_borders", lambda: _sync_table_borders(app, epub_path=epub_path))
     r3 = _run_step("fix_vertical", lambda: _fix_vertical(app))
     rF = _run_step("flow_overset_tail", lambda: _flow_overset_tail(app))
     rH = _run_step("hyphenate_overset_cells", lambda: _hyphenate_overset_cells(app))
