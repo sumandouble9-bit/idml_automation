@@ -421,6 +421,9 @@ def apply(target_dir, reference_dir, book_name=None):
             cnt_blank.text = "\ufeff"
             ET.SubElement(csr_blank, "Br")
             parent.insert(insert_idx, blank_toc_psr)
+    else:
+        for ep in existing_toc_psrs:
+            _remove_numbering_metadata(ep)
 
     write_xml(target_root, target_story_path)
 

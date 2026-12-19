@@ -63,9 +63,20 @@ def update_styles_xml(styles_xml_content: bytes, space_before: str = REF_SPACE_B
             ]:
                 p.set("SpaceBefore", "0")
                 p.set("SpaceAfter", "5")
+                for _nattr in (
+                    "BulletsAndNumberingListType",
+                    "NumberingContinue",
+                    "NumberingApplyRestartPolicy",
+                    "NumberingExpression",
+                    "NumberingStartAt",
+                ):
+                    p.attrib.pop(_nattr, None)
                 props = p.find("Properties")
                 if props is None:
                     props = ET.SubElement(p, "Properties")
+                for _child in list(props):
+                    if _lname(_child.tag) in ("AppliedNumberingList", "NumberingCharacterStyle"):
+                        props.remove(_child)
                 tl = props.find("TabList")
                 if tl is None:
                     tl = ET.SubElement(props, "TabList")

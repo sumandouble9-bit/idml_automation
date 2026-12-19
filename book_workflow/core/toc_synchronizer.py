@@ -480,7 +480,7 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
     doc.close()
 
     # 2. Extract TOC items from IDML story (understanding split division-label + subtitle pairs)
-    from .toc_hierarchy_format import apply_toc_hierarchy_to_idml, is_division_label_only
+    from .toc_hierarchy_format import apply_toc_hierarchy_to_idml, is_division_label_only, strip_numbering_metadata
 
     toc_entries = []  # list of (entry_idx, match_title, raw_title, old_p)
     has_tabbed_toc = False
@@ -631,6 +631,8 @@ def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
                                 # to the next line instead of breaking with a "-".
                                 if psr.attrib.get("Hyphenation", "true").lower() != "false":
                                     psr.attrib["Hyphenation"] = "false"
+                                    story_changed = True
+                                if strip_numbering_metadata(psr):
                                     story_changed = True
                                 for csr in psr.findall(".//CharacterStyleRange"):
                                     for cnt in csr.findall(".//Content"):

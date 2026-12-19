@@ -423,6 +423,12 @@ def apply(target_dir, reference_dir):
             ET.SubElement(csr_blank, "Br")
             parent.insert(insert_idx + len(new_toc_elements), blank_toc_psr)
 
+    # Always strip Word-imported list numbering on existing TOC paragraphs so auto-tabs
+    # do not jump into the 324pt right-aligned dot-leader tab stop.
+    for idx in toc_indices:
+        if _remove_numbering_metadata(psrs[idx]):
+            serials_changed += 1
+
     # Remove duplicate junk paragraphs
     for junk in junk_psrs:
         for parent in target_root.iter():

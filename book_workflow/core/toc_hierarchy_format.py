@@ -48,6 +48,42 @@ DIVISION_LABEL_ONLY_RE = re.compile(
 _WIDE_CAPS = frozenset("MWQGOD")
 _NARROW_CHARS = frozenset("iljtfrI1.,:;!'\"()[]|/\\- ")
 
+_NUMBERING_ATTRS = (
+    "BulletsAndNumberingListType",
+    "NumberingContinue",
+    "NumberingApplyRestartPolicy",
+    "NumberingExpression",
+    "NumberingStartAt",
+)
+_NUMBERING_PROP_TAGS = frozenset({"AppliedNumberingList", "NumberingCharacterStyle"})
+
+
+def has_numbering_metadata(elem) -> bool:
+    """Return True if an XML element carries Word-imported bullet/list numbering."""
+    if any(attr in elem.attrib for attr in _NUMBERING_ATTRS):
+        return True
+    for child in elem:
+        if _lname(child.tag) == "Properties":
+            if any(_lname(sub.tag) in _NUMBERING_PROP_TAGS for sub in child):
+                return True
+    return False
+
+
+def strip_numbering_metadata(elem) -> bool:
+    """Remove Word-imported numbering attributes/properties so auto-tabs do not hijack TOC tab stops."""
+    changed = False
+    for attr in _NUMBERING_ATTRS:
+        if attr in elem.attrib:
+            del elem.attrib[attr]
+            changed = True
+    for child in elem:
+        if _lname(child.tag) == "Properties":
+            for sub in list(child):
+                if _lname(sub.tag) in _NUMBERING_PROP_TAGS:
+                    child.remove(sub)
+                    changed = True
+    return changed
+
 
 def _lname(tag):
     return tag.rsplit("}", 1)[-1] if "}" in tag else tag
@@ -230,6 +266,15 @@ def ensure_toc_tab_styles(styles_root, frame_width=DEFAULT_FRAME_WIDTH):
         if _lname(ps.tag) != "ParagraphStyle":
             continue
         self_id = ps.attrib.get("Self", "")
+        if self_id not in (
+            "ParagraphStyle/toc_normaltext",
+            "ParagraphStyle/toc_bold",
+            "ParagraphStyle/content_ch",
+            "ParagraphStyle/part_contents_text",
+        ):
+            continue
+        if strip_numbering_metadata(ps):
+            changed = True
         if self_id != "ParagraphStyle/toc_normaltext":
             continue
         if ps.attrib.get("Hyphenation", "true").lower() != "false":
@@ -328,6 +373,8 @@ def _build_toc_psr(text, base_psr_attrib, sample_meta, left_indent, right_indent
     """Construct a clean single-paragraph TOC ParagraphStyleRange."""
     attrib = dict(base_psr_attrib)
     attrib.pop("ParagraphBreakType", None)
+    for attr in _NUMBERING_ATTRS:
+        attrib.pop(attr, None)
     attrib["Justification"] = "LeftAlign"
     attrib["Hyphenation"] = "false"
     attrib["FirstLineIndent"] = "0"
@@ -508,7 +555,7 @@ def format_toc_story(story_root, frame_width=DEFAULT_FRAME_WIDTH, style_font_siz
         if not rebuilt:
             continue
 
-        if not visual_diff:
+        if not visual_diff and not has_numbering_metadata(psr):
             # Skip splitting an InDesign-merged PSR whose right-tab indents already match.
             try:
                 cur_ri = float(base_attrib.get("RightIndent", 0) or 0)
@@ -517,6 +564,8 @@ def format_toc_story(story_root, frame_width=DEFAULT_FRAME_WIDTH, style_font_siz
                     continue
             except Exception:
                 pass
+        elif has_numbering_metadata(psr):
+            visual_diff = True
 
         orig_snap = ET.tostring(psr, encoding="unicode")
         if len(rebuilt) == 1 and ET.tostring(rebuilt[0], encoding="unicode") == orig_snap:

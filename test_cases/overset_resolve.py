@@ -52,6 +52,18 @@ JS_RESOLVE_OVERSET = """
 
                 for (var i = 0; i < doc.stories.length; i++) {
                     var s = doc.stories[i];
+                    // Strip Word-imported numbering from TOC paragraphs so ^1.^t does not consume the right-aligned page tab.
+                    try {
+                        for (var tp = 0; tp < s.paragraphs.length; tp++) {
+                            var tpar = s.paragraphs[tp];
+                            var tsn = "";
+                            try { tsn = tpar.appliedParagraphStyle.name.toLowerCase(); } catch (eTS) {}
+                            if ((tsn.indexOf("toc") >= 0 || tsn.indexOf("content_ch") >= 0 || tsn.indexOf("part_contents") >= 0) &&
+                                tpar.bulletsAndNumberingListType !== ListType.NO_LIST) {
+                                tpar.bulletsAndNumberingListType = ListType.NO_LIST;
+                            }
+                        }
+                    } catch (eTB) {}
                     s.recompose();
                     if (s.textContainers.length === 0) continue;
                     var lastFrame = s.textContainers[s.textContainers.length - 1];
@@ -87,7 +99,9 @@ JS_RESOLVE_OVERSET = """
                             var fh = (lastFrame.geometricBounds[2] - lastFrame.geometricBounds[0]);
 
                             if (lastFrame.characters.length === 0 && lastFrame.overflows) {
-                                // Still unplaceable after max growth: capture the remaining overset text.
+                                // Still unplaceable after max growth: capture the remaining overset text,
+                                // then REMOVE the empty inflated frame + its page so the PDF doesn't
+                                // get a blank/overset page. Break the thread back to previous frame.
                                 var remaining = "";
                                 try {
                                     var start = lastFrame.previousTextFrame.characters[-1].index + 1;
@@ -97,6 +111,17 @@ JS_RESOLVE_OVERSET = """
                                 } catch (e) {}
                                 jams.push("UNRESOLVED|page~" + doc.pages.length + "|storyIdx=" + stuck.idx +
                                           "|style=" + stuck.style + "|stuck=[" + stuck.text + "]|REMAINING_TEXT=[" + remaining + "]");
+                                // Clean up: unthread, remove frame, remove the blank page we added.
+                                try {
+                                    var prevFrame = lastFrame.previousTextFrame;
+                                    var deadPage  = newPage;
+                                    if (prevFrame && prevFrame.isValid) {
+                                        try { prevFrame.nextTextFrame = null; } catch (eU) {}
+                                    }
+                                    try { lastFrame.remove(); } catch (eF) {}
+                                    try { if (deadPage && deadPage.isValid) deadPage.remove(); } catch (eP) {}
+                                    pagesAdded--;
+                                } catch (eC) {}
                                 break; // cannot proceed on this thread; stop to avoid an infinite loop
                             } else {
                                 jams.push("FORCED|page~" + doc.pages.length + "|storyIdx=" + stuck.idx +

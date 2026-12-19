@@ -590,6 +590,18 @@ def resolve_overset_js():
 
                 for (var i = 0; i < doc.stories.length; i++) {
                     var s = doc.stories[i];
+                    // Strip Word-imported numbering from TOC paragraphs so ^1.^t does not consume the right-aligned page tab.
+                    try {
+                        for (var tp = 0; tp < s.paragraphs.length; tp++) {
+                            var tpar = s.paragraphs[tp];
+                            var tsn = "";
+                            try { tsn = tpar.appliedParagraphStyle.name.toLowerCase(); } catch (eTS) {}
+                            if ((tsn.indexOf("toc") >= 0 || tsn.indexOf("content_ch") >= 0 || tsn.indexOf("part_contents") >= 0) &&
+                                tpar.bulletsAndNumberingListType !== ListType.NO_LIST) {
+                                tpar.bulletsAndNumberingListType = ListType.NO_LIST;
+                            }
+                        }
+                    } catch (eTB) {}
                     s.recompose();
                     if (s.textContainers.length === 0) continue;
                     var lastFrame = s.textContainers[s.textContainers.length - 1];
