@@ -6,6 +6,7 @@ from .book_discovery import BookDiscovery
 from .models.book import Book
 from .paths import WorkflowPaths
 from .stages.bottom_inset_stage import BottomInsetStage
+from .stages.chapter_breaks_stage import ChapterBreaksStage
 from .stages.export_stage import QualityAuditAndExportStage
 from .stages.formatting_stage import DocumentFormattingStage
 from .stages.injection_stage import AssetInjectionStage
@@ -24,6 +25,7 @@ class BookWorkflow:
         self.normalization = DocumentNormalizationStage(self.paths)
         self.vertical_align = VerticalAlignStage(self.paths)
         self.injection = AssetInjectionStage(self.paths)
+        self.chapter_breaks = ChapterBreaksStage(self.paths)
         self.export = QualityAuditAndExportStage(self.paths)
 
     def discover(
@@ -67,12 +69,15 @@ class BookWorkflow:
             self.injection.fix_chapter_double_breaks(books)
             self.injection.balance_tables(books)
             self.injection.normalize_paragraph_spacing(books)
+            self.chapter_breaks.run(books)
         if step == "3d":
             self.injection.fix_chapter_double_breaks(books)
         if step == "3e":
             self.injection.balance_tables(books)
         if step == "3f":
             self.injection.normalize_paragraph_spacing(books)
+        if step == "3g":
+            self.chapter_breaks.run(books)
         # Post-injection bottom-gap fill (3b) disabled: vertical-justify runs BEFORE injection now
         # (see vertical_bottom_align.py). Re-enable by uncommenting the block below.
         # if step in ("all", "3b"):
@@ -94,7 +99,7 @@ def build_arg_parser():
     parser.add_argument("--lang", choices=["all", "es", "en"], default="all", help="Filter by language")
     parser.add_argument(
         "--step",
-        choices=["all", "va", "0", "pre", "1", "2", "3", "3d", "3e", "3f", "3b", "3c", "4"],
+        choices=["all", "va", "0", "pre", "1", "2", "3", "3d", "3e", "3f", "3g", "3b", "3c", "4"],
         default="all",
         help="Workflow step to run (0/pre=BottomInset, va=VerticalAlign-first, 1=Format, 2=Normalize, 3=Inject, 3f=SpacingNorm, 4=Export PDF)",
     )

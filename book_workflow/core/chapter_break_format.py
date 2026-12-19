@@ -205,10 +205,10 @@ def format_stories(root):
                 changed = True
             continue
 
-        # A standalone sub-heading (an in-text h2, not a true chapter_name) must stay on the
-        # same page as the surrounding prose and never force a page break.
+        # A standalone sub-heading (an in-text h2 / chapter_name01, not a true chapter_name) must stay
+        # on the same page as the surrounding prose and never force a page break.
         style_l = (psr.attrib.get("AppliedParagraphStyle", "") or "").lower()
-        if "sub-heading" in style_l and "chapter_name" not in style_l and "master_chapter" not in style_l:
+        if ("sub-heading" in style_l or "chapter_name01" in style_l) and not style_l.endswith("/chapter_name") and "master_chapter" not in style_l:
             if psr.attrib.get("StartParagraph") not in (None, "Anywhere"):
                 psr.set("StartParagraph", "Anywhere")
                 changed = True

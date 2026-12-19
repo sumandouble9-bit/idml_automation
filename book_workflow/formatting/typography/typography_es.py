@@ -129,7 +129,7 @@ def update_styles_xml(target_dir, reference_dir):
             elif self_id == "ParagraphStyle/chapter_name01":
                 cs.set("PointSize", "12")
                 cs.set("FontStyle", "Bold")
-                cs.set("StartParagraph", "NextPage")
+                cs.set("StartParagraph", "Anywhere")
                 cs.set("KeepAllLinesTogether", "true")
                 cs.set("KeepLinesTogether", "true")
                 cs.set("KeepWithNext", "2")

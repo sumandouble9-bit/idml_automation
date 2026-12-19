@@ -81,8 +81,12 @@ def is_chapter_heading(psr: ET.Element, prev_psr: ET.Element = None) -> bool:
     if re.search(r"[\t\.\s]{2,}\d+$", txt):
         return False
         
-    # Style is explicitly chapter_name (and not running header or after_chapter)
-    if "chapter_name" in style and not "after_chapter" in style:
+    # Style is explicitly chapter_name (and not running header, after_chapter, or H2 chapter_name01)
+    if "chapter_name01" in style:
+        return False
+    if "sub-heading" in style and psr.attrib.get("StartParagraph") != "NextPage":
+        return False
+    if "chapter_name" in style and "after_chapter" not in style:
         return True
     if "chapter_name01" in style:
         return True

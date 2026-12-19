@@ -213,7 +213,7 @@ def update_styles_xml(target_dir, reference_dir):
                 ps.set("Hyphenation", "false")
                 ps.set("FontStyle", "Bold")
                 ps.set("SpaceBefore", "14.5")
-                ps.set("StartParagraph", "NextPage")
+                ps.set("StartParagraph", "Anywhere")
                 ps.set("KeepAllLinesTogether", "true")
                 ps.set("KeepLinesTogether", "true")
                 ps.set("KeepWithNext", "2")

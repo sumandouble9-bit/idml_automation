@@ -263,6 +263,13 @@ def restyle_psr_es(psr, parent_map, toc_norms, toc_clean_norms, stats):
                 style = "ParagraphStyle/body_text"
                 stats["body_paras_restored"] += 1
                 changed = True
+        elif "chapter_name01" in style.lower():
+            if psr.attrib.get("StartParagraph") not in (None, "Anywhere"):
+                psr.set("StartParagraph", "Anywhere")
+                changed = True
+            if "ParagraphBreakType" in psr.attrib:
+                del psr.attrib["ParagraphBreakType"]
+                changed = True
         elif "chapter" in style.lower() and "after" not in style.lower():
             _par = parent_map.get(psr)
             _prev_prot = False

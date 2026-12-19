@@ -2,10 +2,10 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 import re
 
-stories_dir = Path(r"D:\idml_automation\resize_images\output\18722\18722\Stories")
+stories_dir = Path(r"D:\idml_automation\idml_tables_files\9789376398980 - Copy\Stories")
 output_file = Path(r"D:\idml_automation\tables_log.xml")
 search_phrases = [
-    "average annual cost of",
+    "St. James",
 ]
 
 

@@ -519,6 +519,17 @@ def load_epub_heading_hierarchy(book_name):
     toc_list = []
     h1_chapter_map = {}
     same_chap_pairs = set()
+    chap_subs = {}
+
+    def _norm_h(raw_html):
+        raw_txt = re.sub(r"<[^>]+>", " ", raw_html)
+        unescaped = html.unescape(raw_txt)
+        clean_txt = re.sub(r"\s+", " ", unescaped).strip()
+        norm_spaced = re.sub(r'[\u2014\u2013\-\:\_\/\.\,]+', ' ', unescaped)
+        norm = re.sub(r"[^\w\s]", "", norm_spaced.lower()).strip()
+        norm = re.sub(r"\s+", " ", norm)
+        norm_compact = re.sub(r"[^\w\s]", "", clean_txt.lower()).strip()
+        return clean_txt, norm, norm_compact
 
     try:
         with zipfile.ZipFile(ep_path, "r") as zf:
@@ -545,16 +556,11 @@ def load_epub_heading_hierarchy(book_name):
                     try:
                         content = zf.read(name).decode("utf-8", errors="ignore")
                         file_h1s = []
+                        file_subs = set()
 
                         for m in re.finditer(r"<h1\b([^>]*)>(.*?)</h1>", content, re.I | re.DOTALL):
                             attrs = m.group(1)
-                            raw_txt = re.sub(r"<[^>]+>", " ", m.group(2))
-                            unescaped = html.unescape(raw_txt)
-                            clean_txt = re.sub(r"\s+", " ", unescaped).strip()
-                            norm_spaced = re.sub(r'[\u2014\u2013\-\:\_\/\.\,]+', ' ', unescaped)
-                            norm = re.sub(r"[^\w\s]", "", norm_spaced.lower()).strip()
-                            norm = re.sub(r"\s+", " ", norm)
-                            norm_compact = re.sub(r"[^\w\s]", "", clean_txt.lower()).strip()
+                            clean_txt, norm, norm_compact = _norm_h(m.group(2))
 
                             m_id = re.search(r'id=["\']([^"\']+)["\']', attrs, re.I)
                             id_str = m_id.group(1) if m_id else None
@@ -567,16 +573,32 @@ def load_epub_heading_hierarchy(book_name):
                                 h1_chapter_map[norm_compact] = num
                                 file_h1s.append((norm, id_str, tok, num, clean_txt, norm_compact))
 
-                        for m in re.finditer(r"<h[23]\b[^>]*>(.*?)</h[23]>", content, re.I | re.DOTALL):
-                            raw_txt = re.sub(r"<[^>]+>", " ", m.group(1))
-                            unescaped = html.unescape(raw_txt)
-                            clean_txt = re.sub(r"\s+", " ", unescaped).strip()
-                            norm_spaced = re.sub(r'[\u2014\u2013\-\:\_\/\.\,]+', ' ', unescaped)
-                            norm = re.sub(r"[^\w\s]", "", norm_spaced.lower()).strip()
-                            norm = re.sub(r"\s+", " ", norm)
+                        for m in re.finditer(r"<h[2-4]\b[^>]*>(.*?)</h[2-4]>", content, re.I | re.DOTALL):
+                            _ct, norm, norm_compact = _norm_h(m.group(1))
                             if norm:
                                 sub_set.add(norm)
-                                sub_set.add(re.sub(r"[^\w\s]", "", clean_txt.lower()).strip())
+                                sub_set.add(norm_compact)
+                                file_subs.add(norm)
+                                file_subs.add(norm_compact)
+
+                        for m in re.finditer(
+                            r'<p\b[^>]*class=["\']([^"\']*\b(?:head\d*|sub-?head(?:ing)?)\b[^"\']*)["\'][^>]*>(.*?)</p>',
+                            content, re.I | re.DOTALL
+                        ):
+                            cls_low = m.group(1).lower()
+                            if any(bad in cls_low for bad in ("toc", "copyhead", "running", "footer")):
+                                continue
+                            _ct, norm, norm_compact = _norm_h(m.group(2))
+                            if norm:
+                                sub_set.add(norm)
+                                sub_set.add(norm_compact)
+                                file_subs.add(norm)
+                                file_subs.add(norm_compact)
+
+                        if file_h1s and file_subs:
+                            for norm_i, _id, _tok, _num, _raw, comp_i in file_h1s:
+                                chap_subs.setdefault(norm_i, set()).update(file_subs)
+                                chap_subs.setdefault(comp_i, set()).update(file_subs)
 
                         # --- ID-based same-page detection ---
                         # Multiple h1s in the SAME xhtml file = same page = NO page break.
@@ -602,6 +624,7 @@ def load_epub_heading_hierarchy(book_name):
     return h1_set, sub_set, toc_list, {
         "chapter_map": h1_chapter_map,
         "same_chap_pairs": same_chap_pairs,
+        "chap_subs": chap_subs,
     }
 
 

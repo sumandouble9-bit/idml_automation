@@ -194,7 +194,14 @@ def restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats, epub_ctx=Non
             psr.set("Justification", "CenterAlign")
             psr.set("FirstLineIndent", "0")
 
-    if style in ("ParagraphStyle/chapter_name", "ParagraphStyle/chapter_name01"):
+    if style == "ParagraphStyle/chapter_name01":
+        if psr.attrib.get("StartParagraph") not in (None, "Anywhere"):
+            psr.set("StartParagraph", "Anywhere")
+            changed = True
+        if "ParagraphBreakType" in psr.attrib:
+            del psr.attrib["ParagraphBreakType"]
+            changed = True
+    elif style == "ParagraphStyle/chapter_name":
         parent = parent_map.get(psr)
         _prev_prot = False
         if parent is not None:

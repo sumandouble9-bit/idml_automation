@@ -1,0 +1,1186 @@
+
+=== Story_u17c.xml | Table u17ci2cf ===
+<Table Self="u17ci2cf" HeaderRowCount="0" FooterRowCount="0" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" BodyRowCount="15" ColumnCount="5" AppliedTableStyle="TableStyle/$ID/[No table style]" TableDirection="LeftToRightDirection">
+					<Row Self="u17ci2cfRow0" Name="0" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRow1" Name="1" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRow2" Name="2" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRow3" Name="3" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRow4" Name="4" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRow5" Name="5" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRow6" Name="6" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRow7" Name="7" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRow8" Name="8" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRow9" Name="9" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRowa" Name="10" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRowb" Name="11" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRowc" Name="12" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRowd" Name="13" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci2cfRowe" Name="14" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Column Self="u17ci2cfColumn0" Name="0" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="212.4" />
+					<Column Self="u17ci2cfColumn1" Name="1" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="41.35" />
+					<Column Self="u17ci2cfColumn2" Name="2" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="55.35" />
+					<Column Self="u17ci2cfColumn3" Name="3" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="48" />
+					<Column Self="u17ci2cfColumn4" Name="4" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="39.45" />
+					<Cell Self="u17ci2cfi0" Name="0:0" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Parishes.</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi1" Name="1:0" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Houses.</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi2" Name="2:0" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Fireplaces.</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi3" Name="3:0" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Baptised.</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi4" Name="4:0" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Buried.</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi5" Name="0:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. James’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi6" Name="1:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>272</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi7" Name="2:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>836 }</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi8" Name="3:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>122</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi9" Name="4:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>306</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfia" Name="0:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Katherine’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfib" Name="1:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>540</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfic" Name="2:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>2,198 }</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfid" Name="3:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content> </Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfie" Name="4:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content> </Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfif" Name="0:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Nicholas Without and St. Patrick’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi10" Name="1:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,064</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi11" Name="2:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>4,082</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi12" Name="3:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>145</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi13" Name="4:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>414</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi14" Name="0:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Bridget’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi15" Name="1:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>395</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi16" Name="2:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,903</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi17" Name="3:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>68</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi18" Name="4:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>149</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi19" Name="0:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Audone’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi1a" Name="1:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>276</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi1b" Name="2:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,510</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi1c" Name="3:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>56</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi1d" Name="4:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>164</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi1e" Name="0:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Michael’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi1f" Name="1:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>174</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi20" Name="2:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>884</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi21" Name="3:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>34</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi22" Name="4:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>50</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi23" Name="0:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. John’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi24" Name="1:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>302</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi25" Name="2:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,636</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi26" Name="3:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>74</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi27" Name="4:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>101</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi28" Name="0:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Nicholas Within and Christ Church Lib.</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi29" Name="1:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>153</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi2a" Name="2:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>902</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi2b" Name="3:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>26</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi2c" Name="4:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>52</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi2d" Name="0:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Warburgh’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi2e" Name="1:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>240</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi2f" Name="2:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,638</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi30" Name="3:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>45</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi31" Name="4:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>105</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi32" Name="0:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Michan’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi33" Name="1:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>938</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi34" Name="2:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>3,516</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi35" Name="3:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>124</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi36" Name="4:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>389</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi37" Name="0:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Andrew’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi38" Name="1:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>864</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi39" Name="2:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>3,638</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi3a" Name="3:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>131</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi3b" Name="4:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>300</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi3c" Name="0:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Kevin’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi3d" Name="1:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>554</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi3e" Name="2:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>2,120 }</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi3f" Name="3:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>87</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi40" Name="4:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>233</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi41" Name="0:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Donnybrook</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi42" Name="1:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>253</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi43" Name="2:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>506 }</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi44" Name="3:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content> </Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi45" Name="4:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content> </Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi46" Name="0:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/chapter_name01">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign" />
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi47" Name="1:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>6,025</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi48" Name="2:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>25,369</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi49" Name="3:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>912</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci2cfi4a" Name="4:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>2,263</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+				</Table>
+			
+
+=== Story_u17c.xml | Table u17ci311 ===
+<Table Self="u17ci311" HeaderRowCount="0" FooterRowCount="0" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" BodyRowCount="18" ColumnCount="5" AppliedTableStyle="TableStyle/$ID/[No table style]" TableDirection="LeftToRightDirection">
+					<Row Self="u17ci311Row0" Name="0" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row1" Name="1" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row2" Name="2" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row3" Name="3" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row4" Name="4" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row5" Name="5" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row6" Name="6" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row7" Name="7" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row8" Name="8" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row9" Name="9" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Rowa" Name="10" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Rowb" Name="11" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Rowc" Name="12" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Rowd" Name="13" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Rowe" Name="14" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Rowf" Name="15" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row10" Name="16" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Row Self="u17ci311Row11" Name="17" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleRowHeight="3" MinimumHeight="3" AutoGrow="true" />
+					<Column Self="u17ci311Column0" Name="0" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="233.55" />
+					<Column Self="u17ci311Column1" Name="1" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="44.35" />
+					<Column Self="u17ci311Column2" Name="2" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="40.35" />
+					<Column Self="u17ci311Column3" Name="3" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="68.65" />
+					<Column Self="u17ci311Column4" Name="4" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" SingleColumnWidth="81.10000000000001" />
+					<Cell Self="u17ci311i0" Name="0:0" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>THE PARISHES OF DUBLIN</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i1" Name="1:0" RowSpan="1" ColumnSpan="2" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>A.D. 1671.</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i3" Name="3:0" RowSpan="1" ColumnSpan="2" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>A.D., 1670–71–72 at a medium</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i5" Name="0:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/chapter_name01">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign" />
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i6" Name="1:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Families</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i7" Name="2:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Hearths</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i8" Name="3:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Births</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i9" Name="4:1" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Burials</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311ia" Name="0:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Katherine’s and St. James’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311ib" Name="1:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>661</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311ic" Name="2:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>2,399</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311id" Name="3:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>161</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311ie" Name="4:2" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>290</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311if" Name="0:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Nicholas Without</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i10" Name="1:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>490</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i11" Name="2:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>2,348</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i12" Name="3:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>207</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i13" Name="4:3" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>262</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i14" Name="0:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Michan’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i15" Name="1:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>656</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i16" Name="2:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>2,301</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i17" Name="3:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>127</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i18" Name="4:4" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>221</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i19" Name="0:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Andrew’s with Donnybrook</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i1a" Name="1:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>483</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i1b" Name="2:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>2,123</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i1c" Name="3:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>108</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i1d" Name="4:5" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>178</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i1e" Name="0:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Bridget’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i1f" Name="1:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>416</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i20" Name="2:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,989</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i21" Name="3:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>70</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i22" Name="4:6" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>100</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i23" Name="0:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. John’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i24" Name="1:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>244</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i25" Name="2:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,337</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i26" Name="3:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>70</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i27" Name="4:7" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>138</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i28" Name="0:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Warburgh’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i29" Name="1:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>267</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i2a" Name="2:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,650</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i2b" Name="3:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>54</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i2c" Name="4:8" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>103</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i2d" Name="0:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Audaen’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i2e" Name="1:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>216</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i2f" Name="2:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,081</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i30" Name="3:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>53</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i31" Name="4:9" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>121</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i32" Name="0:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Michael’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i33" Name="1:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>140</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i34" Name="2:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>793</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i35" Name="3:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>44</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i36" Name="4:10" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>59</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i37" Name="0:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Kevin’s</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i38" Name="1:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>106</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i39" Name="2:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>433</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i3a" Name="3:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>64</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i3b" Name="4:11" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>133</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i3c" Name="0:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Nicholas Within</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i3d" Name="1:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>93</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i3e" Name="2:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>614</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i3f" Name="3:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>28</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i40" Name="4:12" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>34</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i41" Name="0:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>St. Patrick’s Liberties</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i42" Name="1:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>52</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i43" Name="2:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>255</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i44" Name="3:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>21</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i45" Name="4:13" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>44</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i46" Name="0:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Christ Church and Trinity College, per estimate</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i47" Name="1:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>26</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i48" Name="2:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>197</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i49" Name="3:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>—</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i4a" Name="4:14" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i4b" Name="0:15" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/chapter_name01">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign" />
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i4c" Name="1:15" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>3,850</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i4d" Name="2:15" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>17,500</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i4e" Name="3:15" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,013</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i4f" Name="4:15" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>1,696</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i50" Name="0:16" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>Houses built between 1671 and 1681, per estimate</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i51" Name="1:16" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>150</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i52" Name="2:16" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>550</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i53" Name="3:16" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content> </Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i54" Name="4:16" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content> </Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i55" Name="0:17" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/chapter_name01">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign" />
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i56" Name="1:17" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>4,000</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i57" Name="2:17" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content>18,150</Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i58" Name="3:17" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content> </Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+					<Cell Self="u17ci311i59" Name="4:17" RowSpan="1" ColumnSpan="1" CellType="TextTypeCell" TextTopInset="4" TextLeftInset="4" TextBottomInset="4" TextRightInset="4" ClipContentToTextCell="false" AppliedCellStyle="CellStyle/$ID/[None]" AppliedCellStylePriority="0" FirstBaselineOffset="AscentOffset" VerticalJustification="CenterAlign" WritingDirection="true">
+						<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/centre_align">
+							<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/italicalign">
+								<Content> </Content>
+							</CharacterStyleRange>
+						</ParagraphStyleRange>
+					</Cell>
+				</Table>
+				

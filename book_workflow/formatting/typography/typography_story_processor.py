@@ -69,6 +69,7 @@ class _StoryProcessor:
             epub_h1_meta = {"chapter_map": {}, "same_chap_pairs": set()}
         self.epub_h1_map = epub_h1_meta.get("chapter_map", {})
         self.same_chap_pairs = epub_h1_meta.get("same_chap_pairs", set())
+        self.chap_subs_map = epub_h1_meta.get("chap_subs", {})
 
         self.toc_raw, self.toc_norms, self.toc_chaps = _extract_doc_toc_entries(target_dir)
         for norm_e, raw_e in epub_toc:
@@ -163,9 +164,9 @@ class _StoryProcessor:
             return
         if self._style_in_cell_para(psr):
             return
-        if self._handle_backmatter_heading(psr, ptxt, has_table):
-            return
         if self._skip_frontmatter(psr, pstyle, ptxt):
+            return
+        if self._handle_backmatter_heading(psr, ptxt, has_table):
             return
         if self._handle_image_placeholder(psr, ptxt):
             return
@@ -433,6 +434,12 @@ class _StoryProcessor:
         norm_p_clean = re.sub(r'[\s\.\-_]+', '', norm_p)
         toc_clean_map = {re.sub(r'[\s\.\-_]+', '', t): t for t in self.toc_norms}
         epub_h1_clean_map = {re.sub(r'[\s\.\-_]+', '', h): h for h in self.epub_h1_set}
+        epub_sub_clean_map = {re.sub(r'[\s\.\-_]+', '', s): s for s in self.epub_sub_set}
+        cur_chap_subs = set()
+        if self.last_h1_norm:
+            cur_chap_subs.update(self.chap_subs_map.get(self.last_h1_norm, set()))
+            cur_chap_subs.update(self.chap_subs_map.get(re.sub(r'[\s\.\-_]+', '', self.last_h1_norm), set()))
+        cur_chap_subs_clean = {re.sub(r'[\s\.\-_]+', '', s) for s in cur_chap_subs}
         c_num = extract_heading_number(effective_txt, lang="en")
 
         m_chap_sub = re.match(
@@ -448,10 +455,19 @@ class _StoryProcessor:
             norm_p_clean = re.sub(r'[\s\.\-_]+', '', norm_p)
             c_num = extract_heading_number(effective_txt, lang="en")
 
+        is_epub_h1 = (norm_p in self.epub_h1_set or norm_p_clean in epub_h1_clean_map)
+        is_epub_sub = (norm_p in self.epub_sub_set or norm_p_clean in epub_sub_clean_map)
+        is_sub_in_cur_chap = (norm_p in cur_chap_subs or norm_p_clean in cur_chap_subs_clean)
+        is_sub_style_only = ("chapter_name01" in pstyle.lower() or "sub-heading" in pstyle.lower())
+
         is_main = False
-        if norm_p in self.epub_h1_set or norm_p_clean in epub_h1_clean_map:
+        if is_sub_in_cur_chap or (is_sub_style_only and is_epub_sub and self.seen_body_since_h1):
+            is_main = False
+        elif is_epub_h1 and not (self.epub_h1_set and is_sub_style_only and is_epub_sub):
             is_main = True
-        elif norm_p in self.epub_sub_set and norm_p not in self.epub_h1_set and norm_p_clean not in epub_h1_clean_map:
+        elif is_epub_sub and not is_epub_h1:
+            is_main = False
+        elif self.epub_h1_set and is_sub_style_only and not is_epub_h1:
             is_main = False
         elif len(self.toc_norms) > 1:
             if norm_p in self.toc_norms or norm_p_clean in toc_clean_map:
@@ -468,9 +484,9 @@ class _StoryProcessor:
             elif any(effective_txt.lower().startswith(k) for k in ["conclusion", "epilogue"]):
                 is_main = True
 
-        if (not is_main and any(k in pstyle.lower() for k in ["chapter_name", "chapter"]) and len(ptxt) < 60
-                and (is_chapter_heading(effective_txt) or is_part_or_book_heading(effective_txt)
-                     or norm_p in self.epub_h1_set or norm_p_clean in epub_h1_clean_map)):
+        if (not is_main and not is_sub_in_cur_chap and not is_sub_style_only
+                and any(k in pstyle.lower() for k in ["chapter_name", "chapter"]) and len(ptxt) < 60
+                and (is_chapter_heading(effective_txt) or is_part_or_book_heading(effective_txt) or is_epub_h1)):
             is_main = True
 
         if was_separated and book_part:
