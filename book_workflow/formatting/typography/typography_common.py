@@ -630,10 +630,10 @@ def _clean_chapter_runon(text):
 
 def _load_epub_underlines(target_dir, book_name=None):
     """
-    Extracts legitimate underline text strings from the corresponding EPUB in epub_input_files/.
+    Extracts legitimate underline text strings from the configured EPUB input directory.
     If no specific EPUB matches, loads the union of valid underline strings across all EPUBs.
     """
-    epub_dir = SCRIPTS_DIR.parent / "epub_input_files"
+    epub_dir = get_epub_dir()
     if not epub_dir.exists():
         epub_dir = Path(target_dir).resolve().parent.parent / "epub_input_files"
 
@@ -699,11 +699,11 @@ def _load_epub_underlines(target_dir, book_name=None):
 
 def _load_epub_tables(target_dir, book_name=None):
     """
-    Extracts table metadata and tags from the corresponding EPUB in epub_input_files/.
+    Extracts table metadata and tags from the configured EPUB input directory.
     Extracts table tag IDs, class attributes, and adjacent headings to ensure tables
     and adjacent headers are faithfully preserved.
     """
-    epub_dir = SCRIPTS_DIR.parent / "epub_input_files"
+    epub_dir = get_epub_dir()
     if not epub_dir.exists():
         epub_dir = Path(target_dir).resolve().parent.parent / "epub_input_files"
 

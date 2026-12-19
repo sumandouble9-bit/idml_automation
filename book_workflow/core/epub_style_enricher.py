@@ -10,6 +10,12 @@ from html.parser import HTMLParser
 from pathlib import Path
 from collections import defaultdict
 
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from book_workflow.env_loader import get_epub_search_dirs, load_repo_env
+
 
 _STYLE_CHAR_MAP = {
     "italic": ("CharacterStyle/italic", {"FontStyle": "Italic"}),
@@ -1272,19 +1278,20 @@ def find_matching_epub(book_path_or_name) -> Path:
     stem = Path(raw).stem.split()[0]
     stem = re.sub(r'(_formatted|_normalized|_FINAL|_injected|\.idml|\.epub)$', '', stem, flags=re.I).strip()
 
-    search_dirs = [
+    load_repo_env(_REPO_ROOT / ".env")
+    extra_dirs = [
         Path("epub_input_files"),
         Path("epub_input_files_Spanish"),
-        Path(__file__).resolve().parents[2] / "epub_input_files",
-        Path(__file__).resolve().parents[2] / "epub_input_files_Spanish",
     ]
     if isinstance(book_path_or_name, Path) and book_path_or_name.exists():
-        search_dirs.extend([
+        extra_dirs.extend([
             book_path_or_name.parent,
             book_path_or_name.parent / "epub_input_files",
             book_path_or_name.parent.parent / "epub_input_files",
             book_path_or_name.parent.parent.parent / "epub_input_files",
         ])
+
+    search_dirs = get_epub_search_dirs(_REPO_ROOT, extra_dirs=extra_dirs)
 
     for d in search_dirs:
         if d.is_dir():

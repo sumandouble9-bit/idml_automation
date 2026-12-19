@@ -4,9 +4,17 @@ import io
 import os
 import re
 import shutil
+import sys
 import tempfile
 import zipfile
 import xml.etree.ElementTree as ET
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from book_workflow.env_loader import find_epub_file, load_repo_env
 
 
 def _ln(tag):
@@ -834,14 +842,15 @@ def apply_to_idml(idml_path, caption_map=None):
     """Applies chapter break formatting to an IDML file in-place."""
     idml_path = str(idml_path)
     if caption_map is None:
+        load_repo_env(_REPO_ROOT / ".env")
         m = re.search(r"\b(\d{10,13})\b", os.path.basename(idml_path))
         if m:
             isbn = m.group(1)
-            epubs = glob.glob(f"epub_input_files/*{isbn}*.epub")
-            if epubs and os.path.exists(epubs[0]):
+            epub_hit = find_epub_file(isbn, repo_dir=_REPO_ROOT)
+            if epub_hit is not None and epub_hit.is_file():
                 try:
                     from injection import epub_tools
-                    caption_map = epub_tools.build_caption_map(epubs[0])
+                    caption_map = epub_tools.build_caption_map(str(epub_hit))
                 except Exception:
                     caption_map = None
     tmpd = tempfile.mkdtemp(prefix="idml_chbreak_")

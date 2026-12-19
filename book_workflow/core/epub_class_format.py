@@ -1,8 +1,15 @@
 import re
 import html
+import sys
 import zipfile
 from pathlib import Path
 import xml.etree.ElementTree as ET
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from book_workflow.env_loader import find_epub_file, load_repo_env
 
 EM_PT = 12.0
 _SKIP_STYLES = ("toc", "index", "chapter", "head", "title", "author",
@@ -225,17 +232,13 @@ def apply_class_format(story_root, key_fmt, index_key_fmt=None):
 def apply_epub_classes(idml_path):
     idml_path = Path(idml_path)
     stem = re.sub(r"(_injected|_normalized|_formatted|_FINAL)$", "", idml_path.stem, flags=re.I)
-    epub = None
+    load_repo_env(_REPO_ROOT / ".env")
+    extra_dirs = []
     p = idml_path.resolve()
     for _ in range(6):
         p = p.parent
-        for sub in ("epub_input_files", "epub_input_files_Spanish"):
-            cand = p / sub / (stem + ".epub")
-            if cand.exists():
-                epub = cand
-                break
-        if epub:
-            break
+        extra_dirs.extend((p / "epub_input_files", p / "epub_input_files_Spanish"))
+    epub = find_epub_file(stem, repo_dir=_REPO_ROOT, extra_dirs=extra_dirs, allow_substring=False)
     if epub is None:
         return 0
     key_fmt, index_key_fmt = _build_class_formats(epub)

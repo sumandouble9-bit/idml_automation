@@ -1,10 +1,17 @@
 import os, re, sys, html, glob, zipfile
 
+from pathlib import Path
+
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from book_workflow.env_loader import load_repo_env, resolve_epub_input_dir
+load_repo_env(Path(HERE) / ".env")
+
 sys.path.insert(0, os.path.join(HERE, "image_inject"))
 import epub_tools  # noqa: E402
 
-EPUB_DIR = os.environ.get("EPUB_DIR", "").strip() or os.path.join(os.path.dirname(HERE), "epub_input_files")
+EPUB_DIR = str(resolve_epub_input_dir(Path(HERE)) or os.path.join(HERE, "epub_input_files"))
 SEARCH_GLOBS = [
     os.path.join(HERE, "final_output_files", "idml_files", "*_injected.idml"),
     os.path.join(HERE, "final_output_files", "rejected_files", "idml_files", "*_injected.idml"),

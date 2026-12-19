@@ -1,8 +1,19 @@
 import copy
 import re
+import sys
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from book_workflow.env_loader import (
+    get_epub_search_dirs,
+    load_repo_env,
+    resolve_epub_input_dir,
+)
 
 
 def lname(tag):
@@ -423,24 +434,17 @@ def sync_fonts(target_dir, reference_dir):
 
 
 def get_epub_dir():
-    """Reliably resolves the repository's epub_input_files directory."""
-    import os
-    cand_env = os.environ.get("EPUB_DIR", "").strip()
-    if cand_env and Path(cand_env).is_dir():
-        return Path(cand_env)
+    """Reliably resolves the repository's configured EPUB input directory."""
+    load_repo_env(_REPO_ROOT / ".env")
+    env_dir = resolve_epub_input_dir(_REPO_ROOT)
+    if env_dir is not None and env_dir.is_dir():
+        return env_dir
 
-    repo_root = Path(__file__).resolve().parents[3]
-    cands = [
-        repo_root / "epub_input_files",
-        repo_root / "epub_input_files_Spanish",
-        repo_root / "epub_input_files",
-        Path.cwd() / "epub_input_files",
-        Path.cwd() / "epub_input_files",
-    ]
+    cands = get_epub_search_dirs(_REPO_ROOT, extra_dirs=[Path.cwd() / "epub_input_files"])
     for c in cands:
         if c.is_dir() and any(c.glob("*.epub")):
             return c
-    return repo_root / "epub_input_files"
+    return env_dir or (_REPO_ROOT / "epub_input_files")
 
 
 def extract_chapter_id(id_str, filename=None):
@@ -499,14 +503,7 @@ def load_epub_heading_hierarchy(book_name):
 
     target_epubs = list(epub_dir.glob(f"*{clean_name}*.epub"))
     if not target_epubs:
-        repo_root = Path(__file__).resolve().parents[3]
-        for d in [
-            repo_root / "epub_input_files",
-            repo_root / "epub_input_files_Spanish",
-            repo_root / "epub_input_files",
-            Path.cwd() / "epub_input_files",
-            Path.cwd() / "epub_input_files",
-        ]:
+        for d in get_epub_search_dirs(_REPO_ROOT, extra_dirs=[Path.cwd() / "epub_input_files"]):
             if d.is_dir():
                 matched = list(d.glob(f"*{clean_name}*.epub"))
                 if matched:

@@ -13,8 +13,14 @@ DEFAULT_INPUT_DIR = ROOT_DIR / "Output" / "injected_idml_files"
 DEFAULT_OUTPUT_DIR = ROOT_DIR / "Output" / "pdf_files"
 FONTS_DIR = ROOT_DIR / "Fonts"
 FORMATTED_FONTS_DIR = ROOT_DIR / "Output" / "Document fonts"
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 if str(ROOT_DIR / "book_workflow") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "book_workflow"))
+
+from book_workflow.env_loader import get_epub_search_dirs, load_repo_env
+
+load_repo_env(ROOT_DIR / ".env")
 
 JS = 1246973031
 
@@ -329,7 +335,7 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
         import paragraph_styles_format
         stem = idml_path.stem.split("_")[0]
         epub_cand = None
-        for cand_dir in (ROOT_DIR / "epub_input_files", ROOT_DIR.parent / "epub_input_files"):
+        for cand_dir in get_epub_search_dirs(ROOT_DIR, extra_dirs=(ROOT_DIR / "epub_input_files", ROOT_DIR.parent / "epub_input_files")):
             if cand_dir.is_dir():
                 exact = cand_dir / f"{idml_path.stem}.epub"
                 if exact.exists():

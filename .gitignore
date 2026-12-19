@@ -51,3 +51,4 @@ _*.png
 *.log
 final_output/
 indd files/
+.env

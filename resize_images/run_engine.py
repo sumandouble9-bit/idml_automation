@@ -4,10 +4,17 @@ import sys
 import glob
 import zipfile
 
+from pathlib import Path
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+if REPO not in sys.path:
+    sys.path.insert(0, REPO)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, "injection"))
+
+from book_workflow.env_loader import load_repo_env, resolve_epub_input_dir, resolve_idml_input_dir
+load_repo_env(Path(REPO) / ".env")
 
 import epub_tools
 
@@ -17,8 +24,8 @@ from first_guess import FirstGuessPlacer
 from placement import ImagePlacer
 from refine import GapRefiner
 
-EPUB_DIR = os.path.join(REPO, "epub_input_files")
-IDML_DIR = os.path.join(REPO, "idml_input_files")
+EPUB_DIR = str(resolve_epub_input_dir(Path(REPO)) or Path(REPO) / "epub_input_files")
+IDML_DIR = str(resolve_idml_input_dir(Path(REPO)) or Path(REPO) / "idml_input_files")
 OUT_DIR = os.path.join(HERE, "output")
 
 _MARKER_RE = re.compile(r"###Insert\s+(\S+?)\s+here###", re.I)

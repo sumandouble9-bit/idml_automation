@@ -29,7 +29,15 @@ except ImportError:
 import epub_tools                 # build each book's image->caption map
 import epub_caption_apply         # re-centre captions as the FINAL step
 
-EPUB_DIR_3B = os.environ.get("EPUB_DIR", "").strip() or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "epub_input_files")
+from pathlib import Path
+
+_REPO = os.path.dirname(os.path.abspath(__file__))
+if _REPO not in sys.path:
+    sys.path.insert(0, _REPO)
+from book_workflow.env_loader import load_repo_env, resolve_epub_input_dir
+load_repo_env(Path(_REPO) / ".env")
+
+EPUB_DIR_3B = str(resolve_epub_input_dir(Path(_REPO)) or os.path.join(_REPO, "epub_input_files"))
 
 JS = 1246973031
 WF = os.path.dirname(os.path.abspath(__file__))

@@ -52,7 +52,13 @@ class EpubInjector:
         self.input_dir = self._resolve_input_dir(input_dir)
         print(f"Using IDMLs from input_dir: {self.input_dir}")
 
-        self.epub_input_dir = epub_input_dir or os.environ.get("EPUB_DIR", "").strip() \
+        from pathlib import Path
+        if self.wf not in sys.path:
+            sys.path.insert(0, self.wf)
+        from book_workflow.env_loader import load_repo_env, resolve_epub_input_dir
+        load_repo_env(Path(self.repo) / ".env")
+        env_epub_dir = resolve_epub_input_dir(Path(self.repo))
+        self.epub_input_dir = epub_input_dir or (str(env_epub_dir) if env_epub_dir else "") \
             or os.path.join(self.repo, "epub_input_files")
         self.base_image_dir = os.path.join(self.here, "extracted_images")
         self.output_dir = output_dir or os.environ.get("INJECT_OUTBASE", "").strip() \

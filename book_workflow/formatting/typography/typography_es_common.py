@@ -8,9 +8,15 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
+
+from book_workflow.env_loader import get_epub_search_dirs, load_repo_env
 
 from core.idml_utils import (
     content_text,
@@ -431,29 +437,31 @@ def _extract_doc_toc_entries_es(target_dir, book_name=None):
     raw_entries = []
 
     # 1. Check EPUB toc.ncx
-    epub_dir = SCRIPTS_DIR.parent / "epub_input_files_Spanish"
-    if not epub_dir.exists():
-        epub_dir = SCRIPTS_DIR.parent / "epub_input_files"
-    if epub_dir.exists():
-        clean_name = re.sub(r'(_formatted|_normalized|_injected|\.idml)$', '', str(book_name or Path(target_dir).parent.stem), flags=re.I).strip()
-        matched_epubs = list(epub_dir.glob(f"*{clean_name}*.epub"))
-        if matched_epubs:
-            try:
-                with zipfile.ZipFile(matched_epubs[0], "r") as z:
-                    toc_files = [n for n in z.namelist() if "toc" in n.lower() or "nav" in n.lower()]
-                    for tf in toc_files:
-                        toc_xml = z.read(tf).decode("utf-8", errors="ignore")
-                        nav_labels = re.findall(r"<text>(.*?)</text>", toc_xml, re.IGNORECASE)
-                        for l in nav_labels:
-                            cl = l.strip()
-                            if cl and not any(k in cl.lower() for k in [
-                                "cubierta", "título", "titulo", "derechos de autor", "contenido",
-                                "sobre la autoría", "sobre la autoria", "sobre el autor", "cover", "copyright", "title", "about the author"
-                            ]):
-                                raw_entries.append(cl)
-                        break
-            except Exception:
-                pass
+    load_repo_env(_REPO_ROOT / ".env")
+    clean_name = re.sub(r'(_formatted|_normalized|_injected|\.idml)$', '', str(book_name or Path(target_dir).parent.stem), flags=re.I).strip()
+    matched_epubs = []
+    for epub_dir in get_epub_search_dirs(_REPO_ROOT, extra_dirs=[SCRIPTS_DIR.parent / "epub_input_files_Spanish"]):
+        if epub_dir.is_dir():
+            matched_epubs = list(epub_dir.glob(f"*{clean_name}*.epub"))
+            if matched_epubs:
+                break
+    if matched_epubs:
+        try:
+            with zipfile.ZipFile(matched_epubs[0], "r") as z:
+                toc_files = [n for n in z.namelist() if "toc" in n.lower() or "nav" in n.lower()]
+                for tf in toc_files:
+                    toc_xml = z.read(tf).decode("utf-8", errors="ignore")
+                    nav_labels = re.findall(r"<text>(.*?)</text>", toc_xml, re.IGNORECASE)
+                    for l in nav_labels:
+                        cl = l.strip()
+                        if cl and not any(k in cl.lower() for k in [
+                            "cubierta", "título", "titulo", "derechos de autor", "contenido",
+                            "sobre la autoría", "sobre la autoria", "sobre el autor", "cover", "copyright", "title", "about the author"
+                        ]):
+                            raw_entries.append(cl)
+                    break
+        except Exception:
+            pass
 
     # 2. Extract from document stories
     stories_dir = Path(target_dir) / "Stories"
@@ -564,14 +572,16 @@ def _clean_chapter_runon_es(text):
 
 
 def _load_epub_underlines_es(target_dir, book_name=None):
-    epub_dir = SCRIPTS_DIR.parent / "epub_input_files_Spanish"
-    if not epub_dir.exists():
-        epub_dir = SCRIPTS_DIR.parent / "epub_input_files"
-    if not epub_dir.exists():
-        return set()
-
+    load_repo_env(_REPO_ROOT / ".env")
     clean_name = re.sub(r'(_formatted|_normalized|_injected|\.idml)$', '', str(book_name or Path(target_dir).parent.stem), flags=re.I).strip()
-    target_epubs = list(epub_dir.glob(f"*{clean_name}*.epub")) or list(epub_dir.glob("*.epub"))
+    target_epubs = []
+    for epub_dir in get_epub_search_dirs(_REPO_ROOT, extra_dirs=[SCRIPTS_DIR.parent / "epub_input_files_Spanish"]):
+        if epub_dir.is_dir():
+            target_epubs = list(epub_dir.glob(f"*{clean_name}*.epub")) or list(epub_dir.glob("*.epub"))
+            if target_epubs:
+                break
+    if not target_epubs:
+        return set()
     valid_strings = set()
 
     for ep in target_epubs:

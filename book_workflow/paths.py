@@ -1,12 +1,20 @@
 import sys
 from pathlib import Path
 
+from book_workflow.env_loader import (
+    load_repo_env,
+    resolve_epub_input_dir,
+    resolve_idml_input_dir,
+)
+
 
 class WorkflowPaths:
     """Manages input, intermediate, and final output directories for the publishing engine."""
 
     def __init__(self, workflow_dir=None):
         self.workflow_dir = Path(workflow_dir) if workflow_dir else Path(__file__).resolve().parent.parent
+        load_repo_env(self.workflow_dir / ".env")
+
         self.repo_dir = self.workflow_dir
         self.package_dir = self.workflow_dir / "book_workflow"
         self.core_dir = self.package_dir / "core"
@@ -17,17 +25,30 @@ class WorkflowPaths:
         self.reference_dir = self.workflow_dir / "Reference"
         self.fonts_dir = self.workflow_dir / "Fonts"
 
-        self.input_dir = self._first_existing_with_idml([
+        env_idml_dir = resolve_idml_input_dir(self.workflow_dir)
+        idml_candidates = [cand for cand in (
+            env_idml_dir,
             self.workflow_dir / "idml_input_files",
             self.workflow_dir / "input_files",
             self.workflow_dir / "Input",
-        ], default=self.workflow_dir / "idml_input_files")
+        ) if cand is not None]
+        self.input_dir = env_idml_dir or self._first_existing_with_idml(
+            idml_candidates,
+            default=self.workflow_dir / "idml_input_files",
+        )
 
-        self.epub_dir = self._first_existing_with_glob([
+        env_epub_dir = resolve_epub_input_dir(self.workflow_dir)
+        epub_candidates = [cand for cand in (
+            env_epub_dir,
             self.workflow_dir / "epub_input_files",
             self.workflow_dir / "epub_files",
             self.workflow_dir / "epubs",
-        ], pattern="*.epub", default=self.workflow_dir / "epub_input_files")
+        ) if cand is not None]
+        self.epub_dir = env_epub_dir or self._first_existing_with_glob(
+            epub_candidates,
+            pattern="*.epub",
+            default=self.workflow_dir / "epub_input_files",
+        )
 
         self.reference_file = self._resolve_reference()
 
