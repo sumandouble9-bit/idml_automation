@@ -810,3 +810,150 @@ def load_epub_copyright_info(book_name=None, idml_root=None):
         pass
 
     return info
+
+
+_CALIBRE_BLOCK_STYLE_RE = re.compile(r"^(?:ParagraphStyle/)?(block_\d+)$", re.I)
+_EXACT_BLOCK_QUOTE_NAMES = frozenset({"block", "block1", "block2", "blockleft"})
+_QUOTE_STYLE_KEYWORDS = ("quote", "blockquote", "epigraph", "verse", "poem", "extract")
+
+
+def _css_len_to_pt(token: str) -> float:
+    """Convert a CSS length token (pt/em/rem/px) to points."""
+    m = re.match(r"^(-?\d*\.?\d+)(pt|em|rem|px)?$", (token or "").strip().lower())
+    if not m:
+        return 0.0
+    val = float(m.group(1))
+    unit = m.group(2) or ""
+    if unit in ("em", "rem"):
+        return val * 12.0
+    if unit == "px":
+        return val * 0.75
+    return val
+
+
+def _css_decl_indents_and_align(decl: str):
+    """Extract (left_pt, right_pt, align) from a CSS declaration block."""
+    left_pt = 0.0
+    right_pt = 0.0
+    align = ""
+
+    m_al = re.search(r"text-align\s*:\s*(center|right|justify|left)", decl, re.I)
+    if m_al:
+        align = m_al.group(1).lower()
+
+    for sh in ("margin", "padding"):
+        m_sh = re.search(rf"(?<![a-z-]){sh}\s*:\s*([^;}}]+)", decl, re.I)
+        if m_sh:
+            toks = [t for t in m_sh.group(1).strip().split() if re.match(r"^-?\d*\.?\d+(?:pt|em|rem|px)?$", t, re.I) or t == "0"]
+            if len(toks) == 1:
+                v = _css_len_to_pt(toks[0])
+                left_pt = max(left_pt, v)
+                right_pt = max(right_pt, v)
+            elif len(toks) == 2 or len(toks) == 3:
+                v = _css_len_to_pt(toks[1])
+                left_pt = max(left_pt, v)
+                right_pt = max(right_pt, v)
+            elif len(toks) >= 4:
+                right_pt = max(right_pt, _css_len_to_pt(toks[1]))
+                left_pt = max(left_pt, _css_len_to_pt(toks[3]))
+
+    for prop in ("margin-left", "padding-left"):
+        m_l = re.search(rf"{prop}\s*:\s*([^;}}]+)", decl, re.I)
+        if m_l:
+            left_pt = max(left_pt, _css_len_to_pt(m_l.group(1).split()[0]))
+    for prop in ("margin-right", "padding-right"):
+        m_r = re.search(rf"{prop}\s*:\s*([^;}}]+)", decl, re.I)
+        if m_r:
+            right_pt = max(right_pt, _css_len_to_pt(m_r.group(1).split()[0]))
+
+    return left_pt, right_pt, align
+
+
+def load_epub_block_class_roles(book_name) -> dict:
+    """Map EPUB CSS class names (especially Calibre 'block_N') to 'quote', 'center', 'right', or 'prose'."""
+    roles = {}
+    if not book_name:
+        return roles
+    import zipfile
+
+    epub_dir = get_epub_dir()
+    clean_name = re.sub(r"(_formatted|_normalized|_injected|\.idml)$", "", str(book_name), flags=re.I).strip()
+    target_epubs = list(epub_dir.glob(f"*{clean_name}*.epub"))
+    if not target_epubs:
+        for d in get_epub_search_dirs(_REPO_ROOT, extra_dirs=[Path.cwd() / "epub_input_files"]):
+            if d.is_dir():
+                matched = list(d.glob(f"*{clean_name}*.epub"))
+                if matched:
+                    target_epubs = matched
+                    break
+    if not target_epubs:
+        return roles
+
+    try:
+        with zipfile.ZipFile(target_epubs[0], "r") as zf:
+            for n in sorted(zf.namelist()):
+                if n.lower().endswith(".css"):
+                    css = re.sub(r"/\*.*?\*/", "", zf.read(n).decode("utf-8", errors="ignore"), flags=re.S)
+                    for m in re.finditer(r"([^{}]+)\{([^}]*)\}", css, re.S):
+                        sel_group, decl = m.group(1), m.group(2)
+                        li, ri, align = _css_decl_indents_and_align(decl)
+                        for s_part in sel_group.split(","):
+                            for cm in re.finditer(r"\.([A-Za-z0-9_-]+)", s_part):
+                                cls = cm.group(1).lower()
+                                if li >= 24.0 or ri >= 24.0 or cls in _EXACT_BLOCK_QUOTE_NAMES:
+                                    roles[cls] = "quote"
+                                elif align == "center" and roles.get(cls) != "quote":
+                                    roles[cls] = "center"
+                                elif align == "right" and roles.get(cls) not in ("quote", "center"):
+                                    roles[cls] = "right"
+                                elif cls not in roles:
+                                    roles[cls] = "prose"
+            for n in sorted(zf.namelist()):
+                if n.lower().endswith((".xhtml", ".html", ".htm")):
+                    doc = zf.read(n).decode("utf-8", errors="ignore")
+                    for bq in re.finditer(r"<blockquote\b([^>]*)>(.*?)</blockquote>", doc, re.I | re.S):
+                        mc = re.search(r'class=["\']([^"\']+)["\']', bq.group(1) + " " + bq.group(2), re.I)
+                        if mc:
+                            for cls in mc.group(1).split():
+                                roles[cls.lower()] = "quote"
+    except Exception:
+        pass
+    return roles
+
+
+def get_calibre_block_role(style_name: str, epub_roles=None, style_elem=None):
+    """Return 'quote'/'center'/'right'/'prose' for Calibre block_N styles, or None for other styles."""
+    m = _CALIBRE_BLOCK_STYLE_RE.match((style_name or "").strip())
+    if not m:
+        return None
+    short = m.group(1).lower()
+    if style_elem is not None:
+        try:
+            li = float(style_elem.attrib.get("LeftIndent", 0) or 0)
+            ri = float(style_elem.attrib.get("RightIndent", 0) or 0)
+            if li >= 15.0 or ri >= 15.0:
+                return "quote"
+        except Exception:
+            pass
+    if epub_roles and short in epub_roles:
+        return epub_roles[short]
+    return "prose"
+
+
+def is_quote_block_style(style_name: str, epub_roles=None, style_elem=None) -> bool:
+    """True when style_name represents a true quote/verse/epigraph style (excluding Calibre prose block_N)."""
+    if not style_name:
+        return False
+    low = style_name.lower()
+    short = low.split("/")[-1].strip()
+    if _CALIBRE_BLOCK_STYLE_RE.match(style_name.strip()):
+        return get_calibre_block_role(style_name, epub_roles=epub_roles, style_elem=style_elem) == "quote"
+    if any(k in low for k in _QUOTE_STYLE_KEYWORDS):
+        return True
+    if short in _EXACT_BLOCK_QUOTE_NAMES:
+        return True
+    if "block" in short:
+        # Unknown non-Calibre block* style: preserve blockquote status only if not block_N
+        return True
+    return False
+

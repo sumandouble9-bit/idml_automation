@@ -27,11 +27,52 @@ JS_RESOLVE_OVERSET = """
                     return [top, left, bottom, right];
                 }
 
+                function findPrevLastChar(frame) {
+                    var cur = frame.previousTextFrame;
+                    while (cur && cur.isValid) {
+                        if (cur.characters.length > 0) return cur.characters[-1];
+                        cur = cur.previousTextFrame;
+                    }
+                    return null;
+                }
+
+                function frameHasPlacedContent(frame, story) {
+                    if (frame.characters.length > 0) return true;
+                    // Split multi-page tables place continuation rows whose story-stream \x16 anchor lives in an earlier frame;
+                    // in InDesign DOM, frame.characters.length === 0 on those continuation frames even though they hold table cells.
+                    try {
+                        for (var ti = 0; ti < story.tables.length; ti++) {
+                            var tb = story.tables[ti];
+                            if (tb.rows.length === 0 || tb.cells.length === 0) continue;
+                            var firstPlaced = false;
+                            try {
+                                var fTFs = tb.cells[0].insertionPoints[0].parentTextFrames;
+                                firstPlaced = (fTFs && fTFs.length > 0);
+                            } catch (eF) {}
+                            if (!firstPlaced) continue;
+                            var lastDoneBefore = false;
+                            try {
+                                var lTFs = tb.cells[-1].insertionPoints[0].parentTextFrames;
+                                if (lTFs && lTFs.length > 0 && lTFs[0] !== frame) lastDoneBefore = true;
+                            } catch (eL) {}
+                            if (lastDoneBefore) continue;
+                            for (var ri = 0; ri < tb.rows.length; ri++) {
+                                try {
+                                    var rTFs = tb.rows[ri].cells[0].insertionPoints[0].parentTextFrames;
+                                    if (rTFs && rTFs.length > 0 && rTFs[0] === frame) return true;
+                                } catch (eR) {}
+                            }
+                        }
+                    } catch (eTblChk) {}
+                    return false;
+                }
+
                 function describeStuck(frame, story) {
                     var info = { idx: -1, style: "", text: "" };
                     try {
-                        var prev = frame.previousTextFrame;
-                        info.idx = prev.characters[-1].index + 1;
+                        var lastCh = findPrevLastChar(frame);
+                        if (!lastCh) return info;
+                        info.idx = lastCh.index + 1;
                         var par = story.characters[info.idx].paragraphs[0];
                         info.style = par.appliedParagraphStyle.name;
                         var t = par.contents.replace(/[\\r\\n\\t]+/g, " ");
@@ -45,13 +86,36 @@ JS_RESOLVE_OVERSET = """
                 function intentionalBlank(frame, story, page) {
                     try {
                         if ((page.documentOffset + 1) % 2 !== 0) return false;
-                        var idx = frame.previousTextFrame.characters[-1].index + 1;
+                        var lastCh = findPrevLastChar(frame);
+                        if (!lastCh) return false;
+                        var idx = lastCh.index + 1;
                         return story.characters[idx].paragraphs[0].startParagraph === StartParagraph.NEXT_ODD_PAGE;
                     } catch (e) { return false; }
                 }
 
                 for (var i = 0; i < doc.stories.length; i++) {
                     var s = doc.stories[i];
+                    // Ensure table body rows can break across pages and table anchor paragraphs do not force KeepLinesTogether.
+                    try {
+                        for (var ti = 0; ti < s.tables.length; ti++) {
+                            var tb = s.tables[ti];
+                            try {
+                                var tp0 = tb.storyOffset.paragraphs[0];
+                                tp0.keepLinesTogether = false;
+                                tp0.keepFirstAndLastLines = false;
+                            } catch (eKP) {}
+                            try {
+                                var rws = tb.rows;
+                                for (var ri = 0; ri < rws.length; ri++) {
+                                    var rw = rws[ri];
+                                    try { rw.autoGrow = true; } catch (eA) {}
+                                    try { rw.heightType = RowHeightType.AT_LEAST; } catch (eHT) {}
+                                    try { if (rw.minimumHeight > 6) rw.minimumHeight = 6; } catch (eMH) {}
+                                    try { if (rw.rowType == RowTypes.BODY_ROW) rw.keepWithNextRow = false; } catch (eKWN) {}
+                                }
+                            } catch (eRW) {}
+                        }
+                    } catch (eTblPre) {}
                     // Strip Word-imported numbering from TOC paragraphs so ^1.^t does not consume the right-aligned page tab.
                     try {
                         for (var tp = 0; tp < s.paragraphs.length; tp++) {
@@ -82,13 +146,13 @@ JS_RESOLVE_OVERSET = """
                         lastFrame = newFrame;
                         s.recompose();
 
-                        if (lastFrame.characters.length === 0 && lastFrame.overflows && !intentionalBlank(lastFrame, s, newPage)) {
+                        if (!frameHasPlacedContent(lastFrame, s) && lastFrame.overflows && !intentionalBlank(lastFrame, s, newPage)) {
                             // JAM: the next content unit cannot fit or break on a normal page.
                             var stuck = describeStuck(lastFrame, s);
 
                             // GENERAL ESCAPE: grow the frame until it accepts the stuck unit.
                             var steps = 0;
-                            while (lastFrame.characters.length === 0 && lastFrame.overflows && steps < MAX_STEPS) {
+                            while (!frameHasPlacedContent(lastFrame, s) && lastFrame.overflows && steps < MAX_STEPS) {
                                 var gb = lastFrame.geometricBounds;
                                 var newBottom = gb[2] + HEIGHT_STEP;
                                 var newRight  = Math.min(gb[3] + WIDTH_STEP, pageW - 6);
@@ -98,13 +162,14 @@ JS_RESOLVE_OVERSET = """
                             }
                             var fh = (lastFrame.geometricBounds[2] - lastFrame.geometricBounds[0]);
 
-                            if (lastFrame.characters.length === 0 && lastFrame.overflows) {
+                            if (!frameHasPlacedContent(lastFrame, s) && lastFrame.overflows) {
                                 // Still unplaceable after max growth: capture the remaining overset text,
                                 // then REMOVE the empty inflated frame + its page so the PDF doesn't
                                 // get a blank/overset page. Break the thread back to previous frame.
                                 var remaining = "";
                                 try {
-                                    var start = lastFrame.previousTextFrame.characters[-1].index + 1;
+                                    var lch = findPrevLastChar(lastFrame);
+                                    var start = lch ? (lch.index + 1) : 0;
                                     remaining = s.contents.substring(start);
                                     if (remaining.length > 4000) remaining = remaining.substring(0, 4000) + " ...[truncated]";
                                     remaining = remaining.replace(/[\\r\\n\\t]+/g, " ");

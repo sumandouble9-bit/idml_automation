@@ -36,10 +36,17 @@ def _norm_key(text):
 # punctuation/whitespace-insensitive key, matching epub_style_enricher.norm_key.
 
 
-def _em(decl, prop):
-    m = re.search(prop + r"\s*:\s*(-?\d*\.?\d+)\s*em", decl, re.I)
-    return float(m.group(1)) if m else None
-# reads an em-valued CSS property from a declaration block, or None.
+def _pt(decl, prop):
+    m = re.search(prop + r"\s*:\s*(-?\d*\.?\d+)\s*(pt|em|rem|px)", decl, re.I)
+    if not m:
+        return None
+    val = float(m.group(1))
+    unit = m.group(2).lower()
+    if unit in ("em", "rem"):
+        return val * EM_PT
+    if unit == "px":
+        return val * 0.75
+    return val
 
 
 def _format_from_decl(decl):
@@ -47,16 +54,39 @@ def _format_from_decl(decl):
     ma = re.search(r"text-align\s*:\s*(center|right|justify|left)", decl, re.I)
     if ma:
         fmt["align"] = ma.group(1).lower()
-    ml = _em(decl, "margin-left")
-    if ml is None:
-        ml = _em(decl, "padding-left")
-    if ml and ml > 0:
-        fmt["li"] = round(ml * EM_PT)
-    mr = _em(decl, "margin-right")
-    if mr is None:
-        mr = _em(decl, "padding-right")
-    if mr and mr > 0:
-        fmt["ri"] = round(mr * EM_PT)
+    li_pt = 0.0
+    ri_pt = 0.0
+    for sh in ("margin", "padding"):
+        m_sh = re.search(rf"(?<![a-z-]){sh}\s*:\s*([^;}}]+)", decl, re.I)
+        if m_sh:
+            toks = [t for t in m_sh.group(1).strip().split() if re.match(r"^-?\d*\.?\d+(?:pt|em|rem|px)?$", t, re.I) or t == "0"]
+            def _tpt(tok):
+                mt = re.match(r"^(-?\d*\.?\d+)(pt|em|rem|px)?$", tok.lower())
+                if not mt:
+                    return 0.0
+                v, u = float(mt.group(1)), mt.group(2) or ""
+                return v * EM_PT if u in ("em", "rem") else (v * 0.75 if u == "px" else v)
+            if len(toks) == 1:
+                v = _tpt(toks[0])
+                li_pt, ri_pt = max(li_pt, v), max(ri_pt, v)
+            elif len(toks) in (2, 3):
+                v = _tpt(toks[1])
+                li_pt, ri_pt = max(li_pt, v), max(ri_pt, v)
+            elif len(toks) >= 4:
+                ri_pt = max(ri_pt, _tpt(toks[1]))
+                li_pt = max(li_pt, _tpt(toks[3]))
+    for prop in ("margin-left", "padding-left"):
+        v = _pt(decl, prop)
+        if v and v > li_pt:
+            li_pt = v
+    for prop in ("margin-right", "padding-right"):
+        v = _pt(decl, prop)
+        if v and v > ri_pt:
+            ri_pt = v
+    if li_pt > 0:
+        fmt["li"] = round(li_pt)
+    if ri_pt > 0:
+        fmt["ri"] = round(ri_pt)
     return fmt
 # turns one CSS declaration block into an IDML formatting dict (align + block indents).
 
@@ -198,7 +228,12 @@ def apply_class_format(story_root, key_fmt, index_key_fmt=None):
                 psr.set("Justification", "RightAlign")
                 changed = True
             continue
-        _is_block = any(k in sl for k in ("quote", "block", "epigraph", "verse", "poem", "extract"))
+        _is_calibre_block = bool(re.match(r"^(?:paragraphstyle/)?block_\d+$", sl))
+        _is_block = (
+            any(k in sl for k in ("quote", "epigraph", "verse", "poem", "extract"))
+            or ("block" in sl and not _is_calibre_block)
+            or (_is_calibre_block and (fmt.get("li", 0) >= 24 or fmt.get("ri", 0) >= 24))
+        )
         _is_verse = any(k in sl for k in ("verse", "poem"))
         if _FOOTNOTE_ENTRY.match(txt):
             continue

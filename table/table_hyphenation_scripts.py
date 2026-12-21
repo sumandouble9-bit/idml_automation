@@ -150,7 +150,7 @@ class TableHyphenationScript(BaseTableScript):
             try { tpara.rightIndent = 0; } catch (eR) {}
             try { tpara.justification = Justification.LEFT_ALIGN; } catch (eJ) {}
             var leftover = usable - tw;
-            if (leftover > 4){
+            if (leftover > 4 && tw <= usable * 0.68){
                 var curLI = 0;
                 try { curLI = tpara.leftIndent; } catch (eC) {}
                 if (curLI <= 0.1 || curLI + tw > usable + 0.25){

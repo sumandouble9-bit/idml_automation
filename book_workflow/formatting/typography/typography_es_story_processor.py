@@ -10,7 +10,15 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from core.idml_utils import content_text, lname, write_xml, load_epub_heading_hierarchy
+from core.idml_utils import (
+    content_text,
+    get_calibre_block_role,
+    is_quote_block_style,
+    lname,
+    load_epub_block_class_roles,
+    load_epub_heading_hierarchy,
+    write_xml,
+)
 from core.heading_classifier import (
     normalize_heading_str,
     is_part_or_book_heading,
@@ -56,6 +64,7 @@ class _EsStoryProcessor:
         }
 
         self.epub_underlines = _load_epub_underlines_es(target_dir, book_name=book_name)
+        self.epub_block_roles = load_epub_block_class_roles(book_name or Path(target_dir).parent.stem)
         res = load_epub_heading_hierarchy(book_name or Path(target_dir).parent.stem)
         if len(res) == 4:
             self.epub_h1_set, self.epub_sub_set, epub_toc, epub_h1_meta = res
@@ -178,7 +187,7 @@ class _EsStoryProcessor:
             return
 
         is_fn = self.in_footnotes or "footnote" in pstyle.lower() or ptxt.startswith("{Nota ") or ptxt.startswith("[Nota")
-        is_quote = any(k in pstyle.lower() for k in ["quote", "block", "verse", "poem"])
+        is_quote = is_quote_block_style(pstyle, epub_roles=self.epub_block_roles)
         _soft_lines = _split_soft_lines(psr)
         has_soft_break = _is_true_verse(psr)
 
@@ -197,7 +206,7 @@ class _EsStoryProcessor:
         _is_verse_cell = _is_true_verse(psr)
         if any(k in _cell_style for k in ["chapter", "sub-heading", "head"]):
             psr.set("AppliedParagraphStyle", "ParagraphStyle/body_text")
-        elif any(k in _cell_style for k in ["block", "quote", "verse", "poem"]) or _is_verse_cell:
+        elif is_quote_block_style(_cell_style, epub_roles=self.epub_block_roles) or _is_verse_cell:
             psr.set("LeftIndent", "39.68503937007875")
             psr.set("RightIndent", "39.68503937007875")
             psr.set("FirstLineIndent", "0")
@@ -515,12 +524,14 @@ class _EsStoryProcessor:
             and not any(_normalize_heading_str(ptxt).startswith(t) for t in self.toc_norms if len(t) > 6)
         )
 
+        _block_role = get_calibre_block_role(pstyle, epub_roles=self.epub_block_roles)
         if (
             is_mistaken_chap
             or (
                 any(k in pstyle.lower() for k in ["noindent", "body", "normal", "msonormal", "basic paragraph", "text", "style", "paragraph", "para"])
                 and not any(k in pstyle.lower() for k in ["chapter_name", "sub-heading", "heading", "toc", "verso", "copy", "author", "caption", "quote"])
             )
+            or (_block_role in ("prose", "center", "right"))
         ):
             if ptxt.strip() and not ptxt.strip().startswith("###Insert"):
                 if "StartParagraph" in psr.attrib:
@@ -529,8 +540,8 @@ class _EsStoryProcessor:
                     del psr.attrib["ParagraphBreakType"]
                 _is_sep = ptxt.strip() in ("*", "* * *", "***", "•", "• • •", "♦", "♦ ♦ ♦", "—", "——", "§")
                 _cur_j = psr.attrib.get("Justification")
-                _is_cent = _cur_j == "CenterAlign" or any(k in pstyle.lower() for k in ["center", "centre"]) or _is_sep
-                _is_rt = _cur_j == "RightAlign" or any(k in pstyle.lower() for k in ["right", "signature", "signed"])
+                _is_cent = _cur_j == "CenterAlign" or any(k in pstyle.lower() for k in ["center", "centre"]) or _is_sep or _block_role == "center"
+                _is_rt = _cur_j == "RightAlign" or any(k in pstyle.lower() for k in ["right", "signature", "signed"]) or _block_role == "right"
                 _has_soft = " " in ptxt or has_soft_break
 
                 psr.set("AppliedParagraphStyle", "ParagraphStyle/body_text")
@@ -548,10 +559,16 @@ class _EsStoryProcessor:
                     psr.set("FirstLineIndent", "18")
                 psr.set("SpaceBefore", "1.5")
                 psr.set("SpaceAfter", "3")
-                psr.set("KeepLinesTogether", "true")
-                psr.set("KeepFirstAndLastLines", "true")
-                psr.set("MinLinesAtStart", "2")
-                psr.set("MinLinesAtEnd", "2")
+                has_tbl = any(lname(c.tag) == "Table" for c in psr.iter())
+                if not has_tbl:
+                    psr.set("KeepLinesTogether", "true")
+                    psr.set("KeepFirstAndLastLines", "true")
+                    psr.set("MinLinesAtStart", "2")
+                    psr.set("MinLinesAtEnd", "2")
+                else:
+                    psr.set("KeepLinesTogether", "false")
+                    psr.set("KeepFirstAndLastLines", "false")
+                    psr.set("FirstLineIndent", "0")
                 psr.set("AppliedLanguage", "$ID/Spanish: Standard")
                 for csr in psr.iter():
                     if lname(csr.tag) == "CharacterStyleRange":

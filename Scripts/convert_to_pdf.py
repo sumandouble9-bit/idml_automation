@@ -273,23 +273,34 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
 
     // (Removed aggressive fig caption length check that incorrectly converted valid long captions to body text)
 
-    // User Requirement: if content is not showing full content, increase text frame preserving other formatting
+    // Normalize text frame bounds to page margins; only gently expand standalone unthreaded frames if needed
     try {{
         for (var s = 0; s < doc.stories.length; s++) {{
             var story = doc.stories[s];
             story.recompose();
+            var isMultiFrameStory = (story.textContainers.length > 1);
             for (var f = 0; f < story.textContainers.length; f++) {{
                 var tf = story.textContainers[f];
-                if (tf.constructor.name === "TextFrame" && tf.overflows) {{
-                    var page = tf.parentPage;
-                    var maxB = page ? (doc.documentPreferences.pageHeight - page.marginPreferences.bottom) : (tf.geometricBounds[2] + 72);
-                    var gb = tf.geometricBounds;
+                if (tf.constructor.name !== "TextFrame") continue;
+                var page = tf.parentPage;
+                if (!page || !page.isValid) continue;
+                var maxB = doc.documentPreferences.pageHeight - page.marginPreferences.bottom;
+                var gb = tf.geometricBounds;
+                var isThreaded = isMultiFrameStory || (tf.previousTextFrame !== null) || (tf.nextTextFrame !== null);
+                if (isThreaded) {{
+                    // Clamp threaded body frames strictly to margin box; overset_resolve flows remainder onto new pages
+                    if (Math.abs(gb[2] - maxB) > 1.0 && (gb[2] > maxB + 1.0 || tf.overflows)) {{
+                        tf.geometricBounds = [gb[0], gb[1], maxB, gb[3]];
+                        story.recompose();
+                    }}
+                }} else if (tf.overflows) {{
                     if (gb[2] < maxB) {{
                         tf.geometricBounds = [gb[0], gb[1], maxB, gb[3]];
                         story.recompose();
                     }}
                     var step = 0;
-                    while (tf.overflows && step < 15) {{
+                    var hardMaxB = doc.documentPreferences.pageHeight - 6;
+                    while (tf.overflows && step < 4 && (tf.geometricBounds[2] + 36) <= hardMaxB) {{
                         var cgb = tf.geometricBounds;
                         tf.geometricBounds = [cgb[0], cgb[1], cgb[2] + 36, cgb[3]];
                         story.recompose();
@@ -317,9 +328,15 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
     """
     app.DoScript(js_open, JS)
 
-    # PHASE 2: resolve overset in THIS session using the proven resolver
-    # (adds full-margin pages + jam-escape). This is what guarantees no anchored
-    # image is left in overset when the PDF is exported.
+    # PHASE 2: repair placed table cell oversets before reflow so tall cramped tables break cleanly,
+    # then resolve document overset in THIS session (guarantees no anchored image/table jams).
+    try:
+        from table import table_scripts as _tbl_scripts_pre
+        _pre_ov = app.DoScript(_tbl_scripts_pre._fix_overset_cells_quick_js(), JS)
+        if "OVERSET_BEFORE=0 " not in str(_pre_ov):
+            print(f"      [Table cell pre-guard] {_pre_ov}")
+    except Exception:
+        pass
     try:
         import overset_resolve
         added, left, jams = overset_resolve.run(app)
@@ -392,6 +409,21 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
             pass
     except Exception as e_st:
         print(f"      [Table stack align] skipped: {e_st}")
+
+    # Re-sync EPUB table borders & apply top/bottom borders across final page splits.
+    try:
+        from table import table_border_sync as _tbl_bsync
+        _bsync_res = _tbl_bsync.sync_table_borders_from_epub(
+            app,
+            epub_path=epub_cand if (epub_cand and epub_cand.exists()) else None,
+        )
+        print(f"      [Table borders] {_bsync_res}")
+        try:
+            app.DoScript("app.activeDocument.recompose();", JS)
+        except Exception:
+            pass
+    except Exception as e_bs:
+        print(f"      [Table borders] skipped: {e_bs}")
 
     # PHASE 3: trim trailing blank pages, SAVE the resolved pagination back to
     # the IDML (so the IDML deliverable matches the PDF - the overset fix lives

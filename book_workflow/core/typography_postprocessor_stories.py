@@ -303,7 +303,7 @@ def restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats, epub_ctx=Non
                 changed = True
             psr.set("SingleWordJustification", "AlignLeft")
             psr.set("FirstLineIndent", "0")
-        elif any(_k in _sl for _k in ("quote", "block", "epigraph")):
+        elif any(_k in _sl for _k in ("quote", "block", "epigraph")) and not re.match(r"^(?:ParagraphStyle/)?block_\d+$", style, re.I):
             if _orig_just != "LeftJustified":
                 psr.set("Justification", "LeftJustified")
                 changed = True
@@ -317,10 +317,16 @@ def restyle_psr(psr, parent_map, toc_norms, toc_clean_norms, stats, epub_ctx=Non
 
         psr.set("SpaceBefore", "1.5")
         psr.set("SpaceAfter", "3")
-        psr.set("KeepLinesTogether", "true")
-        psr.set("KeepFirstAndLastLines", "true")
-        psr.set("MinLinesAtStart", "2")
-        psr.set("MinLinesAtEnd", "2")
+        has_tbl = any(lname(c.tag) == "Table" for c in psr.iter())
+        if not has_tbl:
+            psr.set("KeepLinesTogether", "true")
+            psr.set("KeepFirstAndLastLines", "true")
+            psr.set("MinLinesAtStart", "2")
+            psr.set("MinLinesAtEnd", "2")
+        else:
+            psr.set("KeepLinesTogether", "false")
+            psr.set("KeepFirstAndLastLines", "false")
+            psr.set("FirstLineIndent", "0")
         if "PointSize" in psr.attrib:
             del psr.attrib["PointSize"]
         if "Leading" in psr.attrib:

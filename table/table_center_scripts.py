@@ -113,7 +113,7 @@ class TableCenterScript(BaseTableScript):
                     var li = 2, ri = 2;
                     try { li = cl.leftInset; } catch (eLI) {}
                     try { ri = cl.rightInset; } catch (eRI) {}
-                    var need = rw + li + ri + 8;
+                    var need = rw + li + ri + 10;
                     if (need > maxNeed) maxNeed = need;
                 }
             }
@@ -121,7 +121,7 @@ class TableCenterScript(BaseTableScript):
             if (!hasNonEmpty){
                 targetW[ci] = Math.min(origW[ci], 14);
             } else if (maxNeed > 0){
-                var candW = Math.max(16, Math.ceil(maxNeed));
+                var candW = Math.max(18, Math.ceil(maxNeed));
                 if (candW < origW[ci] - 2) targetW[ci] = candW;
             }
         }
@@ -185,7 +185,7 @@ class TableCenterScript(BaseTableScript):
             newTw += targetW[c2];
             if (origW[c2] - targetW[c2] > maxColGain) maxColGain = origW[c2] - targetW[c2];
         }
-        if (((oldTw - newTw <= 4) && !(maxColGain >= 10 && newTw <= oldTw + 0.5)) || usable - newTw <= 4) return null;
+        if (((oldTw - newTw <= 10) && !(maxColGain >= 14 && newTw <= oldTw + 0.5)) || usable - newTw <= 4) return null;
 
         for (var c3 = 0; c3 < nCols; c3++){
             try { tb.columns[c3].width = targetW[c3]; } catch (eW) {}
@@ -196,11 +196,12 @@ class TableCenterScript(BaseTableScript):
 
     function planWrapLongSentences(tb, usable, wrapFrac){
         try {
-        if (tb.columns.length < 2) return null;
+        if (tb.columns.length < 2 || tb.columns.length >= 4) return null;
+        if (tb.rows.length > 15) return null;
         if (osCount(tb) > 0) return null;
         var curTw = tblWidth(tb);
-        if (curTw <= usable * 0.72) return null;
-        var wf = wrapFrac || 0.62;
+        if (curTw <= usable * 0.78) return null;
+        var wf = wrapFrac || 0.76;
 
         var nCols = tb.columns.length;
         var origW = [];
@@ -393,8 +394,8 @@ class TableCenterScript(BaseTableScript):
             if (anyRestored2) st.recompose();
             return failed;
         }
-        var failedWrap = runWrapPass(metaList, 0.62);
-        if (failedWrap.length > 0) runWrapPass(failedWrap, 0.72);
+        var failedWrap = runWrapPass(metaList, 0.76);
+        if (failedWrap.length > 0) runWrapPass(failedWrap, 0.82);
 
         // Phase 3: normalize paragraph spacing/indents, center individual narrow tables, and record stackable candidates
         var stGroupList = [];
@@ -442,12 +443,12 @@ class TableCenterScript(BaseTableScript):
                 try { tpara.firstLineIndent = 0; } catch (eF) {}
                 try { tpara.rightIndent = 0; } catch (eR) {}
                 try { tpara.justification = Justification.LEFT_ALIGN; } catch (eJ) {}
-                if (leftover > 4) {
+                if (leftover > 4 && tw <= usable * 0.68) {
                     try { tpara.leftIndent = leftover / 2; centered++; } catch (eI) {}
                 } else {
                     try { tpara.leftIndent = 0; } catch (eI0) {}
                 }
-                if (leftover > 16 && osCount(tb) === 0 && tb.columns.length >= 2) {
+                if (leftover > 16 && tw <= usable * 0.72 && osCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 3) {
                     try {
                         stGroupList.push({
                             tb: tb, tpara: tpara, usable: usable, pageName: pgName,

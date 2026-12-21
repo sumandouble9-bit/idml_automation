@@ -216,7 +216,6 @@ def fix_tables_in_doc(app, epub_path=None):
     r1 = _run_step("fix_tables_and_breakable", lambda: _fix_tables_and_breakable(app))
     rI = _run_step("fit_image_tables", lambda: _fit_image_tables_to_margin(app))
     r2 = _run_step("center_narrow_tables", lambda: _center_narrow_tables(app))
-    rB = _run_step("sync_table_borders", lambda: _sync_table_borders(app, epub_path=epub_path))
     r3 = _run_step("fix_vertical", lambda: _fix_vertical(app))
     rF = _run_step("flow_overset_tail", lambda: _flow_overset_tail(app))
     rH = _run_step("hyphenate_overset_cells", lambda: _hyphenate_overset_cells(app))
@@ -227,8 +226,9 @@ def fix_tables_in_doc(app, epub_path=None):
     r2_post = ""
     if "OVERSET_FIXED=0" not in str(rH) or "TAIL_PAGES_ADDED=0" not in str(rF2) or rH2:
         r2_post = " | " + str(_run_step("center_narrow_tables_post", lambda: _center_narrow_tables(app)))
+    rB = _run_step("sync_table_borders", lambda: _sync_table_borders(app, epub_path=epub_path))
     rG = _run_step("normalize_post_table_gap", lambda: normalize_post_table_gap(app))
-    return "%s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s%s%s | %s" % (rS, rE, rC, rSp, r0, rA, rL, r1, r2, rB, r3, rF, rI, rH, rF2, rH2, r2_post, rG)
+    return "%s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s%s%s | %s | %s" % (rS, rE, rC, rSp, r0, rA, rL, r1, r2, r3, rF, rI, rH, rF2, rH2, r2_post, rB, rG)
 
 
 def _open_doc(app, idml_path):

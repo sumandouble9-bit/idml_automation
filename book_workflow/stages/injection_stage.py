@@ -42,6 +42,15 @@ class AssetInjectionStage(WorkflowStage):
         if force:
             env["INJECT_FORCE"] = "1"
 
+        try:
+            from table.table_column_balancer import balance_idml_tables
+            for book in books:
+                norm_idml = self.paths.norm_dir / f"{book.stem}_normalized.idml"
+                if norm_idml.exists():
+                    balance_idml_tables(str(norm_idml))
+        except Exception:
+            pass
+
         script = self.paths.injection_dir / "inject_with_epub_captions.py"
         result = subprocess.run([sys.executable, "-u", str(script)], env=env)
         return result.returncode

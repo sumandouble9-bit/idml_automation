@@ -57,6 +57,39 @@ def detect_imbalance(table, num_rows, num_cols, cur_widths):
                 title_rows.add(r)
 
     if not title_rows:
+        # Check for starved narrow columns alongside a bloated wide column (3+ cols)
+        if num_cols >= 3:
+            max_line_lens = []
+            for c in range(num_cols):
+                ml = 0
+                for r in range(num_rows):
+                    t = get_clean_text(get_cell(table, c, r))
+                    if t:
+                        for seg in t.replace("\r", "\n").replace("\u2028", "\n").split("\n"):
+                            s_len = len(" ".join(seg.split()))
+                            if s_len > ml:
+                                ml = s_len
+                max_line_lens.append(ml)
+            est_needs = [max(18.0, min(ml, 12) * 5.2 + 9.0) if ml > 0 else 12.0 for ml in max_line_lens]
+            has_starved = any(
+                max_line_lens[c] > 0 and cur_widths[c] < min(est_needs[c] * 0.85, 48.0)
+                for c in range(num_cols)
+            )
+            widest_i = max(range(num_cols), key=lambda idx: cur_widths[idx])
+            widest_w = cur_widths[widest_i]
+            # Check surplus capacity in the widest column: either > 45% of table width and > 140pt
+            # (leaving >= 120pt for prose wrapping), or wider than its longest single line + 32pt.
+            total_deficit = sum(
+                max(0.0, min(est_needs[c], 56.0) - cur_widths[c])
+                for c in range(num_cols)
+                if c != widest_i and max_line_lens[c] > 0 and cur_widths[c] < min(est_needs[c] * 0.85, 48.0)
+            )
+            has_bloated = (
+                widest_w > max(tot_w * 0.45, widest_i * 0 + 135.0)
+                and (widest_w - total_deficit) >= max(115.0, tot_w * 0.35)
+            ) or widest_w > max(tot_w * 0.45, max_line_lens[widest_i] * 4.5 + 32.0)
+            if has_starved and has_bloated:
+                return True, set(), False
         return False, set(), False
 
     col0_ratio = cur_widths[0] / tot_w
@@ -142,19 +175,68 @@ def compute_balanced_widths(table, num_rows, num_cols, title_rows, is_24, cur_wi
     for c in range(num_cols):
         words = []
         lens = []
+        line_lens = []
         for r in range(num_rows):
             if r not in title_rows:
                 txt = get_clean_text(get_cell(table, c, r))
                 if txt:
                     lens.append(len(txt))
+                    for seg in txt.replace("\r", "\n").replace("\u2028", "\n").split("\n"):
+                        seg_clean = " ".join(seg.split())
+                        if seg_clean:
+                            line_lens.append(len(seg_clean))
                     # Break on whitespace, slashes, soft breaks, and hyphens to gauge shortest unbreakable chunk
                     for tok in txt.replace("\u2028", " ").replace("-", "- ").replace("/", "/ ").split():
                         tok_clean = tok.strip("\xad")
                         if tok_clean:
                             words.append(len(tok_clean))
-        col_max_lens.append(max(lens) if lens else 0)
+        col_max_lens.append(max(line_lens) if line_lens else (max(lens) if lens else 0))
         col_max_words.append(max(words) if words else 0)
         has_data.append(bool(lens))
+
+    if not title_rows and not is_24 and num_cols >= 3:
+        # Starved narrow columns vs bloated wide column: only expand starved data columns
+        # and deduct the added width strictly from genuinely bloated column(s).
+        tot_cur = min(max_table_width, max(sum(cur_widths), 1.0))
+        scale_init = (max_table_width / sum(cur_widths)) if sum(cur_widths) > max_table_width + 0.5 else 1.0
+        widths = [round(w * scale_init, 2) for w in cur_widths]
+        total_added = 0.0
+        bloated_indices = [
+            c for c in range(num_cols)
+            if widths[c] > max(tot_cur * 0.42, 120.0)
+        ]
+        if not bloated_indices:
+            widest_i = max(range(num_cols), key=lambda i: widths[i])
+            if widths[widest_i] > 100.0:
+                bloated_indices = [widest_i]
+        for c in range(num_cols):
+            if c in bloated_indices or not has_data[c]:
+                continue
+            ml = col_max_lens[c]
+            mw = col_max_words[c]
+            if ml <= 11:
+                need = min(56.0, round(max(19.0, ml * 5.2 + 10.0, mw * 5.5 + 10.0), 1))
+                if need > widths[c] + 0.5:
+                    total_added += (need - widths[c])
+                    widths[c] = need
+        if total_added > 0.5 and bloated_indices:
+            bloated_sum = sum(widths[c] for c in bloated_indices)
+            floor_b = 110.0 * len(bloated_indices)
+            avail = max(0.0, bloated_sum - floor_b)
+            deduct = min(total_added, avail)
+            if deduct < total_added and deduct > 0:
+                shrink_ratio = deduct / total_added
+                for c in range(num_cols):
+                    if c not in bloated_indices and widths[c] > cur_widths[c] * scale_init:
+                        orig_w = cur_widths[c] * scale_init
+                        widths[c] = round(orig_w + (widths[c] - orig_w) * shrink_ratio, 2)
+                total_added = deduct
+            for c in bloated_indices:
+                share = total_added * (widths[c] / bloated_sum) if bloated_sum > 0 else 0.0
+                widths[c] = round(widths[c] - share, 2)
+            diff = round(tot_cur - sum(widths), 2)
+            widths[bloated_indices[0]] = round(widths[bloated_indices[0]] + diff, 2)
+            return widths
 
     if num_cols >= 3 and not has_data[0] and not has_data[-1] and any(has_data[1:-1]):
         inner_demands = []
@@ -292,22 +374,32 @@ def balance_table(table, max_table_width=324.0):
                         col_w = final_widths[cidx]
                 except ValueError:
                     pass
-            max_h_inset = 1.0 if col_w < 38.0 else 2.0
+            max_h_inset = 1.5 if col_w < 38.0 else 2.0
+            min_h_inset = 1.5 if col_w >= 18.0 else 1.0
             for attr in ("TextLeftInset", "LeftInset", "TextRightInset", "RightInset",
                          "TextTopInset", "TopInset", "TextBottomInset", "BottomInset"):
                 cur_val = cell.attrib.get(attr)
-                cap = max_h_inset if "Left" in attr or "Right" in attr else 2.0
-                need_clamp = False
+                is_h = "Left" in attr or "Right" in attr
+                cap = max_h_inset if is_h else 2.0
+                floor_v = min_h_inset if is_h else 1.0
+                need_update = False
                 if cur_val is None:
-                    need_clamp = True
+                    new_v = cap
+                    need_update = True
                 else:
                     try:
-                        if float(cur_val) > cap + 1e-6:
-                            need_clamp = True
+                        fv = float(cur_val)
+                        if fv > cap + 1e-6:
+                            new_v = cap
+                            need_update = True
+                        elif fv < floor_v - 1e-6:
+                            new_v = floor_v
+                            need_update = True
                     except ValueError:
-                        need_clamp = True
-                if need_clamp:
-                    cell.set(attr, str(int(cap) if cap.is_integer() else cap))
+                        new_v = cap
+                        need_update = True
+                if need_update:
+                    cell.set(attr, str(int(new_v) if float(new_v).is_integer() else new_v))
                     changed = True
 
     for row in rows:

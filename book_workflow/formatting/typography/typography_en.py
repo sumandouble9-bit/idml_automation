@@ -224,9 +224,12 @@ def update_styles_xml(target_dir, reference_dir):
                 ps.set("RightIndent", "39.68503937007875")
                 ps.set("PointSize", "9.65")
                 ps.set("AppliedLanguage", "$ID/English: USA")
-            elif any(k in self_id.lower() for k in ["quote", "block", "verse", "poem"]):
+            elif any(k in self_id.lower() for k in ["quote", "block", "verse", "poem"]) and not re.match(r"^(?:ParagraphStyle/)?block_\d+$", self_id, re.I):
                 _enforce_paragraph_style_font(ps, "Palatino Linotype", point_size="9.65", leading="12")
                 ps.set("Justification", "LeftAlign")
+                ps.set("AppliedLanguage", "$ID/English: USA")
+            elif re.match(r"^(?:ParagraphStyle/)?block_\d+$", self_id, re.I):
+                _enforce_paragraph_style_font(ps, "Palatino Linotype", point_size="9.65", leading="12")
                 ps.set("AppliedLanguage", "$ID/English: USA")
 
         sanitize_styles_xml(root)

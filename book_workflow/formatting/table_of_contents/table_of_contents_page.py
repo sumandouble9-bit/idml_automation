@@ -11,4 +11,4 @@ class TableOfContentsPage(FormatPage):
             from . import toc_page_es
             return toc_page_es.apply(work_dir, reference_dir, book_name=book.stem)
         from . import toc_page_en
-        return toc_page_en.apply(work_dir, reference_dir)
+        return toc_page_en.apply(work_dir, reference_dir, book_name=book.stem)

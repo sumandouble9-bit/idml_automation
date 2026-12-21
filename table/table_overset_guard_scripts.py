@@ -206,7 +206,7 @@ class TableOversetGuardScript(BaseTableScript):
             var usable = usableWidthFor(tb), tw = tblWidth(tb), tpara = tb.storyOffset.paragraphs[0];
             try { tpara.firstLineIndent = 0; tpara.rightIndent = 0; tpara.justification = Justification.LEFT_ALIGN; } catch (eJ) {}
             var leftover = usable - tw;
-            if (leftover > 4){
+            if (leftover > 4 && tw <= usable * 0.68){
                 var curLI = 0; try { curLI = tpara.leftIndent; } catch (eC) {}
                 if (curLI <= 0.1 || curLI + tw > usable + 0.25){ try { tpara.leftIndent = leftover / 2; } catch (eL) {} }
             } else { try { tpara.leftIndent = 0; } catch (eL0) {} }

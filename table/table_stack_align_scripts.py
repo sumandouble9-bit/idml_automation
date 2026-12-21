@@ -164,7 +164,7 @@ class TableStackAlignScript(BaseTableScript):
                     for (var g4 = 0; g4 < plan.grp.length; g4++){
                         var twOwn = tblWidth(plan.grp[g4].tb);
                         var usOwn = plan.grp[g4].usable;
-                        var ownLI = (usOwn - twOwn > 4) ? ((usOwn - twOwn) / 2) : 0;
+                        var ownLI = (usOwn - twOwn > 4 && twOwn <= usOwn * 0.72) ? ((usOwn - twOwn) / 2) : 0;
                         try { plan.grp[g4].tb.storyOffset.paragraphs[0].leftIndent = ownLI; } catch (eSLI) {}
                     }
                 } else {
@@ -231,12 +231,12 @@ class TableStackAlignScript(BaseTableScript):
                 var tw = tblWidth(tb);
                 var leftover = usable - tw;
                 var tpara = tb.storyOffset.paragraphs[0];
-                if (leftover > 4){
+                if (leftover > 4 && tw <= usable * 0.68){
                     try { tpara.leftIndent = leftover / 2; aligned++; } catch (eLI) {}
                 } else {
                     try { tpara.leftIndent = 0; } catch (eLI0) {}
                 }
-                if (leftover > 16 && fastOsCount(tb) === 0 && tb.columns.length >= 2){
+                if (leftover > 16 && tw <= usable * 0.72 && fastOsCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 3){
                     stGroupList.push({
                         tb: tb, tpara: tpara, usable: usable, pageName: pgName,
                         nCols: tb.columns.length, tw: tw,

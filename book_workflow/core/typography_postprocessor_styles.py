@@ -117,7 +117,7 @@ def enforce_styles_xml(tmp_dir, stats):
                     ps.set("KeepFirstAndLastLines", "true")
                     ps.set("MinLinesAtStart", "2")
                     ps.set("MinLinesAtEnd", "2")
-                elif any(k in sid.lower() for k in ["block", "quote", "copybody", "verse", "poem", "extract"]) and not any(k in sid.lower() for k in ["chapter", "sub-heading", "heading", "toc", "author", "title", "caption"]):
+                elif any(k in sid.lower() for k in ["block", "quote", "copybody", "verse", "poem", "extract"]) and not re.match(r"^(?:ParagraphStyle/)?block_\d+$", sid, re.I) and not any(k in sid.lower() for k in ["chapter", "sub-heading", "heading", "toc", "author", "title", "caption"]):
                     ps.set("SpaceBefore", "1.5")
                     ps.set("SpaceAfter", "3")
                     ps.set("KeepLinesTogether", "true")

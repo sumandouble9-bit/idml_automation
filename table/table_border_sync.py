@@ -450,14 +450,25 @@ class TableBorderSynchronizer:
                             if (conts[c]) parts.push(String(conts[c]));
                         }
                     } catch (eC) {}
+                    if (parts.length === 0) {
+                        var limFb = Math.min(tb.cells.length, 60);
+                        for (var cf = 0; cf < limFb; cf++) {
+                            try {
+                                var cv = tb.cells[cf].contents;
+                                if (!cv && tb.cells[cf].texts.length > 0) cv = tb.cells[cf].texts[0].contents;
+                                if (cv) parts.push(String(cv));
+                            } catch (eCF) {}
+                        }
+                    }
                 }
+                var joinedTxt = parts.join(" ").replace(/[\r\n\t\u2028\u2029]+/g, " ").replace(/\u00ad/g, "");
                 out.push({
                     s: s,
                     t: t,
                     img: hasImg,
                     rows: tb.rows.length,
                     cols: tb.columns.length,
-                    txt: parts.join(" ").replace(/[\r\n\t]+/g, " ")
+                    txt: joinedTxt
                 });
             }
         }
@@ -554,6 +565,7 @@ class TableBorderSynchronizer:
         non_img_idx = 0
         bordered_count = 0
         borderless_count = 0
+        all_epub_bordered = all(t.bordered for t in analyzer.tables)
 
         for itbl in idml_tables:
             if itbl["img"]:
@@ -561,6 +573,8 @@ class TableBorderSynchronizer:
                 borderless_count += 1
             else:
                 matched = analyzer.match_idml_table(itbl["txt"], preferred_idx=non_img_idx)
+                if matched is None and all_epub_bordered:
+                    matched = analyzer.tables[min(non_img_idx, len(analyzer.tables) - 1)]
                 non_img_idx += 1
                 if matched is not None and matched.bordered:
                     spec_cmd = self._build_table_border_spec(matched, itbl["rows"], self.stroke_pt)
@@ -573,9 +587,11 @@ class TableBorderSynchronizer:
             commands.append(spec_cmd)
 
         payload_json = json.dumps(commands, separators=(",", ":"))
+        split_stroke_pt = self.stroke_pt
         js = _ts._fast_js(f"""
         var doc = app.activeDocument;
         var cmds = {payload_json};
+        var splitStrokePt = {split_stroke_pt};
         var blackSwatch = null;
         try {{ blackSwatch = doc.colors.itemByName("Black"); if (!blackSwatch.isValid) blackSwatch = null; }} catch (eK) {{ blackSwatch = null; }}
         if (!blackSwatch) {{ try {{ blackSwatch = doc.swatches.itemByName("Black"); if (!blackSwatch.isValid) blackSwatch = null; }} catch (eK2) {{}} }}
@@ -636,11 +652,108 @@ class TableBorderSynchronizer:
             }} catch (eOB) {{}}
         }}
 
+        function setCellSingleEdge(ce, edge, w) {{
+            if (edge === "top") {{
+                ce.topEdgeStrokeWeight = w;
+                if (w > 0) {{
+                    try {{ ce.topEdgeStrokeTint = 100; }} catch (e1) {{}}
+                    if (blackSwatch) {{ try {{ ce.topEdgeStrokeColor = blackSwatch; }} catch (e2) {{}} }}
+                    if (solidStroke) {{ try {{ ce.topEdgeStrokeType = solidStroke; }} catch (e3) {{}} }}
+                }}
+            }} else if (edge === "bottom") {{
+                ce.bottomEdgeStrokeWeight = w;
+                if (w > 0) {{
+                    try {{ ce.bottomEdgeStrokeTint = 100; }} catch (e1) {{}}
+                    if (blackSwatch) {{ try {{ ce.bottomEdgeStrokeColor = blackSwatch; }} catch (e2) {{}} }}
+                    if (solidStroke) {{ try {{ ce.bottomEdgeStrokeType = solidStroke; }} catch (e3) {{}} }}
+                }}
+            }}
+        }}
+
+        function setRowSingleEdge(row, edge, w) {{
+            try {{
+                setCellSingleEdge(row.cells.everyItem(), edge, w);
+            }} catch (eAll) {{
+                for (var c = 0; c < row.cells.length; c++) {{
+                    try {{ setCellSingleEdge(row.cells[c], edge, w); }} catch (eOne) {{}}
+                }}
+            }}
+        }}
+
+        function rowFrameKey(row) {{
+            try {{
+                for (var ci = 0; ci < row.cells.length; ci++) {{
+                    var c0 = row.cells[ci];
+                    var tfs = null;
+                    try {{ tfs = c0.insertionPoints[0].parentTextFrames; }} catch (e1) {{}}
+                    if (!tfs || tfs.length === 0) {{
+                        try {{ tfs = c0.texts[0].parentTextFrames; }} catch (e2) {{}}
+                    }}
+                    if (tfs && tfs.length > 0) {{
+                        var tf = tfs[0];
+                        try {{ if (tf.parentPage && tf.parentPage.isValid) return "P:" + tf.parentPage.id; }} catch (e3) {{}}
+                        try {{ return "F:" + tf.id; }} catch (e4) {{}}
+                    }}
+                }}
+            }} catch (eRF) {{}}
+            return "";
+        }}
+
+        function applySplitPageBorders(tb, w, st, baseTop, baseBot, outerTop, row1Top, outerBot) {{
+            if (!w || w <= 0 || tb.rows.length < 2) return;
+            var prevSignature = "";
+            for (var pass = 0; pass < 3; pass++) {{
+                if (pass > 0) {{
+                    for (var rr = 1; rr < tb.rows.length - 1; rr++) {{
+                        var rTop = (rr === 1 && row1Top !== null) ? row1Top : baseTop;
+                        setRowSingleEdge(tb.rows[rr], "top", rTop);
+                        setRowSingleEdge(tb.rows[rr], "bottom", baseBot);
+                    }}
+                    if (outerTop > 0) setRowSingleEdge(tb.rows[0], "top", outerTop);
+                    setRowSingleEdge(tb.rows[0], "bottom", baseBot);
+                    if (tb.rows.length > 1) {{
+                        var r0Bot = (row1Top !== null) ? row1Top : baseBot;
+                        setRowSingleEdge(tb.rows[0], "bottom", r0Bot);
+                    }}
+                    if (outerBot > 0) setRowSingleEdge(tb.rows[tb.rows.length - 1], "bottom", outerBot);
+                }}
+                try {{ if (st) st.recompose(); }} catch (eRec) {{}}
+                var prevKey = "";
+                var splits = [];
+                for (var r = 0; r < tb.rows.length; r++) {{
+                    var curKey = rowFrameKey(tb.rows[r]);
+                    if (r > 0 && prevKey !== "" && curKey !== "" && curKey !== prevKey) {{
+                        splits.push(r);
+                    }}
+                    if (curKey !== "") prevKey = curKey;
+                }}
+                var sig = splits.join(",");
+                if (splits.length === 0 || (pass > 0 && sig === prevSignature)) break;
+                prevSignature = sig;
+                for (var si = 0; si < splits.length; si++) {{
+                    var sr = splits[si];
+                    setRowSingleEdge(tb.rows[sr - 1], "bottom", w);
+                    setRowSingleEdge(tb.rows[sr], "top", w);
+                }}
+                try {{ if (st) st.recompose(); }} catch (eRec2) {{}}
+                // Verify whether applying 0.5pt border nudged any row across a boundary
+                var verifyKey = "", verifySplits = [];
+                for (var rv = 0; rv < tb.rows.length; rv++) {{
+                    var ck = rowFrameKey(tb.rows[rv]);
+                    if (rv > 0 && verifyKey !== "" && ck !== "" && ck !== verifyKey) verifySplits.push(rv);
+                    if (ck !== "") verifyKey = ck;
+                }}
+                if (verifySplits.join(",") === sig) break;
+            }}
+        }}
+
+        try {{ doc.recompose(); }} catch (eDocRec0) {{}}
         var applied = 0, removed = 0;
         for (var i = 0; i < cmds.length; i++) {{
             var cmd = cmds[i];
             try {{
-                var tb = doc.stories[cmd.s].tables[cmd.t];
+                var stObj = doc.stories[cmd.s];
+                var tb = stObj.tables[cmd.t];
                 if (cmd.mode === "none") {{
                     try {{
                         applyEdges(tb.cells.everyItem(), 0, 0, 0, 0);
@@ -680,8 +793,16 @@ class TableBorderSynchronizer:
                         }}
                     }}
                     var oe = cmd.outer || b;
+                    if (tb.rows.length > 0 && oe[0] > 0) {{ setRowSingleEdge(tb.rows[0], "top", oe[0]); }}
+                    if (tb.rows.length > 0 && oe[2] > 0) {{ setRowSingleEdge(tb.rows[tb.rows.length - 1], "bottom", oe[2]); }}
                     applyOuterBorders(tb, oe[0], oe[1], oe[2], oe[3]);
+                    var r1Top = (cmd.rows && cmd.rows["1"]) ? cmd.rows["1"][0] : null;
+                    applySplitPageBorders(tb, splitStrokePt, stObj, b[0], b[2], oe[0], r1Top, oe[2]);
                     applied += tb.cells.length;
+                }}
+                if (cmd.mode === "uniform") {{
+                    var ue = cmd.edges;
+                    applySplitPageBorders(tb, splitStrokePt, stObj, ue[0], ue[2], ue[0], null, ue[2]);
                 }}
             }} catch (eTbl) {{}}
         }}

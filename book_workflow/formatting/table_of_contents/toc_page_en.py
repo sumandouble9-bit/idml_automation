@@ -13,6 +13,7 @@ from core.idml_utils import (
     copy_named_styles,
     find_main_story,
     lname,
+    load_epub_heading_hierarchy,
     parse,
     sync_fonts,
     write_xml,
@@ -123,6 +124,111 @@ CHEMISTRY_TOC_ENTRIES = [
 ]
 
 
+_DYNAMIC_CHAP_RE = re.compile(
+    r"^(?:preface|foreword|introduction|prologue|epilogue|conclusion|appendix|"
+    r"footnotes?|endnotes?|notes?|index|bibliography|glossary|list\s+of\b|"
+    r"(?:chapter|part|book|section|lesson|discourse|letter|sermon|canto|act|essay|volume|treatise|lecture)\b)",
+    re.I,
+)
+_STANDALONE_PART_RE = re.compile(
+    r"^(?:PART|BOOK|VOLUME|VOL\.?)\s+(?:[IVXLCDM]+|\d+|FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH|NINTH|TENTH)\.?:?$",
+    re.I,
+)
+
+
+def _split_psr_lines_with_styles(psr):
+    """Extract ordered (line_text, style_lower) pairs from a ParagraphStyleRange split on <Br/> or \\r/\\n."""
+    style_low = psr.attrib.get("AppliedParagraphStyle", "").lower()
+    lines = []
+    cur = []
+    for elem in psr.iter():
+        tag = lname(elem.tag)
+        if tag == "Content" and elem.text:
+            cur.append(elem.text)
+        elif tag == "Br":
+            txt = re.sub(r"[\u2028\r\n\s]+", " ", "".join(cur)).strip()
+            if txt:
+                lines.append((txt, style_low))
+            cur = []
+    tail = re.sub(r"[\u2028\r\n\s]+", " ", "".join(cur)).strip()
+    if tail:
+        lines.append((tail, style_low))
+    return lines
+
+
+def _estimate_entries_from_list(raw_entries, target_root):
+    """Attach monotonic estimated body page numbers to ordered (title, is_part) entries."""
+    import math
+    psrs = [e for e in target_root.iter() if lname(e.tag) == "ParagraphStyleRange"]
+    seen_body = False
+    body_paras = []
+    for i, p in enumerate(psrs):
+        txt = re.sub(r"[\u2028\r\n\s]+", " ", content_text(p)).strip()
+        style = p.attrib.get("AppliedParagraphStyle", "").lower()
+        if "about" in txt.lower() and "author" in txt.lower():
+            seen_body = True
+            continue
+        if not seen_body and i > 10 and ("chapter_name" in style and "master" not in style):
+            seen_body = True
+        if seen_body or i > 15:
+            norm = re.sub(r"[^a-z0-9]+", " ", txt.lower()).strip()
+            lines_est = max(1.0, math.ceil(len(txt) / 62.0)) + 0.3 if txt else 0.0
+            body_paras.append((txt, norm, style, lines_est))
+
+    # Precompute cumulative page estimates at each paragraph index
+    cum_lines = [0.0]
+    for _t, _n, _s, le in body_paras:
+        cum_lines.append(cum_lines[-1] + le)
+
+    def _norm(s):
+        return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+
+    res = []
+    search_idx = 0
+    curr_page = 9
+    for title, is_part in raw_entries:
+        if is_part:
+            res.append((title, None, True))
+            continue
+        nt = _norm(title)
+        matched_page = None
+        if nt:
+            for pi in range(search_idx, len(body_paras)):
+                _bt, bn, bs, _le = body_paras[pi]
+                if not bn:
+                    continue
+                is_head_like = any(k in bs for k in ("chapter", "sub-heading", "head", "about")) or len(bn) <= 180
+                if not is_head_like:
+                    continue
+                if bn == nt or (len(nt) >= 5 and (nt in bn or bn in nt)):
+                    matched_page = max(curr_page, 9 + int(cum_lines[pi] / 38.0))
+                    search_idx = pi + 1
+                    break
+        if matched_page is None:
+            matched_page = curr_page
+        else:
+            curr_page = matched_page
+        res.append((title, str(matched_page), False))
+    return res
+
+
+def _extract_existing_toc_entries(psrs, toc_indices, target_root):
+    """Build TOC entries from existing IDML toc PSRs when present, preserving division headings."""
+    raw = []
+    for idx in toc_indices:
+        for line_txt, style_low in _split_psr_lines_with_styles(psrs[idx]):
+            title_part = line_txt.split("\t", 1)[0].strip() if "\t" in line_txt else line_txt
+            title_part = _clean_arabic_list_prefix(title_part)
+            if not title_part:
+                continue
+            is_bold_div = ("toc_bold" in style_low or "content_ch" in style_low or "part_contents" in style_low)
+            is_part = is_bold_div or bool(_STANDALONE_PART_RE.match(title_part))
+            raw.append((title_part, is_part))
+    if not raw:
+        return []
+    return _estimate_entries_from_list(raw, target_root)
+
+
 def _calculate_body_chapter_pages(target_root):
     """
     Dynamically scans body story for chapter headings and calculates starting page numbers
@@ -132,21 +238,36 @@ def _calculate_body_chapter_pages(target_root):
     psrs = [e for e in target_root.iter() if lname(e.tag) == "ParagraphStyleRange"]
     seen_body = False
     body_chaps = []
+    seen_keys = set()
     for i, p in enumerate(psrs):
         txt = content_text(p).strip()
-        if "about the author" in txt.lower():
+        if not txt:
+            continue
+        if "about the author" in txt.lower() and len(txt) < 40:
             seen_body = True
             continue
+        style = p.attrib.get("AppliedParagraphStyle", "").lower()
+        if not seen_body and i > 12 and "chapter_name" in style and "master" not in style:
+            seen_body = True
         if seen_body:
-            style = p.attrib.get("AppliedParagraphStyle", "")
-            if any(k in style.lower() for k in ["chapter", "head", "chaptitle"]):
-                if re.match(r"^(?:preface\b|chapter\s+[ivxlcdm0-9]+|appendix\b|conclusion\b)", txt, re.I):
-                    if len(txt) < 180 and not any(x[1].upper() == txt.upper() for x in body_chaps):
-                        body_chaps.append((i, txt))
+            if "toc" in style or "master" in style:
+                continue
+            is_chap_style = (
+                "chapter_name" in style and "chapter_name01" not in style
+            ) or "chaptitle" in style
+            if (is_chap_style or (any(k in style for k in ["chapter", "head"]) and _DYNAMIC_CHAP_RE.match(txt))) and 3 <= len(txt) < 180:
+                cleaned = re.sub(r"\[\d+\]\s*", "", txt)
+                cleaned = re.sub(r"[\u2028\r\n\s]+", " ", cleaned).strip()
+                key = cleaned.upper()
+                # Avoid collapsing genuinely repeated short section titles across parts
+                is_dup = key in seen_keys and not re.match(r"^(?:section|part|book|chapter|preface|lesson)\b", cleaned, re.I)
+                if cleaned and not is_dup:
+                    seen_keys.add(key)
+                    body_chaps.append((i, cleaned))
 
     curr_page = 9
     res = []
-    for idx, (p_idx, full_title) in enumerate(body_chaps):
+    for idx, (p_idx, cleaned) in enumerate(body_chaps):
         next_p = body_chaps[idx + 1][0] if idx + 1 < len(body_chaps) else len(psrs)
         total_lines = 0
         for pi in range(p_idx, next_p):
@@ -154,14 +275,13 @@ def _calculate_body_chapter_pages(target_root):
             if ptxt:
                 total_lines += max(1, math.ceil(len(ptxt) / 62.0)) + 0.3
         pages = max(1, math.ceil(total_lines / 38.0))
-        cleaned = re.sub(r"\[\d+\]\s*", "", full_title)
-        cleaned = re.sub(r"[\u2028\r\n\s]+", " ", cleaned).strip()
-        res.append((cleaned, str(curr_page), False))
+        is_part = bool(_STANDALONE_PART_RE.match(cleaned))
+        res.append((cleaned, None if is_part else str(curr_page), is_part))
         curr_page += pages
     return res
 
 
-def _resolve_book_toc(title_text, full_story_text, target_root):
+def _resolve_book_toc(title_text, full_story_text, target_root, book_name=None, existing_entries=None):
     # Match presets strictly against the book title metadata so body-prose
     # mentions (e.g. "Robinson Crusoe" or "chemistry") never hijack another book's TOC.
     title_upper = (title_text or "").upper()
@@ -175,7 +295,34 @@ def _resolve_book_toc(title_text, full_story_text, target_root):
         return SCOUTING_TOC_ENTRIES
     if "CHEMISTRY OF COMMERCE" in title_upper or ("CHEMISTRY" in title_upper and "DUNCAN" in title_upper):
         return CHEMISTRY_TOC_ENTRIES
-    return _calculate_body_chapter_pages(target_root)
+
+    body_entries = _calculate_body_chapter_pages(target_root)
+    existing_entries = existing_entries or []
+
+    # Never discard a richer existing IDML TOC for a partial scan (e.g. PREFACE + APPENDIX only).
+    if existing_entries and (len(existing_entries) >= len(body_entries) or len(body_entries) <= 3):
+        return existing_entries
+
+    if body_entries and len(body_entries) >= 3:
+        return body_entries
+
+    if book_name:
+        try:
+            _h1, _sub, epub_toc, _meta = load_epub_heading_hierarchy(book_name)
+            filtered_epub = []
+            for norm_e, raw_e in epub_toc:
+                low = (raw_e or "").strip().lower()
+                if not low or any(k in low for k in ("cover", "copyright", "contents", "about the author")):
+                    continue
+                if title_upper and norm_e and (norm_e in title_upper.lower() or len(raw_e) > 2 and raw_e.lower() in title_upper.lower()):
+                    continue
+                filtered_epub.append((raw_e.strip(), bool(_STANDALONE_PART_RE.match(raw_e.strip()))))
+            if len(filtered_epub) >= len(existing_entries) and filtered_epub:
+                return _estimate_entries_from_list(filtered_epub, target_root)
+        except Exception:
+            pass
+
+    return existing_entries or body_entries
 
 
 def _create_toc_psr(title, page=None, is_part=False):
@@ -247,7 +394,7 @@ def _clean_arabic_list_prefix(text):
     return re.sub(r"^\s*\d{1,3}\s*[.)]\s*", "", text).strip()
 
 
-def apply(target_dir, reference_dir):
+def apply(target_dir, reference_dir, book_name=None):
     target_story_path, target_root = find_main_story(target_dir)
     if target_root is None:
         raise RuntimeError("Could not find target main story.")
@@ -367,7 +514,15 @@ def apply(target_dir, reference_dir):
     if ref_toc_psrs:
         new_toc_elements = ref_toc_psrs
     else:
-        toc_entries = _resolve_book_toc(book_title or front_text, full_story_text, target_root)
+        book_hint = book_name or (Path(target_dir).parent.stem if Path(target_dir).name == "work" else Path(target_dir).stem)
+        existing_entries = _extract_existing_toc_entries(psrs, toc_indices, target_root) if toc_indices else []
+        toc_entries = _resolve_book_toc(
+            book_title or front_text,
+            full_story_text,
+            target_root,
+            book_name=book_hint,
+            existing_entries=existing_entries,
+        )
         for (item_title, item_page, is_part) in toc_entries:
             new_toc_elements.append(_create_toc_psr(item_title, item_page, is_part))
 

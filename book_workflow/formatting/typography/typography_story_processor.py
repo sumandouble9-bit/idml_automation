@@ -10,7 +10,15 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from core.idml_utils import content_text, lname, write_xml, load_epub_heading_hierarchy
+from core.idml_utils import (
+    content_text,
+    get_calibre_block_role,
+    is_quote_block_style,
+    lname,
+    load_epub_block_class_roles,
+    load_epub_heading_hierarchy,
+    write_xml,
+)
 from core.heading_classifier import (
     normalize_heading_str,
     is_part_or_book_heading,
@@ -60,6 +68,7 @@ class _StoryProcessor:
 
         self.epub_underlines = _load_epub_underlines(target_dir, book_name=book_name)
         self.epub_tables = _load_epub_tables(target_dir, book_name=book_name)
+        self.epub_block_roles = load_epub_block_class_roles(book_name or Path(target_dir).parent.stem)
 
         res = load_epub_heading_hierarchy(book_name or Path(target_dir).parent.stem)
         if len(res) == 4:
@@ -237,7 +246,7 @@ class _StoryProcessor:
         _is_verse_cell = _is_true_verse(psr)
         if any(k in _cell_style for k in ["chapter", "sub-heading", "head"]):
             psr.set("AppliedParagraphStyle", "ParagraphStyle/body_text")
-        elif any(k in _cell_style for k in ["block", "quote", "verse", "poem"]) or _is_verse_cell:
+        elif is_quote_block_style(_cell_style, epub_roles=self.epub_block_roles) or _is_verse_cell:
             psr.set("LeftIndent", "39.68503937007875")
             psr.set("RightIndent", "39.68503937007875")
             psr.set("FirstLineIndent", "0")
@@ -636,7 +645,8 @@ class _StoryProcessor:
     def _body_style_pass(self, psr, pstyle, ptxt):
         """Style footnotes, quotes/verse, body and centered paragraphs; return (is_fn_style, is_quote_style, has_soft_break)."""
         is_fn_style = "footnote" in pstyle.lower() or ptxt.startswith("FOOTNOTES:")
-        is_quote_style = any(k in pstyle.lower() for k in ["quote", "block", "verse", "poem"])
+        _block_role = get_calibre_block_role(pstyle, epub_roles=self.epub_block_roles)
+        is_quote_style = is_quote_block_style(pstyle, epub_roles=self.epub_block_roles)
         _soft_lines = _split_soft_lines(psr)
         has_soft_break = _is_true_verse(psr)
 
@@ -678,8 +688,12 @@ class _StoryProcessor:
                 and not any(_normalize_heading_str(ptxt).startswith(t) for t in self.toc_norms if len(t) > 6)
             )
             or (
-                any(k in pstyle.lower() for k in ["noindent", "body", "normal", "msonormal", "basic paragraph", "text", "style", "paragraph", "para"])
-                and not any(k in pstyle.lower() for k in ["chapter_name", "sub-heading", "heading", "toc", "verso", "copy", "author", "caption", "quote", "block", "verse", "poem", "fig caption", "right", "center", "centre"])
+                (
+                    any(k in pstyle.lower() for k in ["noindent", "body", "normal", "msonormal", "basic paragraph", "text", "style", "paragraph", "para"])
+                    and not any(k in pstyle.lower() for k in ["chapter_name", "sub-heading", "heading", "toc", "verso", "copy", "author", "caption", "quote", "verse", "poem", "fig caption", "right", "center", "centre"])
+                    and (not is_quote_style)
+                )
+                or (_block_role in ("prose", "center", "right"))
             )
         ):
             if ptxt.strip() and not ptxt.strip().startswith("###Insert"):
@@ -689,8 +703,8 @@ class _StoryProcessor:
                     del psr.attrib["ParagraphBreakType"]
                 _is_sep = ptxt.strip() in ("*", "* * *", "***", "•", "• • •", "♦", "♦ ♦ ♦", "—", "——", "§")
                 _cur_j = psr.attrib.get("Justification")
-                _is_cent = _cur_j == "CenterAlign" or any(k in pstyle.lower() for k in ["center", "centre"]) or _is_sep
-                _is_rt = _cur_j == "RightAlign" or any(k in pstyle.lower() for k in ["right", "signature", "signed"])
+                _is_cent = _cur_j == "CenterAlign" or any(k in pstyle.lower() for k in ["center", "centre"]) or _is_sep or _block_role == "center"
+                _is_rt = _cur_j == "RightAlign" or any(k in pstyle.lower() for k in ["right", "signature", "signed"]) or _block_role == "right"
                 _has_soft = " " in ptxt or has_soft_break
 
                 psr.set("AppliedParagraphStyle", "ParagraphStyle/body_text")
@@ -715,10 +729,8 @@ class _StoryProcessor:
                     psr.set("MinLinesAtStart", "2")
                     psr.set("MinLinesAtEnd", "2")
                 else:
-                    if "KeepLinesTogether" in psr.attrib:
-                        del psr.attrib["KeepLinesTogether"]
-                    if "KeepFirstAndLastLines" in psr.attrib:
-                        del psr.attrib["KeepFirstAndLastLines"]
+                    psr.set("KeepLinesTogether", "false")
+                    psr.set("KeepFirstAndLastLines", "false")
                     psr.set("FirstLineIndent", "0")
                 for csr in psr.iter():
                     if lname(csr.tag) == "CharacterStyleRange":
@@ -767,7 +779,7 @@ class _StoryProcessor:
                             break
 
                 _pstyle_l = psr.attrib.get("AppliedParagraphStyle", "").lower()
-                _is_block_sty = any(k in _pstyle_l for k in ("block", "quote", "verse", "poem"))
+                _is_block_sty = is_quote_block_style(_pstyle_l, epub_roles=self.epub_block_roles)
                 _is_verse_p = _is_true_verse(psr)
                 if _is_verse_p or _is_block_sty:
                     _eff_just = psr.attrib.get("Justification")

@@ -205,7 +205,9 @@ def cleanup_character_styles(root, epub_underlines, stats):
 
             # Br-aware verse/block safety: ragged-left on verse or block/quote styles.
             _plines = _split_soft_lines(psr)
-            _is_block_sty = any(k in pstyle.lower() for k in ("block", "quote", "verse", "poem"))
+            _is_block_sty = any(k in pstyle.lower() for k in ("quote", "verse", "poem")) or (
+                "block" in pstyle.lower() and not re.match(r"^(?:ParagraphStyle/)?block_\d+$", pstyle, re.I)
+            )
             _is_verse_p = _is_true_verse(psr)
             if _is_verse_p or _is_block_sty:
                 _eff_just = psr.attrib.get("Justification")
