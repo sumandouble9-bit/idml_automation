@@ -251,7 +251,7 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
 
     {get_justification_spacing_js()}
 
-    // Guard paragraphs containing soft breaks (line separator or newline) or poems/index from being justified across full width
+    // Guard short-line soft-break paragraphs (verse/poems) from stretched justification; leave justified prose intact
     try {{
         for (var s = 0; s < doc.stories.length; s++) {{
             var paras = doc.stories[s].paragraphs;
@@ -262,8 +262,19 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
                     var _ls = String.fromCharCode(8232);
                     var _lf = String.fromCharCode(10);
                     if (ptxt.indexOf(_ls) >= 0 || ptxt.indexOf(_lf) >= 0) {{
-                        if (pp.justification == Justification.LEFT_JUSTIFIED || pp.justification == Justification.FULLY_JUSTIFIED) {{
-                            pp.justification = Justification.LEFT_ALIGN;
+                        var parts = ptxt.split(_ls);
+                        var maxLen = 0;
+                        for (var pi = 0; pi < parts.length; pi++) {{
+                            var subParts = parts[pi].split(_lf);
+                            for (var si = 0; si < subParts.length; si++) {{
+                                var seg = subParts[si].replace(/^\\s+|\\s+$/g, "");
+                                if (seg.length > maxLen) maxLen = seg.length;
+                            }}
+                        }}
+                        if (maxLen < 80) {{
+                            if (pp.justification == Justification.LEFT_JUSTIFIED || pp.justification == Justification.FULLY_JUSTIFIED) {{
+                                pp.justification = Justification.LEFT_ALIGN;
+                            }}
                         }}
                     }}
                 }} catch(eP) {{}}

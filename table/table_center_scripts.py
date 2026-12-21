@@ -70,6 +70,7 @@ class TableCenterScript(BaseTableScript):
     function planShrinkSlack(tb, usable){
         try {
         if (tb.columns.length < 2) return null;
+        if (isStaggeredVerseTable(tb)) return null;
         if (osCount(tb) > 0) return null;
 
         var nCols = tb.columns.length;
@@ -443,12 +444,22 @@ class TableCenterScript(BaseTableScript):
                 try { tpara.firstLineIndent = 0; } catch (eF) {}
                 try { tpara.rightIndent = 0; } catch (eR) {}
                 try { tpara.justification = Justification.LEFT_ALIGN; } catch (eJ) {}
-                if (leftover > 4 && tw <= usable * 0.68) {
+                if (isStaggeredVerseTable(tb)) {
+                    try { tpara.leftIndent = surroundingVerseIndent(tb); } catch (eSVI) {}
+                    try {
+                        var c0W = lineRenderedWidth(tb.rows[0].cells[0].lines[0]);
+                        if (c0W > 20 && c0W + 24 < usable) {
+                            tb.columns[0].width = Math.ceil(c0W + 14);
+                            tb.columns[1].width = Math.max(40, usable - tb.columns[0].width);
+                            try { tb.rows[0].cells[0].leftInset = 0; } catch (eLI0) {}
+                        }
+                    } catch (eSVW) {}
+                } else if (leftover > 4 && tw <= usable * 0.68) {
                     try { tpara.leftIndent = leftover / 2; centered++; } catch (eI) {}
                 } else {
                     try { tpara.leftIndent = 0; } catch (eI0) {}
                 }
-                if (leftover > 16 && tw <= usable * 0.72 && osCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 3) {
+                if (!isStaggeredVerseTable(tb) && leftover > 16 && tw <= usable * 0.72 && osCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 3) {
                     try {
                         stGroupList.push({
                             tb: tb, tpara: tpara, usable: usable, pageName: pgName,

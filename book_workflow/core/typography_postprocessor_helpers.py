@@ -12,27 +12,24 @@ def lname(tag):
 
 
 def _is_true_verse_txt(txt):
-    """Genuine verse: 3+ line-separator lines, (almost) all short, none long.
-    Prose with a single break is NOT verse and must stay justified."""
-    lines = [l.strip() for l in txt.split("\u2028") if l.strip()]
-    if len(lines) < 2:
-        return False
-    short = [l for l in lines if len(l) < 60]
-    long_ = [l for l in lines if len(l) > 80]
-    # Verse = every forced line is short (none fills the measure). Catches even a
-    # two-line couplet; a prose paragraph with one break has a long body segment.
-    return not long_ and len(short) == len(lines)
+    """Genuine verse: 2+ line-separator lines, all short, none long, and never numbered lists."""
+    try:
+        from core.list_and_block_guards import is_verse_lines
+    except ImportError:
+        from list_and_block_guards import is_verse_lines
+    return is_verse_lines(txt.split("\u2028"), min_lines=2)
 
 
 def _soft_break_would_stretch(txt):
-    """True when a paragraph has a soft line break ( ) AND at least one of
-    its forced lines (except the last) is short enough that justifying it would
-    visibly stretch the words. A   paragraph whose every segment already
-    fills the line stays justified."""
-    if " " not in txt:
+    """True when a short-line soft-break paragraph would visibly stretch words if justified."""
+    if "\u2028" not in txt:
         return False
-    segs = txt.split(" ")
-    return any(len(s.strip()) < 55 for s in segs[:-1])
+    segs = [s.strip() for s in txt.split("\u2028") if s.strip()]
+    if len(segs) < 2:
+        return False
+    if any(len(s) > 85 for s in segs):
+        return False
+    return any(len(s) < 55 for s in segs[:-1])
 
 
 
@@ -56,15 +53,12 @@ def _psr_lines(psr):
 
 
 def _is_verse_psr(psr):
-    """Pure verse only: 2+ forced lines, every line short (<60), none long (>80).
-    Kept deliberately narrow so ordinary justified body text (including a
-    chapter-opening epigraph line) is never turned ragged."""
-    lines = _psr_lines(psr)
-    if len(lines) < 2:
-        return False
-    long_ = [l for l in lines if len(l) > 80]
-    short = [l for l in lines if len(l) < 60]
-    return not long_ and len(short) == len(lines)
+    """Pure verse only: 2+ forced lines, all short, none long, never numbered lists."""
+    try:
+        from core.list_and_block_guards import is_verse_lines
+    except ImportError:
+        from list_and_block_guards import is_verse_lines
+    return is_verse_lines(_psr_lines(psr), min_lines=2)
 
 
 _SEPARATORS = ("*", "**", "***", "* * *", "*  *  *", "* * * * *", "⁂", "---", "— —")

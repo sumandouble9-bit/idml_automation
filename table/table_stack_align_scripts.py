@@ -26,6 +26,35 @@ class TableStackAlignScript(BaseTableScript):
         }
         return false;
     }
+    function isStaggeredVerseTable(tb){
+        try {
+            if (tb.columns.length !== 2 || tb.rows.length < 2 || tb.rows.length > 4) return false;
+            var r0Cells = tb.rows[0].cells;
+            var r0c0 = String(r0Cells[0].contents || "").replace(/[\s\u00a0\r\n\u2028]+/g, "");
+            var r0c1 = (r0Cells.length > 1) ? String(r0Cells[1].contents || "").replace(/[\s\u00a0\r\n\u2028]+/g, "") : "";
+            var r0Spanned = (r0Cells.length === 1 && r0Cells[0].columnSpan === 2);
+            var lastCells = tb.rows[tb.rows.length - 1].cells;
+            if (lastCells.length < 2) return false;
+            var rLc0 = String(lastCells[0].contents || "").replace(/[\s\u00a0\r\n\u2028]+/g, "");
+            var rLc1 = String(lastCells[1].contents || "").replace(/[\s\u00a0\r\n\u2028]+/g, "");
+            if (!(r0c0.length > 0 && (r0c1.length === 0 || r0Spanned) && rLc0.length === 0 && rLc1.length > 0)) return false;
+            return (r0c0.length <= 80 && rLc1.length <= 80);
+        } catch (eSV) { return false; }
+    }
+    function surroundingVerseIndent(tb){
+        try {
+            var st = tb.storyOffset.parentStory;
+            var pIdx = tb.storyOffset.paragraphs[0].index;
+            var paras = st.paragraphs;
+            for (var pi = 0; pi < paras.length; pi++){
+                if (paras[pi].index === pIdx && pi > 0){
+                    var prevLI = paras[pi - 1].leftIndent;
+                    return (typeof prevLI === "number" && prevLI >= 0) ? prevLI : 0;
+                }
+            }
+        } catch (eVI) {}
+        return 0;
+    }
     function fastOsCount(tb){
         try {
             var ov = tb.cells.everyItem().overflows;
@@ -231,6 +260,10 @@ class TableStackAlignScript(BaseTableScript):
                 var tw = tblWidth(tb);
                 var leftover = usable - tw;
                 var tpara = tb.storyOffset.paragraphs[0];
+                if (isStaggeredVerseTable(tb)){
+                    try { tpara.leftIndent = surroundingVerseIndent(tb); } catch (eVI) {}
+                    continue;
+                }
                 if (leftover > 4 && tw <= usable * 0.68){
                     try { tpara.leftIndent = leftover / 2; aligned++; } catch (eLI) {}
                 } else {

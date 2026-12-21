@@ -52,6 +52,11 @@ def format_styles(root):
             if ps.attrib.get("FirstLineIndent") != "0":
                 ps.set("FirstLineIndent", "0")
                 changed = True
+        elif "chapter_name01" in self_id or "chapter_name01" in name or "sub-heading" in self_id or "sub-heading" in name:
+            # Sub-headings (H2/H3/.head1 -> chapter_name01 / Sub-heading) NEVER break onto a new page
+            if ps.attrib.get("StartParagraph") != "Anywhere":
+                ps.set("StartParagraph", "Anywhere")
+                changed = True
         elif ("chapter_name" in self_id or "chapter_name" in name) and "master" not in self_id and "after" not in self_id:
             if ps.attrib.get("StartParagraph") != "NextPage":
                 ps.set("StartParagraph", "NextPage")

@@ -234,16 +234,9 @@ def _split_soft_lines(psr):
 
 
 def _is_true_verse(psr):
-    """True ONLY for genuine verse/poetry: three or more forced lines where
-    (almost) every line is short. A prose paragraph that merely contains one
-    forced break (an epigraph attribution before the body, or a break right
-    after a heading) is NOT verse and must stay justified."""
-    lines = _split_soft_lines(psr)
-    if len(lines) < 3:
-        return False
-    short = [l for l in lines if len(l.strip()) < 55]
-    long_ = [l for l in lines if len(l.strip()) > 80]
-    return len(short) >= 3 and len(short) >= len(lines) - 1 and not long_
+    """True ONLY for genuine verse/poetry (never numbered/bulleted lists or justified prose)."""
+    from core.list_and_block_guards import is_verse_lines
+    return is_verse_lines(_split_soft_lines(psr), min_lines=3)
 
 
 def _enforce_paragraph_style_font(ps, font_name="Palatino Linotype", point_size="9.65", leading="12"):

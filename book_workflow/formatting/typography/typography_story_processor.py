@@ -669,8 +669,10 @@ class _StoryProcessor:
                 psr.set("Justification", "RightAlign")
             elif any(k in pstyle.lower() for k in ["center", "centre"]) or psr.attrib.get("Justification") == "CenterAlign":
                 psr.set("Justification", "CenterAlign")
-            else:
+            elif has_soft_break or _block_role == "left" or "left" in pstyle.lower():
                 psr.set("Justification", "LeftAlign")
+            else:
+                psr.set("Justification", "LeftJustified")
             psr.set("LeftIndent", "39.68503937007875")
             psr.set("RightIndent", "39.68503937007875")
             psr.set("FirstLineIndent", "0")

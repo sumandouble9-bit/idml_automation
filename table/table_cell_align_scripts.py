@@ -63,14 +63,16 @@ class TableCellAlignScript(BaseTableScript):
                     pe.keepFirstAndLastLines = false;
                     pe.rightIndent = 0;
                     var jArr = pe.justification;
-                    var anyJ = false;
+                    var hasCentered = false;
+                    var hasJust = false;
                     if (jArr && jArr.length){
                         for (var ji = 0; ji < jArr.length; ji++){
-                            if (isJust(jArr[ji])){ anyJ = true; break; }
+                            if (jArr[ji] == J.CENTER_ALIGN || jArr[ji] == J.RIGHT_ALIGN) hasCentered = true;
+                            if (isJust(jArr[ji])) hasJust = true;
                         }
                     }
-                    if (anyJ) pe.justification = J.LEFT_ALIGN;
-                    batchedP = true;
+                    if (hasJust && !hasCentered) pe.justification = J.LEFT_ALIGN;
+                    if (!hasCentered || !hasJust) batchedP = true;
                 } catch (eBatP) {}
                 if (!batchedP){
                     for (var c = 0; c < tb.cells.length; c++){

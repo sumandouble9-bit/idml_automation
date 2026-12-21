@@ -142,6 +142,17 @@ def extract_heading_number(text: str, lang: str = "es") -> Optional[int]:
     return None
 
 
+_SEP_TRAIL_RE = re.compile(r"[\s.\-\u2014\u2013:]+$")
+_SEP_LEAD_RE = re.compile(r"^[\s.\-\u2014\u2013:]+")
+
+
+def clean_split_heading_pair(label: str, title: str) -> Tuple[str, str]:
+    """Strip separator symbols (-, ., em-dash, en-dash, :) between chapter label and title."""
+    a = _SEP_TRAIL_RE.sub("", (label or "").strip())
+    b = _SEP_LEAD_RE.sub("", (title or "").strip())
+    return a.strip(), b.strip()
+
+
 def split_runon_heading(text: str, lang: str = "es") -> Tuple[Optional[str], str, bool]:
     """
     Splits run-on headings that combine Part + Chapter, Book + Part, or Chapter + Title into separate components.
@@ -155,7 +166,8 @@ def split_runon_heading(text: str, lang: str = "es") -> Tuple[Optional[str], str
             if (is_part_or_book_heading(p0) or bool(re.search(r"\b(?:BOOK|LIBRO|PART|PARTE)\b", p0, re.I))) and (
                 is_chapter_heading(p1) or is_part_or_book_heading(p1) or bool(re.match(r"^(?:PART|PARTE|CHAPTER|CAP[ÍI]TULO)\b", p1, re.I))
             ):
-                return p0, p1, True
+                p0_c, p1_c = clean_split_heading_pair(p0, p1)
+                return p0_c, p1_c, True
 
     cleaned = text.strip().replace("\r", " ").replace("\n", " ")
 
@@ -186,19 +198,26 @@ def split_runon_heading(text: str, lang: str = "es") -> Tuple[Optional[str], str
         part_raw = m_book_part.group(2).strip()
         return book_raw, part_raw, True
 
-    # 4. Spanish CAPÍTULO [num] - Title run-on
-    m_chap_es = re.match(r"^(CAP[ÍI]TULO\s+[IVXLCDM0-9]+)\s*[\.\:\-\u2013\u2014]\s*(.+)$", cleaned, re.I)
+    # 4. Spanish CAPÍTULO [num] -/. Title run-on
+    m_chap_es = re.match(r"^(CAP[ÍI]TULO\s+[IVXLCDM0-9]+)\s*[\.\:\-\u2013\u2014]+\s*(.+)$", cleaned, re.I)
     if m_chap_es:
-        num = m_chap_es.group(1).strip()
-        title = m_chap_es.group(2).strip()
-        return None, f"{num}\u2028{title}", True
+        num, title = clean_split_heading_pair(m_chap_es.group(1), m_chap_es.group(2))
+        if num and title:
+            return None, f"{num}\u2028{title}", True
 
-    # 5. English CHAPTER [num] - Title run-on
-    m_chap_en = re.match(r"^(CHAPTER\s+[IVXLCDM0-9]+)\s*[\.\:\-\u2013\u2014]\s*(.+)$", cleaned, re.I)
+    # 5. English CHAPTER [num] -/. Title run-on (handles "CHAPTER VIII.-MISSOURI...")
+    m_chap_en = re.match(r"^(CHAPTER\s+[IVXLCDM0-9]+)\s*[\.\:\-\u2013\u2014]+\s*(.+)$", cleaned, re.I)
     if m_chap_en:
-        num = m_chap_en.group(1).strip()
-        title = m_chap_en.group(2).strip()
-        return None, f"{num}\u2028{title}", True
+        num, title = clean_split_heading_pair(m_chap_en.group(1), m_chap_en.group(2))
+        if num and title:
+            return None, f"{num}\u2028{title}", True
+
+    if "\u2028" in cleaned:
+        p0, p1 = cleaned.split("\u2028", 1)
+        if RE_CHAPTER_KEYWORD.match(p0.strip()) or RE_PART_OR_BOOK.match(p0.strip()):
+            a, b = clean_split_heading_pair(p0, p1)
+            if a and b:
+                return None, f"{a}\u2028{b}", False
 
     return None, cleaned, False
 

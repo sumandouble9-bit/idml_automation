@@ -97,13 +97,15 @@ def enforce_styles_xml(tmp_dir, stats):
                     ps.set("KeepWithNext", "2")
                     ps.set("KeepAllLinesTogether", "true")
                     ps.set("KeepLinesTogether", "true")
-                elif sid == "ParagraphStyle/Sub-heading":
-                    _ensure_pstyle_font(ps, "Gill Sans MT", point_size="14", leading="18")
+                elif sid in ("ParagraphStyle/Sub-heading", "ParagraphStyle/chapter_name01"):
+                    if sid == "ParagraphStyle/Sub-heading":
+                        _ensure_pstyle_font(ps, "Gill Sans MT", point_size="14", leading="18")
+                        ps.set("FontStyle", "Bold")
+                        ps.set("SpaceBefore", "18")
+                        ps.set("SpaceAfter", "12")
                     ps.set("Hyphenation", "false")
-                    ps.set("FontStyle", "Bold")
                     ps.set("Justification", "CenterAlign")
-                    ps.set("SpaceBefore", "18")
-                    ps.set("SpaceAfter", "12")
+                    ps.set("StartParagraph", "Anywhere")
                     ps.set("KeepWithNext", "2")
                     ps.set("KeepLinesTogether", "true")
                     if "ParagraphBreakType" in ps.attrib:

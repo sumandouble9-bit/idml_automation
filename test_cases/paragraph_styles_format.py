@@ -23,6 +23,17 @@ var doc = app.activeDocument;
 var _prevRedraw = app.scriptPreferences.enableRedraw;
 app.scriptPreferences.enableRedraw = false;
 function key(s){ return String(s).replace(/[^a-zA-Z0-9\u00c0-\u017f]/g, "").toLowerCase().substring(0, 60); }
+function isProseSoftBlock(txt){
+    var parts = String(txt || "").split(/[\u2028\n]+/);
+    var maxLen = 0, nonEmpty = 0;
+    for (var i = 0; i < parts.length; i++){
+        var s = parts[i].replace(/^\s+|\s+$/g, "");
+        if (!s) continue;
+        nonEmpty++;
+        if (s.length > maxLen) maxLen = s.length;
+    }
+    return (nonEmpty >= 1 && maxLen >= 80);
+}
 function isSkipStyle(sn){
     var skip = ["chapter","head","toc","title","copyright","verso","author","caption","folio","running","doublenine","master","index","verse","poem"];
     for (var i = 0; i < skip.length; i++){ if (sn.indexOf(skip[i]) >= 0) return true; }
@@ -101,6 +112,7 @@ for (var si = 0; si < doc.stories.length; si++){
             var isBlock = (k.length >= 4) ? !!BLOCK[k] : false;
             var isBlockLeft = (k.length >= 4) ? !!BLOCK_LEFT[k] : false;
             var hasSoft = (ptxt.indexOf("\u2028") >= 0 || ptxt.indexOf("\n") >= 0);
+            var softIsProse = hasSoft && isProseSoftBlock(ptxt);
 
             if (isCenter){
                 try { if (p.justification != Justification.CENTER_ALIGN){ p.justification = Justification.CENTER_ALIGN; nCenter++; } } catch(e){}
@@ -112,8 +124,8 @@ for (var si = 0; si < doc.stories.length; si++){
                 try { if (bodyStyle){ p.appliedParagraphStyle = bodyStyle; nBlock++; } } catch(e){}
             }
 
-            // Apply block justification ONLY to block/quote paragraphs (never chapter headings or frontmatter)
-            if (!isCenter && !isRight && !isSkipStyle(sn) && (isBlock || sn.indexOf("quote") >= 0 || sn.indexOf("block") >= 0) && !hasSoft){
+            // Apply block justification to block/quote paragraphs (preserve EPUB justified prose blocks)
+            if (!isCenter && !isRight && !isSkipStyle(sn) && (isBlock || sn.indexOf("quote") >= 0 || sn.indexOf("block") >= 0) && (!hasSoft || softIsProse)){
                 try {
                     if (isBlockLeft){
                         if (p.justification != Justification.LEFT_ALIGN){ p.justification = Justification.LEFT_ALIGN; }
@@ -124,8 +136,8 @@ for (var si = 0; si < doc.stories.length; si++){
                 } catch(e){}
             }
 
-            // Always guard paragraphs with soft breaks (\u2028 or \n) from loose justification
-            if (hasSoft){
+            // Guard short-line soft-break paragraphs (verse/headers) from loose justification; keep prose blocks justified
+            if (hasSoft && !softIsProse){
                 try {
                     if (isRight){
                         p.justification = Justification.RIGHT_ALIGN;

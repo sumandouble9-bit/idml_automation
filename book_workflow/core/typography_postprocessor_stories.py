@@ -564,6 +564,15 @@ def process_story_file(sf, toc_norms, toc_clean_norms, stats, epub_ctx=None):
             _scvp = None
     if _scvp is not None and _scvp(sroot):
         story_changed = True
+    try:
+        from core.list_and_block_guards import split_prose_soft_breaks_in_story as _split_psb
+    except Exception:
+        try:
+            from list_and_block_guards import split_prose_soft_breaks_in_story as _split_psb
+        except Exception:
+            _split_psb = None
+    if _split_psb is not None and _split_psb(sroot):
+        story_changed = True
 
     parent_map = {}
     for p in sroot.iter():

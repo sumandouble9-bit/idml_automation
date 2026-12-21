@@ -4,10 +4,12 @@ import xml.etree.ElementTree as ET
 LS = "\u2028"
 
 _PREFIX = r"(?:BOOK|PART|CHAPTER|SECTION|CANTO|VOLUME|CAP\u00cdTULO|CAPITULO|PARTE|LIBRO|SECCI\u00d3N|SECCION|ACTO|TOMO)"
-_DASH_RE = re.compile(r"^(" + _PREFIX + r"\b[^\u2014\u2013]*?)\s*[\u2014\u2013]\s*(\S.*)$", re.I)
-_DOT_RE = re.compile(r"^(" + _PREFIX + r"\s+[IVXLCDM0-9]+)\s*[.:]\s+(\S.*)$", re.I)
+_DASH_RE = re.compile(r"^(" + _PREFIX + r"\b[^\u2014\u2013\-]*?)\s*[\u2014\u2013\-]\s*(\S.*)$", re.I)
+_DOT_RE = re.compile(r"^(" + _PREFIX + r"\s+[IVXLCDM0-9]+)\s*[.:]+(?:\s*[\u2014\u2013\-])?\s*(\S.*)$", re.I)
 _SPACE_RE = re.compile(r"^((?i:" + _PREFIX + r")\s+(?:[IVXLCDM]+|[0-9]+))\s+(\S.*)$")
 _START_RE = re.compile(r"^\s*" + _PREFIX + r"\s+(?:[IVXLCDM0-9]+|[A-Z\u00c1\u00c9\u00cd\u00d3\u00da\u00d1][A-Z\u00c1\u00c9\u00cd\u00d3\u00da\u00d1.]+)\b", re.I)
+_SEP_TRAIL_RE = re.compile(r"[\s.\-\u2014\u2013:]+$")
+_SEP_LEAD_RE = re.compile(r"^[\s.\-\u2014\u2013:]+")
 _HEAD_STYLE_KEYS = ("chapter", "sub-heading", "master_chapter", "after_chapter")
 _ROMAN_ATTACHED = re.compile(
     r"^(M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))"
@@ -20,15 +22,24 @@ def _lname(tag):
     return tag.rsplit("}", 1)[-1]
 
 
+def _clean_pair(a, b):
+    return _SEP_TRAIL_RE.sub("", a.strip()), _SEP_LEAD_RE.sub("", b.strip())
+
+
 def _split_heading_text(txt):
-    """Splits heading text into number and title components separated by a soft break."""
+    """Splits heading text into number and title separated by a soft break without (-)(.) punctuation."""
     if LS in txt:
+        head, tail = txt.split(LS, 1)
+        if _START_RE.match(head.strip()):
+            a, b = _clean_pair(head, tail)
+            if a and b and (a + LS + b) != txt:
+                return a + LS + b
         return None
     t = re.sub(r"\s+", " ", txt).strip()
-    m = _DASH_RE.match(t) or _DOT_RE.match(t) or _SPACE_RE.match(t)
+    m = _DOT_RE.match(t) or _DASH_RE.match(t) or _SPACE_RE.match(t)
     if not m:
         return None
-    a, b = m.group(1).strip(), m.group(2).strip()
+    a, b = _clean_pair(m.group(1), m.group(2))
     if not a or not b:
         return None
     return a + LS + b

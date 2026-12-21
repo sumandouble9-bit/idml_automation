@@ -112,22 +112,21 @@ def _remove_all_table_borders_js():
     var n = 0;
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
-        for (var t = 0; t < st.tables.length; t++){
-            var tb = st.tables[t];
+        function clearOne(tbl){
             var batched = false;
             try {
-                var ce = tb.cells.everyItem();
+                var ce = tbl.cells.everyItem();
                 ce.topEdgeStrokeWeight = 0;
                 ce.bottomEdgeStrokeWeight = 0;
                 ce.leftEdgeStrokeWeight = 0;
                 ce.rightEdgeStrokeWeight = 0;
-                n += tb.cells.length;
+                n += tbl.cells.length;
                 batched = true;
             } catch (eBat) {}
             if (!batched){
-                for (var c = 0; c < tb.cells.length; c++){
+                for (var c = 0; c < tbl.cells.length; c++){
                     try {
-                        var cell = tb.cells[c];
+                        var cell = tbl.cells[c];
                         cell.topEdgeStrokeWeight = 0;
                         cell.bottomEdgeStrokeWeight = 0;
                         cell.leftEdgeStrokeWeight = 0;
@@ -136,6 +135,21 @@ def _remove_all_table_borders_js():
                     } catch (eC) {}
                 }
             }
+            try {
+                tbl.topBorderStrokeWeight = 0;
+                tbl.rightBorderStrokeWeight = 0;
+                tbl.bottomBorderStrokeWeight = 0;
+                tbl.leftBorderStrokeWeight = 0;
+            } catch (eOB) {}
+            try {
+                for (var c2 = 0; c2 < tbl.cells.length; c2++){
+                    var subs = tbl.cells[c2].tables;
+                    for (var j = 0; j < subs.length; j++) clearOne(subs[j]);
+                }
+            } catch (eS) {}
+        }
+        for (var t = 0; t < st.tables.length; t++){
+            clearOne(st.tables[t]);
         }
     }
     __res = "TABLE_BORDERS_REMOVED=" + n;
@@ -166,12 +180,24 @@ def _left_align_table_cells_js():
                 var batched = false;
                 try {
                     var pe = tb.cells.everyItem().paragraphs.everyItem();
-                    pe.justification = Justification.LEFT_ALIGN;
-                    pe.firstLineIndent = 0;
-                    pe.leftIndent = 0;
-                    pe.rightIndent = 0;
-                    n += tb.cells.length;
-                    batched = true;
+                    var jArr = pe.justification;
+                    var hasAlign = false;
+                    if (jArr && jArr.length){
+                        for (var ji = 0; ji < jArr.length; ji++){
+                            if (jArr[ji] == Justification.CENTER_ALIGN || jArr[ji] == Justification.RIGHT_ALIGN){
+                                hasAlign = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!hasAlign){
+                        pe.justification = Justification.LEFT_ALIGN;
+                        pe.firstLineIndent = 0;
+                        pe.leftIndent = 0;
+                        pe.rightIndent = 0;
+                        n += tb.cells.length;
+                        batched = true;
+                    }
                 } catch (eBat) {}
                 if (batched) continue;
             }
@@ -181,7 +207,12 @@ def _left_align_table_cells_js():
                     if (cell.allGraphics.length > 0) continue;   // leave image cells
                     var paras = cell.paragraphs;
                     for (var p = 0; p < paras.length; p++){
-                        try { paras[p].justification = Justification.LEFT_ALIGN; } catch (eP) {}
+                        var pj = null;
+                        try { pj = paras[p].justification; } catch (eJ) {}
+                        // Preserve intentional EPUB center/right alignment (e.g. <p class="center"> in cells)
+                        if (pj !== Justification.CENTER_ALIGN && pj !== Justification.RIGHT_ALIGN){
+                            try { paras[p].justification = Justification.LEFT_ALIGN; } catch (eP) {}
+                        }
                         try { paras[p].firstLineIndent = 0; } catch (eFi) {}
                         try { paras[p].leftIndent = 0; } catch (eLi) {}
                         try { paras[p].rightIndent = 0; } catch (eRi) {}
