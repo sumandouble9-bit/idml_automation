@@ -17,8 +17,39 @@ _PH_IGNORE = {
     "jpg", "jpeg", "png", "gif", "tif", "tiff", "bmp", "webp",
     "titlecopyright", "copyrightcontents", "start", "content", "contents",
 }
-MIN_MISSING_RUN_WORDS = 6
+MIN_MISSING_RUN_WORDS = 4
 MAX_MISSING_OCCURRENCES = 18
+_HEADING_STYLE_KEYS = ("chapter", "chap", "head", "sub-heading", "about_the_auther")
+
+
+def extract_heading_bigrams(idml_path: Path) -> List[Tuple[str, str]]:
+    """Return all normalized (word_i, word_{i+1}) bigrams from non-TOC/non-master headings."""
+    bigrams: List[Tuple[str, str]] = []
+    if not idml_path or not Path(idml_path).exists():
+        return bigrams
+    with zipfile.ZipFile(str(idml_path), "r") as zf:
+        for name in sorted(zf.namelist()):
+            if not (name.startswith("Stories/") and name.endswith(".xml")):
+                continue
+            xml_text = zf.read(name).decode("utf-8", "replace")
+            xml_text = xml_text.replace("\r", "").replace("\n", "")
+            xml_text = xml_text.replace("\u00ad", "").replace("&#173;", "").replace("&#xAD;", "").replace("&#xad;", "")
+            for psr_seg in xml_text.split("</ParagraphStyleRange>"):
+                m_st = re.search(r'<ParagraphStyleRange\b[^>]*AppliedParagraphStyle="([^"]*)"', psr_seg)
+                st_low = m_st.group(1).lower() if m_st else ""
+                if not any(k in st_low for k in _HEADING_STYLE_KEYS):
+                    continue
+                if any(k in st_low for k in _FRONTMATTER_NAV_STYLES) or any(k in st_low for k in ("master", "verso", "copy", "title", "caption")):
+                    continue
+                runs = re.findall(r"<Content>(.*?)</Content>", psr_seg, re.S)
+                if not runs:
+                    continue
+                txt = html.unescape("".join(runs))
+                words = [w.lower().strip("'") for w in _WORD_RE.findall(txt) if w.lower().strip("'")]
+                for i in range(len(words) - 1):
+                    if len(words[i]) >= 3 or len(words[i + 1]) >= 3:
+                        bigrams.append((words[i], words[i + 1]))
+    return bigrams
 
 
 _FRONTMATTER_NAV_STYLES = ("toc_normaltext", "content_ch", "part_contents_text", "toc_bold", "toc_")
@@ -55,7 +86,7 @@ def extract_idml_story_tokens(idml_path: Path, exclude_toc_and_nav: bool = True)
                     psr_runs = re.findall(r"<Content>(.*?)</Content>", psr_seg, re.S)
                     if psr_runs:
                         psr_txt = re.sub(r"\s+", " ", html.unescape("".join(psr_runs))).strip().lower()
-                        if psr_txt in ("cover", "title", "contents", "copyright", "about the author", "about the editor"):
+                        if ("normal" in st_low or not st_low) and psr_txt in ("cover", "title", "contents", "copyright", "about the author", "about the editor"):
                             continue
                         if _NAV_LANDMARK_RE.search(psr_txt.replace(" ", "")) and len(psr_txt) < 2500:
                             continue
@@ -97,9 +128,12 @@ def check_missing_text(
 
     out_all: List[str] = []
     out_vocab = set()
+    out_bigrams = set()
     for toks in out_stories:
         out_all.extend(toks)
         out_vocab.update(toks)
+        for i in range(len(toks) - 1):
+            out_bigrams.add((toks[i], toks[i + 1]))
 
     ignore = set(_PH_IGNORE)
     if caption_map:
@@ -142,6 +176,11 @@ def check_missing_text(
         best_run_len, best_sample = runs[0]
 
     reasons: List[str] = []
+    src_head_bigrams = extract_heading_bigrams(src_p)
+    missing_hb = [f"{a} {b}" for (a, b) in src_head_bigrams if (a, b) not in out_bigrams and a not in ignore and b not in ignore]
+    if missing_hb:
+        dedup_hb = list(dict.fromkeys(missing_hb))
+        reasons.append(f"MISSING_HEADING_TEXT={len(dedup_hb)} heading phrase(s) lost: [{', '.join(dedup_hb[:8])}]")
     if best_run_len >= min_run:
         reasons.append(f"MISSING_TEXT_RUN={best_run_len} words missing: [{' '.join(best_sample[:12])}]")
     if lost_occ >= max_occ:

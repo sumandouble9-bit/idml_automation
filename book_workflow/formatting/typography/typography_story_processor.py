@@ -404,11 +404,7 @@ class _StoryProcessor:
         self.in_footnotes = False
         self.preface_para_count = 0
         _apply_preface_page_break(psr, parent)
-        clean_heading = ptxt.upper()
-        if "preface" in ptxt.lower():
-            clean_heading = "PREFACE"
-        elif "prefatory note" in ptxt.lower():
-            clean_heading = "PREFATORY NOTE"
+        clean_heading = re.sub(r"[:.]+$", "", ptxt).strip().upper()
         _format_clean_heading(psr, "ParagraphStyle/chapter_name", "Gill Sans MT", clean_heading, space_after="30")
         self.changed = True
         return True

@@ -143,16 +143,29 @@ class QualityAuditAndExportStage(WorkflowStage):
 
     def _reject(self, doc: Path, isbn: str, reasons: list, reject_dir: Path) -> Path:
         reject_dir.mkdir(parents=True, exist_ok=True)
+        clean_stem = isbn.replace("_injected", "").replace("_normalized", "").replace("_formatted", "")
+        base_out = clean_stem
         try:
             from ..core.isbn_manager import get_output_base_name
-            dest = reject_dir / f"{get_output_base_name(isbn)}.idml"
+            base_out = get_output_base_name(clean_stem) or clean_stem
+            dest = reject_dir / f"{base_out}.idml"
         except Exception:
             dest = reject_dir / doc.name
 
         shutil.move(str(doc), str(dest))
+        for stale in (
+            self.paths.final_pdf_dir / f"{base_out}.pdf",
+            self.paths.final_idml_dir / f"{base_out}.idml",
+            self.paths.final_output_root / "renamed_output_files" / f"{base_out}.idml",
+        ):
+            if stale.exists() and stale.resolve() != dest.resolve():
+                try:
+                    stale.unlink()
+                except Exception:
+                    pass
         with open(str(dest) + ".reasons.txt", "w", encoding="utf-8") as handle:
             handle.write("\n".join(["REJECTED:"] + list(reasons)))
-        print(f"  [REJECT] {isbn}: {reasons[0][:90]} -> rejected_files/ (PDF still generated)")
+        print(f"  [REJECT] {base_out}: {reasons[0][:90]} -> rejected_files/ (PDF still generated)")
         return dest
 
     def _register_check_paths(self):

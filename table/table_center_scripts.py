@@ -114,7 +114,7 @@ class TableCenterScript(BaseTableScript):
                     var li = 2, ri = 2;
                     try { li = cl.leftInset; } catch (eLI) {}
                     try { ri = cl.rightInset; } catch (eRI) {}
-                    var need = rw + li + ri + 10;
+                    var need = rw + li + ri + 6;
                     if (need > maxNeed) maxNeed = need;
                 }
             }
@@ -186,7 +186,7 @@ class TableCenterScript(BaseTableScript):
             newTw += targetW[c2];
             if (origW[c2] - targetW[c2] > maxColGain) maxColGain = origW[c2] - targetW[c2];
         }
-        if (((oldTw - newTw <= 10) && !(maxColGain >= 14 && newTw <= oldTw + 0.5)) || usable - newTw <= 4) return null;
+        if (((oldTw - newTw <= 6) && !(maxColGain >= 10 && newTw <= oldTw + 0.5)) || usable - newTw <= 4) return null;
 
         for (var c3 = 0; c3 < nCols; c3++){
             try { tb.columns[c3].width = targetW[c3]; } catch (eW) {}

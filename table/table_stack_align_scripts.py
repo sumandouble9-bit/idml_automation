@@ -93,7 +93,7 @@ class TableStackAlignScript(BaseTableScript):
                 var candMaxTw = Math.max(grpMaxTw, cand.tw);
                 var candMinTw = Math.min(grpMinTw, cand.tw);
                 var candMinUs = Math.min(grpMinUsable, cand.usable);
-                var maxDiff = (samePage || directlyAdjacent) ? 115 : 85;
+                var maxDiff = (samePage || directlyAdjacent) ? 28 : 20;
                 if (candMaxTw > candMinUs * 0.94 || (candMaxTw - candMinTw) > maxDiff) break;
                 grp.push(cand);
                 grpMaxTw = candMaxTw;
@@ -162,13 +162,13 @@ class TableStackAlignScript(BaseTableScript):
             }
             var targetRows = built.rowsOut;
             var groupTargetTw = built.twMax;
-            if (groupTargetTw <= grpMinUsable * 0.86 && groupTargetTw <= grpMinUsable - 12){
+            if (groupTargetTw <= grpMinUsable * 0.94 && groupTargetTw <= grpMinUsable - 12 && (built.twMax - grpMinTw) <= 20){
                 for (var g2b = 0; g2b < grp.length; g2b++){
                     var nc2 = snapW[g2b].length;
                     var sumRow = 0;
                     for (var c9b = 0; c9b < nc2; c9b++) sumRow += targetRows[g2b][c9b];
                     var padLast = groupTargetTw - sumRow;
-                    if (padLast > 0.1) targetRows[g2b][nc2 - 1] += padLast;
+                    if (padLast > 0.1 && padLast <= 14) targetRows[g2b][nc2 - 1] += padLast;
                     for (var c10 = 0; c10 < nc2; c10++){
                         if (Math.abs(grp[g2b].tb.columns[c10].width - targetRows[g2b][c10]) > 0.2){
                             try { grp[g2b].tb.columns[c10].width = targetRows[g2b][c10]; } catch (eAW) {}

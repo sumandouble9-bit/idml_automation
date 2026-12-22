@@ -97,6 +97,41 @@ class TestOutputIntegrityAndHealthMonitor(unittest.TestCase):
             self.assertTrue((rej_root / "pdf_files" / "book_bad.pdf").exists())
             self.assertTrue(Path(str(dest) + ".reasons.txt").exists())
 
+    def test_rejects_when_heading_phrase_like_preface_to_second_edition_is_truncated(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = _make_idml(
+                root / "src.idml",
+                [
+                    ("ParagraphStyle/chapter_name", "PREFACE TO THE SECOND EDITION"),
+                    ("ParagraphStyle/body_text", "The first edition was exhausted and a second was ordered."),
+                ],
+            )
+            out_trunc = _make_idml(
+                root / "out.idml",
+                [
+                    ("ParagraphStyle/chapter_name", "PREFACE"),
+                    ("ParagraphStyle/body_text", "The first edition was exhausted and a second was ordered."),
+                ],
+            )
+            out_pdf = root / "out.pdf"
+            out_pdf.write_bytes(b"%PDF-1.4\n")
+
+            reasons = gate.check_missing_text(src, out_trunc)
+            self.assertTrue(any("MISSING_HEADING_TEXT" in r for r in reasons), f"Expected MISSING_HEADING_TEXT, got {reasons}")
+            rej_root = root / "rejected_files"
+            dest = gate.route_to_reject_folder(
+                reject_root=rej_root,
+                base_name="book_preface_trunc",
+                reasons=reasons,
+                idml_paths=[out_trunc],
+                pdf_paths=[out_pdf],
+            )
+            self.assertTrue(dest.exists())
+            self.assertTrue((rej_root / "pdf_files" / "book_preface_trunc.pdf").exists())
+            self.assertFalse(out_trunc.exists())
+            self.assertFalse(out_pdf.exists())
+
     def test_rejects_when_overset_or_table_cell_overset_remains(self):
         reasons = gate.check_overset_metrics({"overset_left": 1, "cell_overset": 6, "unresolved_jams": []})
         self.assertEqual(len(reasons), 2)
