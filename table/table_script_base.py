@@ -61,6 +61,67 @@ class BaseTableScript:
         return out;
     }'''
 
+    BLOCK_INDENT_JS = r'''    function surroundingBlockIndent(tb, usableW){
+        var res = { li: 0, ri: 0 };
+        try {
+            var st = tb.storyOffset.parentStory;
+            var tp = tb.storyOffset.paragraphs[0];
+            var tpIdx = tp.index;
+            var paras = st.paragraphs;
+            var pos = -1;
+            for (var pi = 0; pi < paras.length; pi++){
+                if (paras[pi].index === tpIdx){ pos = pi; break; }
+            }
+            if (pos <= 0) return res;
+            function findAdj(dir){
+                var idx = pos + dir;
+                while (idx >= 0 && idx < paras.length){
+                    var pr = paras[idx];
+                    var txt = "";
+                    try { txt = String(pr.contents).replace(/[\s\u00a0\r\n\u2028\ufeff]+/g, ""); } catch (eT) {}
+                    if (txt.length > 0) return pr;
+                    idx += dir;
+                }
+                return null;
+            }
+            function isHeadPara(pr){
+                try {
+                    var sn = String(pr.appliedParagraphStyle.name).toLowerCase();
+                    return (sn.indexOf("chap") >= 0 || sn.indexOf("head") >= 0 || sn.indexOf("title") >= 0 || sn.indexOf("toc") >= 0);
+                } catch (e) { return false; }
+            }
+            function isBlockStyle(pr){
+                try {
+                    var sn = String(pr.appliedParagraphStyle.name).toLowerCase();
+                    if (/^block_\d+$/.test(sn)) return false;
+                    return (sn.indexOf("quote") >= 0 || sn.indexOf("block") >= 0 || sn.indexOf("extract") >= 0 ||
+                            sn.indexOf("footnote") >= 0 || sn.indexOf("verse") >= 0 || sn.indexOf("poem") >= 0 ||
+                            sn.indexOf("indent") >= 0);
+                } catch (e) { return false; }
+            }
+            var prevP = findAdj(-1);
+            if (!prevP || isHeadPara(prevP)) return res;
+            var prevLI = 0, prevRI = 0;
+            try { prevLI = prevP.leftIndent || 0; } catch (e1) {}
+            try { prevRI = prevP.rightIndent || 0; } catch (e2) {}
+            if (prevLI < 12) return res;
+
+            var nextP = findAdj(1);
+            var nextLI = 0;
+            if (nextP && !isHeadPara(nextP)){
+                try { nextLI = nextP.leftIndent || 0; } catch (e3) {}
+            }
+            if (!(nextLI >= 12 || isBlockStyle(prevP))) return res;
+
+            var bLI = (nextLI >= 12) ? Math.min(prevLI, nextLI) : prevLI;
+            var maxAllow = (usableW && usableW > 120) ? usableW * 0.42 : 130;
+            if (bLI > maxAllow) bLI = maxAllow;
+            res.li = (bLI >= 12) ? bLI : 0;
+            res.ri = (prevRI > 0 && prevRI < maxAllow) ? prevRI : 0;
+        } catch (eBI) {}
+        return res;
+    }'''
+
     @staticmethod
     def fast_wrap(body_js: str) -> str:
         """Wrap ExtendScript body in fast no-redraw / single-undo-step harness."""

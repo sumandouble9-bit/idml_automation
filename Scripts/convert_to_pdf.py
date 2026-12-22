@@ -439,6 +439,16 @@ def _convert_single_idml_impl(app, idml_path: Path, output_pdf_path: Path) -> di
             app.DoScript("app.activeDocument.recompose();", JS)
         except Exception:
             pass
+        try:
+            import overset_resolve
+            _ov_b_a, _ov_b_l, _ov_b_j = overset_resolve.run(app)
+            if _ov_b_a or _ov_b_l:
+                overset_left = max(overset_left, int(_ov_b_l or 0))
+                if _ov_b_j:
+                    unresolved_jams.extend(j for j in _ov_b_j if str(j).startswith(("UNRESOLVED", "ABORT")))
+                print(f"      [Overset post-borders] added={_ov_b_a}, left={_ov_b_l}")
+        except Exception:
+            pass
     except Exception as e_bs:
         print(f"      [Table borders] skipped: {e_bs}")
 

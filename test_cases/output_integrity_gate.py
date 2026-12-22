@@ -54,6 +54,61 @@ def extract_heading_bigrams(idml_path: Path) -> List[Tuple[str, str]]:
 
 _FRONTMATTER_NAV_STYLES = ("toc_normaltext", "content_ch", "part_contents_text", "toc_bold", "toc_")
 _NAV_LANDMARK_RE = re.compile(r"(?:titlecopyright|copyrightcontents|start\s+of\s+content|double\s*9\s*books)", re.I)
+_PLACEHOLDER_RE = re.compile(r"###\s*insert\b[^#]*?###", re.I)
+_CHAINED_CH_LINE_RE = re.compile(r"^(?:chapter|part|book|section)\s+(?:[ivxlcdm]+|\d+)\b", re.I)
+_CHAINED_CH_CONCAT_RE = re.compile(r"(?:CHAPTER|PART|BOOK|SECTION)\s+(?:[IVXLCDM]+|\d+)\s+[A-Z]")
+
+
+def _psr_break_lines(psr_seg: str) -> List[str]:
+    """Return non-empty normalized text lines split across ``<Br />`` inside a ParagraphStyleRange."""
+    lines: List[str] = []
+    for chunk in re.split(r"<Br\s*/>", psr_seg):
+        runs = re.findall(r"<Content>(.*?)</Content>", chunk, re.S)
+        if not runs:
+            continue
+        txt = re.sub(r"\s+", " ", html.unescape("".join(runs))).strip()
+        if txt:
+            lines.append(txt)
+    return lines
+
+
+def _collect_known_headings(xml_text: str) -> set:
+    """Collect normalized heading and TOC line strings in a story to identify Normal nav duplicates."""
+    headings = set()
+    for psr_seg in xml_text.split("</ParagraphStyleRange>"):
+        m_st = re.search(r'<ParagraphStyleRange\b[^>]*AppliedParagraphStyle="([^"]*)"', psr_seg)
+        st_low = m_st.group(1).lower() if m_st else ""
+        if any(k in st_low for k in _HEADING_STYLE_KEYS) or any(k in st_low for k in _FRONTMATTER_NAV_STYLES):
+            for ln in _psr_break_lines(psr_seg):
+                headings.add(ln.lower())
+    return headings
+
+
+def _is_nav_landmark_psr(psr_seg: str, st_low: str, known_headings: set, prev_was_nav: bool) -> bool:
+    """Return True when a non-TOC ParagraphStyleRange is an EPUB/Word navigation landmark."""
+    psr_runs = re.findall(r"<Content>(.*?)</Content>", psr_seg, re.S)
+    if not psr_runs:
+        return False
+    psr_raw = re.sub(r"\s+", " ", html.unescape("".join(psr_runs))).strip()
+    psr_low = psr_raw.lower()
+    if _NAV_LANDMARK_RE.search(psr_low.replace(" ", "")) and len(psr_low) < 2500:
+        return True
+    if not ("normal" in st_low or not st_low):
+        return False
+    if psr_low in ("cover", "title", "contents", "copyright", "about the author", "about the editor"):
+        return True
+    lines = _psr_break_lines(psr_seg)
+    if not lines:
+        return False
+    ch_lines = sum(1 for ln in lines if _CHAINED_CH_LINE_RE.match(ln))
+    if ch_lines >= 3 and len(lines) >= 3 and max(len(ln) for ln in lines) < 180:
+        return True
+    if len(psr_raw) < 4000 and len(_CHAINED_CH_CONCAT_RE.findall(psr_raw)) >= 3:
+        if not re.search(r"[a-z]{3,}\.\s+[A-Z][a-z]{2,}", psr_raw):
+            return True
+    if known_headings and (len(lines) >= 2 or prev_was_nav) and all(ln.lower() in known_headings for ln in lines):
+        return True
+    return False
 
 
 def extract_idml_story_tokens(idml_path: Path, exclude_toc_and_nav: bool = True) -> List[List[str]]:
@@ -76,26 +131,27 @@ def extract_idml_story_tokens(idml_path: Path, exclude_toc_and_nav: bool = True)
                 r" \1",
                 xml_text,
             )
+            known_headings = _collect_known_headings(xml_text) if exclude_toc_and_nav else set()
+            prev_was_nav = False
             tokens: List[str] = []
             for psr_seg in xml_text.split("</ParagraphStyleRange>"):
                 if exclude_toc_and_nav:
                     m_st = re.search(r'<ParagraphStyleRange\b[^>]*AppliedParagraphStyle="([^"]*)"', psr_seg)
                     st_low = m_st.group(1).lower() if m_st else ""
                     if any(k in st_low for k in _FRONTMATTER_NAV_STYLES):
+                        prev_was_nav = True
                         continue
-                    psr_runs = re.findall(r"<Content>(.*?)</Content>", psr_seg, re.S)
-                    if psr_runs:
-                        psr_txt = re.sub(r"\s+", " ", html.unescape("".join(psr_runs))).strip().lower()
-                        if ("normal" in st_low or not st_low) and psr_txt in ("cover", "title", "contents", "copyright", "about the author", "about the editor"):
-                            continue
-                        if _NAV_LANDMARK_RE.search(psr_txt.replace(" ", "")) and len(psr_txt) < 2500:
-                            continue
+                    if _is_nav_landmark_psr(psr_seg, st_low, known_headings, prev_was_nav):
+                        prev_was_nav = True
+                        continue
+                    if psr_seg.strip():
+                        prev_was_nav = False
                 cell_split = re.sub(r"</(?:Cell|Row|Table)>|<Br\s*/>", "\x00", psr_seg)
                 for seg in cell_split.split("\x00"):
                     runs = re.findall(r"<Content>(.*?)</Content>", seg, re.S)
                     if not runs:
                         continue
-                    txt = html.unescape("".join(runs))
+                    txt = _PLACEHOLDER_RE.sub(" ", html.unescape("".join(runs)))
                     for w in _WORD_RE.findall(txt):
                         tok = w.lower().strip("'")
                         if tok:

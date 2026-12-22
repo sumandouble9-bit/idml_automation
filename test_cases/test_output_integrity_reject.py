@@ -156,6 +156,73 @@ class TestOutputIntegrityAndHealthMonitor(unittest.TestCase):
             self.assertTrue((rej_root / "pdf_files" / "book_ov.pdf").exists())
             self.assertIn("OVERSET_TABLE_CELLS=6", Path(str(dest) + ".reasons.txt").read_text(encoding="utf-8"))
 
+    def test_ignores_insert_image_placeholders_while_preserving_body_check(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src_paras = [
+                ("ParagraphStyle/Normal", f"###Insert img_images_pl2-{i:03d}.jpeg here###")
+                for i in range(1, 25)
+            ] + [
+                ("ParagraphStyle/body_text", "The temple images in South India are carved in stone."),
+            ]
+            out_ok = _make_idml(
+                root / "out_ok.idml",
+                [("ParagraphStyle/body_text", "The temple images in South India are carved in stone.")],
+            )
+            src = _make_idml(root / "src.idml", src_paras)
+            self.assertEqual(gate.check_missing_text(src, out_ok), [])
+
+            out_lost_body = _make_idml(
+                root / "out_lost.idml",
+                [("ParagraphStyle/body_text", "Unrelated filler text.")],
+            )
+            self.assertTrue(gate.check_missing_text(src, out_lost_body))
+
+    def test_ignores_chained_normal_nav_landmark_while_catching_dropped_prose(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = _make_idml(
+                root / "src.idml",
+                [
+                    ("ParagraphStyle/toc_normaltext", "CHAPTER X THE PHONOGRAPH</Content><Br /><Content>CHAPTER XI THE LAMP"),
+                    (
+                        "ParagraphStyle/Normal",
+                        "CHAPTER X THE PHONOGRAPH</Content><Br />"
+                        "<Content>CHAPTER XI THE LAMP</Content><Br />"
+                        "<Content>CHAPTER XII MENLO PARK</Content><Br />"
+                        "<Content>CHAPTER XIII FILAMENT MATERIAL",
+                    ),
+                    ("ParagraphStyle/Normal", "INTRODUCTION TO THE APPENDIX</Content><Br /><Content>APPENDIX"),
+                    ("ParagraphStyle/chapter_name", "CHAPTER X THE PHONOGRAPH"),
+                    ("ParagraphStyle/chapter_name", "INTRODUCTION TO THE APPENDIX"),
+                    ("ParagraphStyle/chapter_name", "APPENDIX"),
+                    ("ParagraphStyle/body_text", "Edison built the phonograph in his workshop at Menlo Park."),
+                ],
+            )
+            out_ok = _make_idml(
+                root / "out_ok.idml",
+                [
+                    ("ParagraphStyle/chapter_name", "CHAPTER X THE PHONOGRAPH"),
+                    ("ParagraphStyle/chapter_name", "INTRODUCTION TO THE APPENDIX"),
+                    ("ParagraphStyle/chapter_name", "APPENDIX"),
+                    ("ParagraphStyle/body_text", "Edison built the phonograph in his workshop at Menlo Park."),
+                ],
+            )
+            self.assertEqual(gate.check_missing_text(src, out_ok), [])
+
+            src_with_lost_prose = _make_idml(
+                root / "src_prose.idml",
+                [
+                    ("ParagraphStyle/Normal", "Chapter 1 explains the early patents. Chapter 2 details Menlo Park experiments. Chapter 3 covers incandescent lighting."),
+                    ("ParagraphStyle/body_text", "Other surviving content."),
+                ],
+            )
+            out_lost_prose = _make_idml(
+                root / "out_prose.idml",
+                [("ParagraphStyle/body_text", "Other surviving content.")],
+            )
+            self.assertTrue(gate.check_missing_text(src_with_lost_prose, out_lost_prose))
+
     def test_health_monitor_triggers_restart_below_5pct_during_active_step(self):
         mon = InDesignHealthMonitor(cpu_threshold_pct=5.0, poll_interval_s=0.25, low_cpu_streak=2, startup_grace_s=0.0)
         seq = mon.begin_step("test_step")

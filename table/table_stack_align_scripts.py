@@ -219,7 +219,7 @@ class TableStackAlignScript(BaseTableScript):
     doc.viewPreferences.rulerOrigin = RulerOrigin.SPREAD_ORIGIN;
     var facing = doc.documentPreferences.facingPages;
 
-''' + self.MARGIN_WIDTH_JS + r'''
+''' + self.MARGIN_WIDTH_JS + "\n" + self.BLOCK_INDENT_JS + r'''
     function usableWidthFor(tb){
         var w = 0;
         try {
@@ -262,6 +262,11 @@ class TableStackAlignScript(BaseTableScript):
                 var tpara = tb.storyOffset.paragraphs[0];
                 if (isStaggeredVerseTable(tb)){
                     try { tpara.leftIndent = surroundingVerseIndent(tb); } catch (eVI) {}
+                    continue;
+                }
+                var blkS = surroundingBlockIndent(tb, usable);
+                if (blkS.li > 0){
+                    try { tpara.leftIndent = blkS.li; } catch (eBLIS) {}
                     continue;
                 }
                 if (leftover >= 12 && tw <= usable * 0.94 && fastOsCount(tb) === 0){

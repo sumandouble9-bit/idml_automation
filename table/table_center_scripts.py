@@ -25,7 +25,7 @@ class TableCenterScript(BaseTableScript):
     var TABLE_GAP = 4.5;
     try { var _bs = doc.paragraphStyles.itemByName("body_text"); if (_bs.isValid) TABLE_GAP = _bs.spaceBefore + _bs.spaceAfter; } catch (eGap) {}
 
-''' + self.MARGIN_WIDTH_JS + r'''
+''' + self.MARGIN_WIDTH_JS + "\n" + self.BLOCK_INDENT_JS + r'''
     function usableWidthFor(tb){
         var w = 0;
         try {
@@ -310,15 +310,17 @@ class TableCenterScript(BaseTableScript):
                     try { if (tb0.cells[c0].allGraphics.length > 0) hasImg = true; } catch (eH) {}
                 }
                 if (hasImg) continue;
-                var usable0 = usableWidthFor(tb0);
+                var fullUsable0 = usableWidthFor(tb0);
                 var pgName0 = "";
                 try {
                     var _pg0 = tb0.storyOffset.parentTextFrames[0].parentPage;
                     if (_pg0 && _pg0.isValid) pgName0 = String(_pg0.name);
                     var _mw0 = marginWidth(_pg0);
-                    if (_mw0 > 0 && usable0 > _mw0) usable0 = _mw0;
+                    if (_mw0 > 0 && fullUsable0 > _mw0) fullUsable0 = _mw0;
                 } catch (eMW) {}
-                metaList.push({ tb: tb0, usable: usable0, pageName: pgName0 });
+                var blk0 = surroundingBlockIndent(tb0, fullUsable0);
+                var usable0 = Math.max(80, fullUsable0 - blk0.li - blk0.ri);
+                metaList.push({ tb: tb0, usable: usable0, pageName: pgName0, blockLI: blk0.li, blockRI: blk0.ri });
             } catch (eM) {}
         }
         if (metaList.length === 0) continue;
@@ -404,12 +406,38 @@ class TableCenterScript(BaseTableScript):
             var tb = metaList[m3].tb;
             var usable = metaList[m3].usable;
             var pgName = metaList[m3].pageName;
+            var blockLI = metaList[m3].blockLI || 0;
             try {
                 try {
                     var _pgCur = tb.storyOffset.parentTextFrames[0].parentPage;
                     if (_pgCur && _pgCur.isValid) pgName = String(_pgCur.name);
                 } catch (ePg) {}
                 var tw = tblWidth(tb);
+                if (blockLI > 0 && tw > usable + 0.5 && tb.columns.length > 0 && osCount(tb) === 0){
+                    var snapBlkW = [];
+                    for (var bw = 0; bw < tb.columns.length; bw++) snapBlkW.push(tb.columns[bw].width);
+                    var excess = tw - usable;
+                    var maxC = 0;
+                    for (var bw2 = 1; bw2 < tb.columns.length; bw2++){
+                        if (tb.columns[bw2].width > tb.columns[maxC].width) maxC = bw2;
+                    }
+                    if (tb.columns[maxC].width - excess >= 48){
+                        try { tb.columns[maxC].width -= excess; st.recompose(); } catch (eBShrink) {}
+                    } else {
+                        var bScale = usable / tw;
+                        for (var bw3 = 0; bw3 < tb.columns.length; bw3++){
+                            try { tb.columns[bw3].width = Math.max(14, tb.columns[bw3].width * bScale); } catch (eBSc) {}
+                        }
+                        try { st.recompose(); } catch (eBRec) {}
+                    }
+                    if (osCount(tb) > 0){
+                        for (var bw4 = 0; bw4 < snapBlkW.length; bw4++){
+                            try { tb.columns[bw4].width = snapBlkW[bw4]; } catch (eBR) {}
+                        }
+                        try { st.recompose(); } catch (eBRec2) {}
+                    }
+                    tw = tblWidth(tb);
+                }
                 var leftover = usable - tw;
 
                 try { tb.spaceBefore = TABLE_GAP; } catch (eSB) {}
@@ -454,12 +482,14 @@ class TableCenterScript(BaseTableScript):
                             try { tb.rows[0].cells[0].leftInset = 0; } catch (eLI0) {}
                         }
                     } catch (eSVW) {}
+                } else if (blockLI > 0) {
+                    try { tpara.leftIndent = blockLI; } catch (eBLI) {}
                 } else if (leftover >= MIN_SPACE && tw <= usable * 0.94 && osCount(tb) === 0) {
                     try { tpara.leftIndent = leftover / 2; centered++; } catch (eI) {}
                 } else {
                     try { tpara.leftIndent = 0; } catch (eI0) {}
                 }
-                if (!isStaggeredVerseTable(tb) && leftover >= MIN_SPACE && tw <= usable * 0.94 && osCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 4) {
+                if (blockLI === 0 && !isStaggeredVerseTable(tb) && leftover >= MIN_SPACE && tw <= usable * 0.94 && osCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 4) {
                     try {
                         stGroupList.push({
                             tb: tb, tpara: tpara, usable: usable, pageName: pgName,

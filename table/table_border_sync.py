@@ -379,6 +379,114 @@ class TableBorderSynchronizer:
             }} catch (eSV) {{ return false; }}
         }}
 
+        function surroundingBlockLeftIndent(tb) {{
+            try {{
+                var st = tb.storyOffset.parentStory;
+                var tp = tb.storyOffset.paragraphs[0];
+                var tpIdx = tp.index;
+                var paras = st.paragraphs;
+                var pos = -1;
+                for (var pi = 0; pi < paras.length; pi++) {{
+                    if (paras[pi].index === tpIdx) {{ pos = pi; break; }}
+                }}
+                if (pos <= 0) return 0;
+                function findAdj(dir) {{
+                    var idx = pos + dir;
+                    while (idx >= 0 && idx < paras.length) {{
+                        var pr = paras[idx];
+                        var txt = "";
+                        try {{ txt = String(pr.contents).replace(/[\\s\\u00a0\\r\\n\\u2028\\ufeff]+/g, ""); }} catch (eT) {{}}
+                        if (txt.length > 0) return pr;
+                        idx += dir;
+                    }}
+                    return null;
+                }}
+                function isHead(pr) {{
+                    try {{
+                        var sn = String(pr.appliedParagraphStyle.name).toLowerCase();
+                        return (sn.indexOf("chap") >= 0 || sn.indexOf("head") >= 0 || sn.indexOf("title") >= 0 || sn.indexOf("toc") >= 0);
+                    }} catch (e) {{ return false; }}
+                }}
+                function isBlkSty(pr) {{
+                    try {{
+                        var sn = String(pr.appliedParagraphStyle.name).toLowerCase();
+                        if (/^block_\\d+$/.test(sn)) return false;
+                        return (sn.indexOf("quote") >= 0 || sn.indexOf("block") >= 0 || sn.indexOf("extract") >= 0 ||
+                                sn.indexOf("footnote") >= 0 || sn.indexOf("verse") >= 0 || sn.indexOf("poem") >= 0 ||
+                                sn.indexOf("indent") >= 0);
+                    }} catch (e) {{ return false; }}
+                }}
+                var prevP = findAdj(-1);
+                if (!prevP || isHead(prevP)) return 0;
+                var prevLI = 0;
+                try {{ prevLI = prevP.leftIndent || 0; }} catch (e1) {{}}
+                if (prevLI < 12) return 0;
+                var nextP = findAdj(1);
+                var nextLI = 0;
+                if (nextP && !isHead(nextP)) {{
+                    try {{ nextLI = nextP.leftIndent || 0; }} catch (e2) {{}}
+                }}
+                if (!(nextLI >= 12 || isBlkSty(prevP))) return 0;
+                var bLI = (nextLI >= 12) ? Math.min(prevLI, nextLI) : prevLI;
+                if (bLI > 130) bLI = 130;
+                return (bLI >= 12) ? bLI : 0;
+            }} catch (eBL) {{ return 0; }}
+        }}
+
+        function padBorderedTableCells(tb, stObj) {{
+            try {{
+                var os0 = 0;
+                for (var ci0 = 0; ci0 < tb.cells.length; ci0++) {{
+                    try {{ if (tb.cells[ci0].overflows) os0++; }} catch (e0) {{}}
+                }}
+                if (os0 > 0) return;
+                var snaps = [];
+                var changed = false;
+                for (var ci = 0; ci < tb.cells.length; ci++) {{
+                    var cl = tb.cells[ci];
+                    try {{ if (cl.allGraphics.length > 0) continue; }} catch (eG) {{}}
+                    var ot = 2, ob = 2, ol = 2, orr = 2, lns = 0;
+                    try {{ ot = cl.topInset; }} catch (e1) {{}}
+                    try {{ ob = cl.bottomInset; }} catch (e2) {{}}
+                    try {{ ol = cl.leftInset; }} catch (e3) {{}}
+                    try {{ orr = cl.rightInset; }} catch (e4) {{}}
+                    try {{ lns = cl.lines.length; }} catch (e5) {{}}
+                    snaps.push({{ cl: cl, ot: ot, ob: ob, ol: ol, orr: orr, lns: lns }});
+                    if (ot < 3.0) {{ try {{ cl.topInset = 3.0; changed = true; }} catch (eST1) {{}} }}
+                    if (ob < 3.0) {{ try {{ cl.bottomInset = 3.0; changed = true; }} catch (eST2) {{}} }}
+                    if (ol < 3.5) {{ try {{ cl.leftInset = 3.5; changed = true; }} catch (eST3) {{}} }}
+                    if (orr < 3.5) {{ try {{ cl.rightInset = 3.5; changed = true; }} catch (eST4) {{}} }}
+                }}
+                if (!changed) return;
+                try {{ if (stObj) stObj.recompose(); }} catch (eRecP) {{}}
+                var reverted = false;
+                for (var si = 0; si < snaps.length; si++) {{
+                    var rec = snaps[si];
+                    var bad = false;
+                    try {{
+                        if (rec.cl.overflows) bad = true;
+                        else if (rec.lns > 0 && rec.cl.lines.length > rec.lns) bad = true;
+                    }} catch (eChk) {{ bad = true; }}
+                    if (bad) {{
+                        try {{ rec.cl.leftInset = rec.ol; rec.cl.rightInset = rec.orr; }} catch (eRLR) {{}}
+                        reverted = true;
+                    }}
+                }}
+                if (reverted) {{
+                    try {{ if (stObj) stObj.recompose(); }} catch (eRecP2) {{}}
+                    for (var si2 = 0; si2 < snaps.length; si2++) {{
+                        var rec2 = snaps[si2];
+                        var stillOs = false;
+                        try {{ if (rec2.cl.overflows) stillOs = true; }} catch (eChk2) {{}}
+                        if (stillOs) {{
+                            try {{ rec2.cl.topInset = rec2.ot; rec2.cl.bottomInset = rec2.ob; }} catch (eRTB) {{}}
+                        }}
+                    }}
+                    try {{ if (stObj) stObj.recompose(); }} catch (eRecP3) {{}}
+                }}
+            }} catch (ePad) {{}}
+        }}
+
         function resolveTable(stObj, pathArr) {{
             if (!pathArr || pathArr.length === 0) return null;
             var cur = stObj.tables[pathArr[0]];
@@ -637,7 +745,7 @@ class TableBorderSynchronizer:
                     if (!cmd.nested && cmd.c === 0 && !isStaggeredVerseTable(tb)) {{
                         try {{
                             var tp0 = tb.storyOffset.paragraphs[0];
-                            if (tp0 && tp0.isValid) tp0.leftIndent = 0;
+                            if (tp0 && tp0.isValid) tp0.leftIndent = surroundingBlockLeftIndent(tb);
                         }} catch (eLI0) {{}}
                     }}
                 }} else if (cmd.mode === "uniform") {{
@@ -653,10 +761,12 @@ class TableBorderSynchronizer:
                         applyOuterBorders(tb, e[0], e[1], e[2], e[3]);
                     }};
                     applyU();
+                    padBorderedTableCells(tb, stObj);
                     applied += tb.cells.length;
                     if (!cmd.nested) applySplitPageBorders(tb, splitStrokePt, stObj, applyU, cmd.acols);
                 }} else if (cmd.mode === "banded") {{
                     applyBandedEdges(tb, cmd);
+                    padBorderedTableCells(tb, stObj);
                     if (!cmd.nested) applySplitPageBorders(tb, splitStrokePt, stObj, function() {{ applyBandedEdges(tb, cmd); }}, cmd.acols);
                     applied += tb.cells.length;
                 }}
