@@ -91,9 +91,21 @@ def is_chapter_heading(psr: ET.Element, prev_psr: ET.Element = None) -> bool:
     if "chapter_name01" in style:
         return True
 
-    # Heading text matches chapter/part prefix or standalone section heading
+    if any(k in style for k in ("body", "quote", "footnote", "extract", "normal", "noindent", "biblio", "caption")):
+        return False
+
+    # Heading text matches chapter/part prefix or standalone section heading (never long prose sentences)
     if CHAPTER_PREFIX_RE.match(txt):
-        return True
+        is_prose_sentence = (
+            len(txt) > 100
+            or (
+                len(txt) > 40
+                and bool(re.match(r"^\s*(?:section|chapter|part|act|secci[oó]n|parte|cap[ií]tulo|acto)\s+(?:\d+|[ivxlcdm]+)\s+[a-z]{3,}", txt, re.I))
+            )
+            or (len(txt) > 65 and "." in txt[:-1] and not re.match(r"^\s*(?:chapter|cap[ií]tulo|part|parte|book|libro)\s+[ivxlcdm0-9]+\.", txt, re.I))
+        )
+        if not is_prose_sentence:
+            return True
     if STANDALONE_HEADINGS_RE.match(txt):
         if any(k in style for k in HEADING_STYLE_KEYS):
             return True

@@ -499,7 +499,7 @@ class EpubInjector:
         self.app.DoScript(js.export_js(clean_output_idml), JS_LANG)
         self._log(f"Exported To: {output_idml}")
 
-    def _process_file(self, filename):
+    def _process_file(self, filename, monitor=None):
         """Run the full injection pipeline for one IDML; return True when finished (or deliberately skipped)."""
         idml_path = os.path.join(self.input_dir, filename)
         base_name = os.path.splitext(filename)[0]
@@ -526,16 +526,23 @@ class EpubInjector:
         self._log(f"\n--- Document: {filename} ---")
         self._log(f"Image Folder: {current_image_folder}")
 
-        input_pages = self._open_document(idml_path)
-        print(f"Input pages: {input_pages}")
-        self._log(f"Input pages: {input_pages}")
+        def _run_indesign_phases():
+            input_pages = self._open_document(idml_path)
+            print(f"Input pages: {input_pages}")
+            self._log(f"Input pages: {input_pages}")
 
-        fail_count = self._inject_images(clean_base, current_image_folder, doc_temp_dir)
-        self._run_caption_passes(caption_map, caption_styles)
-        self._run_layout_passes()
-        self._resolve_overset(base_name, filename)
-        self._finalize_layout(input_pages, clean_base)
-        self._export(output_idml, fail_count)
+            fail_count = self._inject_images(clean_base, current_image_folder, doc_temp_dir)
+            self._run_caption_passes(caption_map, caption_styles)
+            self._run_layout_passes()
+            self._resolve_overset(base_name, filename)
+            self._finalize_layout(input_pages, clean_base)
+            self._export(output_idml, fail_count)
+
+        if monitor is not None:
+            with monitor.watch_step(f"inject:{filename}"):
+                _run_indesign_phases()
+        else:
+            _run_indesign_phases()
         old_inj = os.path.join(self.output_idml_dir, f"{clean_base}_injected.idml")
         if os.path.exists(old_inj) and os.path.abspath(old_inj) != os.path.abspath(output_idml):
             try:
@@ -547,7 +554,9 @@ class EpubInjector:
 
     def _handle_doc_error(self, filename, retry_counts, exc):
         """React to a per-document failure; return True to retry the file, False to move on."""
-        if not is_rpc_error(exc):
+        from book_workflow.core.indesign_health_monitor import get_health_monitor
+        mon = get_health_monitor()
+        if not is_rpc_error(exc) and mon.restart_count == 0:
             print(f"[!] Error processing {filename}: {exc}", flush=True)
             self._log(f"ERROR on {filename}: {exc}")
             return False
@@ -596,6 +605,8 @@ class EpubInjector:
         ]
         print(f"Found {len(idml_files)} IDML file(s). Starting batch process...")
 
+        from book_workflow.core.indesign_health_monitor import get_health_monitor
+        monitor = get_health_monitor()
         retry_counts = {}
         _total = len(idml_files)
         for _i, filename in enumerate(idml_files, 1):
@@ -603,7 +614,7 @@ class EpubInjector:
             retry_counts.setdefault(filename, 0)
             while True:
                 try:
-                    self._process_file(filename)
+                    self._process_file(filename, monitor=monitor)
                     break
                 except Exception as doc_err:
                     if not self._handle_doc_error(filename, retry_counts, doc_err):

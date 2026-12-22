@@ -14,12 +14,14 @@ class VerticalAlignStage(WorkflowStage):
         self.paths.valign_dir.mkdir(parents=True, exist_ok=True)
 
         from bottom_align_text import vertical_bottom_align as vba
+        from ..core.indesign_health_monitor import get_health_monitor, launch_fresh_indesign
         app = vba._connect()
         if app is None:
             print("       [!] Could not connect to Adobe InDesign.")
             result.record(False, "InDesign connection failed")
             return result
 
+        monitor = get_health_monitor()
         total = len(books)
         for i, book in enumerate(books, 1):
             if not book.path.exists():
@@ -28,10 +30,21 @@ class VerticalAlignStage(WorkflowStage):
                 continue
             out_file = self.paths.valign_dir / f"{book.stem}_valign.idml"
             print(f"\n[{i}/{total}] Aligning: {book.path.name} -> vertical_bottom_align/{out_file.name}")
-            try:
-                vba.process_idml(app, str(book.path), str(out_file))
-                result.record(True)
-            except Exception as exc:
-                print(f"       [!] Error aligning {book.stem}: {exc}")
-                result.record(False, str(exc))
+            for attempt in range(2):
+                try:
+                    with monitor.watch_step(f"valign:{book.stem}"):
+                        vba.process_idml(app, str(book.path), str(out_file))
+                    result.record(True)
+                    break
+                except Exception as exc:
+                    if attempt == 0:
+                        print(f"       [!] Vertical-align interrupted ({exc}); restarting InDesign and retrying...", flush=True)
+                        try:
+                            app = launch_fresh_indesign()
+                            continue
+                        except Exception:
+                            pass
+                    print(f"       [!] Error aligning {book.stem}: {exc}")
+                    result.record(False, str(exc))
+                    break
         return result

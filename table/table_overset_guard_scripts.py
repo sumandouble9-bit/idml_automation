@@ -26,7 +26,10 @@ class TableOversetGuardScript(BaseTableScript):
         else { l = pb[1]+mp.left; r = pb[3]-mp.right; }
         return r - l;
     }
+''' + self.COLLECT_TABLES_JS + r'''
     function usableWidthFor(tb){
+        var nw = nestedUsableWidth(tb);
+        if (nw > 0) return nw;
         var w = 0;
         try {
             var tf = tb.storyOffset.parentTextFrames[0];
@@ -39,7 +42,7 @@ class TableOversetGuardScript(BaseTableScript):
         } catch (eT) {}
         return (!w || w <= 0) ? 324 : w;
     }
-    function isTablePlaced(tb){ try { return (tb.storyOffset.parentTextFrames.length > 0); } catch (e) { return false; } }
+    function isTablePlaced(tb){ return isTablePlacedAny(tb); }
     function hasAnyImg(tb){
         try {
             var gArr = tb.cells.everyItem().allGraphics;
@@ -127,7 +130,7 @@ class TableOversetGuardScript(BaseTableScript):
             var need = needyCols(tb);
             if (need.length === 0) break;
             var slack = usable - tblWidth(tb);
-            if (slack > 0.5 && tb.columns.length > 1){
+            if (slack > 0.5 && tb.columns.length >= 1){
                 var shareS = Math.min(6, slack) / need.length;
                 for (var i = 0; i < need.length; i++){ try { tb.columns[need[i]].width += shareS; } catch (eS) {} }
                 try { st.recompose(); } catch (eRS) {}
@@ -202,11 +205,12 @@ class TableOversetGuardScript(BaseTableScript):
     }
 
     function normalizeTableMarginIndent(tb){
+        if (isNestedTable(tb)) return;
         try {
             var usable = usableWidthFor(tb), tw = tblWidth(tb), tpara = tb.storyOffset.paragraphs[0];
             try { tpara.firstLineIndent = 0; tpara.rightIndent = 0; tpara.justification = Justification.LEFT_ALIGN; } catch (eJ) {}
             var leftover = usable - tw;
-            if (leftover > 4 && tw <= usable * 0.68){
+            if (leftover > 4 && tw <= usable * 0.84){
                 var curLI = 0; try { curLI = tpara.leftIndent; } catch (eC) {}
                 if (curLI <= 0.1 || curLI + tw > usable + 0.25){ try { tpara.leftIndent = leftover / 2; } catch (eL) {} }
             } else { try { tpara.leftIndent = 0; } catch (eL0) {} }
@@ -216,8 +220,7 @@ class TableOversetGuardScript(BaseTableScript):
     var before = 0, after = 0, tblFixed = 0;
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
-        var stTables = null;
-        try { stTables = st.tables; } catch (eT0) { continue; }
+        var stTables = allStoryTables(st);
         if (!stTables || stTables.length === 0) continue;
         for (var t = 0; t < stTables.length; t++){
             var tb = stTables[t];
@@ -265,14 +268,6 @@ class TableOversetGuardScript(BaseTableScript):
                 }
                 try { st.recompose(); } catch (eRec4) {}
                 if (fastOsCount(tb) > 0) rebalanceTableCols(tb, st, 80);
-                var szSteps = [9.0, 8.5, 8.0];
-                for (var si = 0; si < szSteps.length && fastOsCount(tb) > 0; si++){
-                    for (var ci5 = 0; ci5 < tb.cells.length; ci5++){
-                        var c5 = tb.cells[ci5];
-                        try { if (c5.overflows){ c5.texts[0].pointSize = szSteps[si]; c5.texts[0].leading = szSteps[si] + 1.5; } } catch (eC5) {}
-                    }
-                    try { st.recompose(); } catch (eRec5) {}
-                }
             }
             normalizeTableMarginIndent(tb);
             after += fastOsCount(tb);

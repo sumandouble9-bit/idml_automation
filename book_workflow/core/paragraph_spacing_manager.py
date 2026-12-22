@@ -160,6 +160,71 @@ def normalize_trailing_breaks(psr: ET.Element) -> int:
     return removed
 
 
+def _collapse_consecutive_internal_brs(psr: ET.Element) -> int:
+    """Collapse consecutive blank <Br /> breaks inside a body/block ParagraphStyleRange."""
+    removed = 0
+    for csr in list(psr):
+        if _lname(csr.tag) != "CharacterStyleRange":
+            continue
+        prev_was_br = False
+        for k in list(csr):
+            t = _lname(k.tag)
+            if t == "Properties":
+                continue
+            if t == "Br":
+                if prev_was_br:
+                    csr.remove(k)
+                    removed += 1
+                else:
+                    prev_was_br = True
+            elif t == "Content":
+                clean_t = (k.text or "").replace("\u2028", "").replace("\ufeff", "").replace("\xa0", "").strip()
+                if clean_t:
+                    prev_was_br = False
+    return removed
+
+
+def _remove_empty_body_spacer_psrs(story_root: ET.Element) -> int:
+    """Remove stray blank spacer PSRs sitting strictly between normal prose paragraphs."""
+    removed = 0
+    for parent in [el for el in story_root.iter() if any(_lname(c.tag) == "ParagraphStyleRange" for c in list(el))]:
+        children = list(parent)
+        to_drop = []
+        for idx, ch in enumerate(children):
+            if _lname(ch.tag) != "ParagraphStyleRange":
+                continue
+            if _is_protected_post_table_psr(ch):
+                continue
+            st = ch.attrib.get("AppliedParagraphStyle", "")
+            if not is_target_paragraph_style(st):
+                continue
+            # Require immediate non-empty body neighbors before and after so headings/front-matter spacers stay safe.
+            prev_p = next((children[j] for j in range(idx - 1, -1, -1) if _lname(children[j].tag) == "ParagraphStyleRange"), None)
+            next_p = next((children[j] for j in range(idx + 1, len(children)) if _lname(children[j].tag) == "ParagraphStyleRange"), None)
+            if prev_p is None or next_p is None:
+                continue
+            prev_st = prev_p.attrib.get("AppliedParagraphStyle", "")
+            next_st = next_p.attrib.get("AppliedParagraphStyle", "")
+            if not (is_target_paragraph_style(prev_st) and is_target_paragraph_style(next_st)):
+                continue
+            prev_txt = "".join(c.text or "" for c in prev_p.iter() if _lname(c.tag) == "Content").strip()
+            next_txt = "".join(c.text or "" for c in next_p.iter() if _lname(c.tag) == "Content").strip()
+            if not (prev_txt and next_txt) or _is_protected_post_table_psr(next_p) and (next_p.attrib.get("StartParagraph") in ("NextPage", "NextOddPage", "NextColumn")):
+                continue
+            if len(next_txt) <= 60 and next_txt.isupper():
+                continue
+            if any(_lname(e.tag) == "Table" for e in prev_p.iter()) or any(_lname(e.tag) == "Table" for e in next_p.iter()):
+                continue
+            to_drop.append(ch)
+        for ch in to_drop:
+            try:
+                parent.remove(ch)
+                removed += 1
+            except ValueError:
+                pass
+    return removed
+
+
 def apply_spacing_to_stories(story_root: ET.Element, space_before: str, space_after: str) -> Tuple[int, int]:
     """Update inline SpaceBefore/SpaceAfter overrides and trim redundant trailing breaks.
 
@@ -167,7 +232,7 @@ def apply_spacing_to_stories(story_root: ET.Element, space_before: str, space_af
         (overrides_updated, trailing_breaks_trimmed)
     """
     overrides_updated = 0
-    breaks_trimmed = 0
+    breaks_trimmed = _remove_empty_body_spacer_psrs(story_root)
 
     for psr in story_root.findall(".//ParagraphStyleRange"):
         style = psr.attrib.get("AppliedParagraphStyle", "")
@@ -182,8 +247,8 @@ def apply_spacing_to_stories(story_root: ET.Element, space_before: str, space_af
             if changed:
                 overrides_updated += 1
 
-            # Trim redundant trailing Brs on content paragraphs
-            b_rem = normalize_trailing_breaks(psr)
+            # Trim redundant trailing and consecutive internal Brs on content paragraphs
+            b_rem = normalize_trailing_breaks(psr) + _collapse_consecutive_internal_brs(psr)
             if b_rem > 0:
                 breaks_trimmed += b_rem
 

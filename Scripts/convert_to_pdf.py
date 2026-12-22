@@ -145,7 +145,14 @@ def get_justification_spacing_js(
 
 
 def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
-    """Converts a single IDML file to High Quality Print PDF."""
+    """Converts a single IDML file to High Quality Print PDF under parallel InDesign health monitoring."""
+    from book_workflow.core.indesign_health_monitor import get_health_monitor
+    with get_health_monitor().watch_step(f"pdf_export:{idml_path.stem}"):
+        return _convert_single_idml_impl(app, idml_path, output_pdf_path)
+
+
+def _convert_single_idml_impl(app, idml_path: Path, output_pdf_path: Path) -> dict:
+    """Inner implementation for convert_single_idml."""
     try:
         wf_dir = ROOT_DIR if (ROOT_DIR / "run_book_pipeline.py").exists() else ROOT_DIR.parent
         sys.path.insert(0, str(wf_dir))
@@ -348,9 +355,13 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
             print(f"      [Table cell pre-guard] {_pre_ov}")
     except Exception:
         pass
+    overset_left = 0
+    unresolved_jams = []
     try:
         import overset_resolve
         added, left, jams = overset_resolve.run(app)
+        overset_left = int(left or 0)
+        unresolved_jams = [j for j in (jams or []) if str(j).startswith(("UNRESOLVED", "ABORT"))]
         print(f"      [Overset] pages added={added}, overset left={left}, jams={len(jams)}")
         if jams:
             for jl in jams[:3]:
@@ -413,7 +424,9 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
                 pass
         try:
             import overset_resolve
-            _ov_a, _ov_l, _ = overset_resolve.run(app)
+            _ov_a, _ov_l, _ov_j = overset_resolve.run(app)
+            overset_left = int(_ov_l or 0)
+            unresolved_jams = [j for j in (_ov_j or []) if str(j).startswith(("UNRESOLVED", "ABORT"))]
             if _ov_a or _ov_l:
                 print(f"      [Overset post-stack] added={_ov_a}, left={_ov_l}")
         except Exception:
@@ -458,6 +471,36 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
     }} catch (eTrim) {{}}
 
     var pageCount = doc.pages.length;
+    var finalFrameOverset = 0;
+    var finalCellOverset = 0;
+    function _countNestedCells(tb){{
+        try {{
+            for (var _ci = 0; _ci < tb.cells.length; _ci++){{
+                var _cl = tb.cells[_ci];
+                try {{
+                    if (_cl.overflows){{
+                        var _placed = false;
+                        try {{ _placed = (_cl.insertionPoints[0].parentTextFrames.length > 0); }} catch (eP) {{}}
+                        if (_placed) finalCellOverset++;
+                    }}
+                }} catch (eOv) {{}}
+                try {{
+                    for (var _nt = 0; _nt < _cl.tables.length; _nt++) _countNestedCells(_cl.tables[_nt]);
+                }} catch (eNT) {{}}
+            }}
+        }} catch (eTB) {{}}
+    }}
+    try {{
+        for (var _qs = 0; _qs < doc.stories.length; _qs++){{
+            var _st = doc.stories[_qs];
+            for (var _qf = 0; _qf < _st.textContainers.length; _qf++){{
+                try {{ if (_st.textContainers[_qf].overflows) finalFrameOverset++; }} catch (eFO) {{}}
+            }}
+            for (var _qt = 0; _qt < _st.tables.length; _qt++){{
+                _countNestedCells(_st.tables[_qt]);
+            }}
+        }}
+    }} catch (eChk) {{}}
 
     // Save the resolved pagination back to the IDML deliverable.
     try {{ doc.exportFile(ExportFormat.INDESIGN_MARKUP, idmlFile); }} catch (eSaveIdml) {{}}
@@ -476,19 +519,33 @@ def convert_single_idml(app, idml_path: Path, output_pdf_path: Path) -> dict:
 
     doc.close(SaveOptions.NO);
 
-    "PAGES=" + pageCount;
+    "PAGES=" + pageCount + "|FRAME_OVERSET=" + finalFrameOverset + "|CELL_OVERSET=" + finalCellOverset;
     """
 
     res = app.DoScript(js_export, JS)
     pages = 0
+    final_frame_os = overset_left
+    final_cell_os = 0
     if res and "PAGES=" in str(res):
         try:
-            pages = int(str(res).split("PAGES=")[1].strip())
+            parts = dict(p.split("=", 1) for p in str(res).strip().split("|") if "=" in p)
+            pages = int(parts.get("PAGES", "0"))
+            final_frame_os = int(parts.get("FRAME_OVERSET", str(overset_left)))
+            final_cell_os = int(parts.get("CELL_OVERSET", "0"))
         except Exception:
             pass
 
     pdf_size_mb = output_pdf_path.stat().st_size / (1024 * 1024) if output_pdf_path.exists() else 0
-    return {"pages": pages, "size_mb": pdf_size_mb}
+    return {
+        "pages": pages,
+        "size_mb": pdf_size_mb,
+        "overset_left": final_frame_os,
+        "cell_overset": final_cell_os,
+        "unresolved_jams": unresolved_jams,
+    }
+
+
+LAST_BATCH_METRICS = {}
 
 
 def convert_batch(
@@ -639,6 +696,10 @@ def convert_batch(
                     except Exception:
                         pass
 
+                LAST_BATCH_METRICS[str(idml_file)] = res
+                final_idml_path = idml_file.parent / f"{pdf_base}.idml"
+                LAST_BATCH_METRICS[str(final_idml_path)] = res
+                LAST_BATCH_METRICS[pdf_base] = res
                 success_count += 1
                 break
             except Exception as e_conv:

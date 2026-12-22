@@ -256,8 +256,31 @@ class _StoryProcessor:
                 _ensure_font_prop(csr, "Palatino Linotype", point_size=9.65, leading=12)
         return True
 
+    def _is_h1_or_toc_heading(self, ptxt, pstyle):
+        """True if heading is a top-level H1 / TOC entry rather than an in-chapter head1/sub-heading."""
+        style_low = (pstyle or "").lower()
+        if any(k in style_low for k in ("head1", "head2", "sub-heading", "chapter_name01")):
+            norm_p = normalize_heading_str(ptxt)
+            norm_clean = re.sub(r"[\s\.\-_]+", "", norm_p)
+            h1_clean = {re.sub(r"[\s\.\-_]+", "", h) for h in (self.epub_h1_set | self.toc_norms)}
+            if norm_p in self.epub_h1_set or norm_p in self.toc_norms or norm_clean in h1_clean:
+                return True
+            if self.epub_h1_set or self.toc_norms:
+                return False
+        if self.epub_h1_set or self.toc_norms:
+            norm_p = normalize_heading_str(ptxt)
+            norm_clean = re.sub(r"[\s\.\-_]+", "", norm_p)
+            h1_clean = {re.sub(r"[\s\.\-_]+", "", h) for h in (self.epub_h1_set | self.toc_norms)}
+            if norm_p in self.epub_h1_set or norm_p in self.toc_norms or norm_clean in h1_clean:
+                return True
+            if norm_p in self.epub_sub_set:
+                return False
+            if len(self.epub_h1_set) >= 2:
+                return False
+        return True
+
     def _handle_backmatter_heading(self, psr, ptxt, has_table):
-        """Format a FOOTNOTES/NOTES/APPENDIX-style back-matter heading on a fresh page; True if handled."""
+        """Format a FOOTNOTES/NOTES/APPENDIX-style heading (page break only if top-level H1/TOC); True if handled."""
         is_backmatter_heading = (
             not has_table
             and re.match(r"^(FOOT-?NOTES?|END-?NOTES?|NOTES?|APPENDIX|EPILOGUE|GLOSSARY|INDEX|BIBLIOGRAPHY)\b:?\.?$", ptxt, re.I)
@@ -267,8 +290,15 @@ class _StoryProcessor:
             return False
         self.in_footnotes = bool(re.search(r"^(FOOT-?NOTES?|END-?NOTES?|NOTES?)\b", ptxt, re.I))
         self.in_preface = False
-        self.needs_page_break_after_preface = False
         parent = self.parent_map.get(psr)
+        pstyle = psr.attrib.get("AppliedParagraphStyle", "")
+        if not self._is_h1_or_toc_heading(ptxt, pstyle):
+            _clean_subheading_page_break(psr, parent)
+            clean_hd = re.sub(r"[:.]+$", "", ptxt).strip()
+            _format_clean_subheading(psr, "Gill Sans MT", clean_hd, space_before="18", space_after="12", point_size=14)
+            self.changed = True
+            return True
+        self.needs_page_break_after_preface = False
         _apply_preface_page_break(psr, parent)
         clean_hd = re.sub(r"[:.]+$", "", ptxt).strip()
         _format_clean_heading(psr, "ParagraphStyle/chapter_name", "Gill Sans MT", clean_hd, space_after="30")
@@ -353,7 +383,7 @@ class _StoryProcessor:
         return True
 
     def _handle_preface_heading(self, psr, ptxt, has_table):
-        """Format a PREFACE/FOREWORD/INTRODUCTION heading on a fresh page and enter preface mode; True if handled."""
+        """Format a PREFACE/FOREWORD/INTRODUCTION heading (page break/chapter_name only if H1/TOC); True if handled."""
         is_preface = (
             not has_table
             and any(ptxt.lower().startswith(k) for k in [
@@ -363,10 +393,16 @@ class _StoryProcessor:
         )
         if not is_preface:
             return False
+        parent = self.parent_map.get(psr)
+        pstyle = psr.attrib.get("AppliedParagraphStyle", "")
+        if not self._is_h1_or_toc_heading(ptxt, pstyle):
+            _clean_subheading_page_break(psr, parent)
+            _format_clean_subheading(psr, "Gill Sans MT", ptxt.strip(), space_before="18", space_after="12", point_size=14)
+            self.changed = True
+            return True
         self.in_preface = True
         self.in_footnotes = False
         self.preface_para_count = 0
-        parent = self.parent_map.get(psr)
         _apply_preface_page_break(psr, parent)
         clean_heading = ptxt.upper()
         if "preface" in ptxt.lower():
@@ -378,7 +414,7 @@ class _StoryProcessor:
         return True
 
     def _handle_backmatter2(self, psr, ptxt, has_table):
-        """Format a CONCLUSION/EPILOGUE/APPENDIX/NOTES/INDEX back-matter heading on a fresh page; True if handled."""
+        """Format a CONCLUSION/EPILOGUE/APPENDIX/NOTES/INDEX back-matter heading; True if handled."""
         is_backmatter = (
             not has_table
             and re.match(
@@ -394,6 +430,13 @@ class _StoryProcessor:
         self.in_index = bool(re.search(r"^INDEX\b", ptxt, re.I))
         self.in_preface = False
         parent = self.parent_map.get(psr)
+        pstyle = psr.attrib.get("AppliedParagraphStyle", "")
+        if not self._is_h1_or_toc_heading(ptxt, pstyle):
+            _clean_subheading_page_break(psr, parent)
+            clean_hd = re.sub(r"[:.]+$", "", ptxt).strip()
+            _format_clean_subheading(psr, "Gill Sans MT", clean_hd, space_before="18", space_after="12", point_size=14)
+            self.changed = True
+            return True
         _apply_preface_page_break(psr, parent)
         clean_hd = re.sub(r"[:.]+$", "", ptxt).strip().upper()
         _format_clean_heading(psr, "ParagraphStyle/chapter_name", "Gill Sans MT", clean_hd, space_after="30")

@@ -229,12 +229,17 @@ def _extract_existing_toc_entries(psrs, toc_indices, target_root):
     return _estimate_entries_from_list(raw, target_root)
 
 
-def _calculate_body_chapter_pages(target_root):
+def _calculate_body_chapter_pages(target_root, allowed_h1_norms=None):
     """
-    Dynamically scans body story for chapter headings and calculates starting page numbers
+    Dynamically scans body story for top-level (H1) chapter headings and calculates starting page numbers
     based on character counts, line counts, and 38 lines per page.
     """
     import math
+    def _toc_norm(s):
+        return re.sub(r"[^a-z0-9]+", "", (s or "").lower())
+
+    allowed_clean = {_toc_norm(x) for x in (allowed_h1_norms or ())}
+    allowed_clean.discard("")
     psrs = [e for e in target_root.iter() if lname(e.tag) == "ParagraphStyleRange"]
     seen_body = False
     body_chaps = []
@@ -250,7 +255,7 @@ def _calculate_body_chapter_pages(target_root):
         if not seen_body and i > 12 and "chapter_name" in style and "master" not in style:
             seen_body = True
         if seen_body:
-            if "toc" in style or "master" in style:
+            if "toc" in style or "master" in style or "chapter_name01" in style or "sub-heading" in style:
                 continue
             is_chap_style = (
                 "chapter_name" in style and "chapter_name01" not in style
@@ -258,6 +263,12 @@ def _calculate_body_chapter_pages(target_root):
             if (is_chap_style or (any(k in style for k in ["chapter", "head"]) and _DYNAMIC_CHAP_RE.match(txt))) and 3 <= len(txt) < 180:
                 cleaned = re.sub(r"\[\d+\]\s*", "", txt)
                 cleaned = re.sub(r"[\u2028\r\n\s]+", " ", cleaned).strip()
+                c_norm = _toc_norm(cleaned)
+                if allowed_clean and c_norm and not (
+                    c_norm in allowed_clean
+                    or any(c_norm.startswith(ac) for ac in allowed_clean if len(ac) >= 4)
+                ):
+                    continue
                 key = cleaned.upper()
                 # Avoid collapsing genuinely repeated short section titles across parts
                 is_dup = key in seen_keys and not re.match(r"^(?:section|part|book|chapter|preface|lesson)\b", cleaned, re.I)
@@ -296,7 +307,22 @@ def _resolve_book_toc(title_text, full_story_text, target_root, book_name=None, 
     if "CHEMISTRY OF COMMERCE" in title_upper or ("CHEMISTRY" in title_upper and "DUNCAN" in title_upper):
         return CHEMISTRY_TOC_ENTRIES
 
-    body_entries = _calculate_body_chapter_pages(target_root)
+    epub_h1_norms = set()
+    epub_toc_list = []
+    if book_name:
+        try:
+            _h1, _sub, _etoc, _meta = load_epub_heading_hierarchy(book_name)
+            epub_toc_list = _etoc or []
+            for h in _h1:
+                if h:
+                    epub_h1_norms.add(h)
+            for norm_e, _raw_e in epub_toc_list:
+                if norm_e:
+                    epub_h1_norms.add(norm_e)
+        except Exception:
+            pass
+
+    body_entries = _calculate_body_chapter_pages(target_root, allowed_h1_norms=epub_h1_norms or None)
     existing_entries = existing_entries or []
 
     # Never discard a richer existing IDML TOC for a partial scan (e.g. PREFACE + APPENDIX only).
@@ -306,11 +332,10 @@ def _resolve_book_toc(title_text, full_story_text, target_root, book_name=None, 
     if body_entries and len(body_entries) >= 3:
         return body_entries
 
-    if book_name:
+    if epub_toc_list:
         try:
-            _h1, _sub, epub_toc, _meta = load_epub_heading_hierarchy(book_name)
             filtered_epub = []
-            for norm_e, raw_e in epub_toc:
+            for norm_e, raw_e in epub_toc_list:
                 low = (raw_e or "").strip().lower()
                 if not low or any(k in low for k in ("cover", "copyright", "contents", "about the author")):
                     continue
@@ -443,10 +468,10 @@ def apply(target_dir, reference_dir, book_name=None):
                 junk_psrs.append(psr)
                 continue
 
-            # Check if we hit About the Author, Chapter heading, or Body text
+            # Check if we hit About the Author/Editor, Chapter heading, or Body text
             is_author_heading = (
-                ("about" in txt.lower() and "author" in txt.lower() and len(txt) < 40 and not any(k in txt.lower() for k in ["title", "copyright", "content", "cover"]))
-                or "about_the_auther" in style.lower()
+                ("about" in txt.lower() and any(w in txt.lower() for w in ("author", "editor", "translator")) and len(txt) < 50 and not any(k in txt.lower() for k in ["title", "copyright", "content", "cover"]))
+                or ("about_the_auther" in style.lower() and "content" not in txt.lower())
             )
             is_body = (
                 ("chapter" in style.lower() and "toc" not in style.lower())
@@ -474,7 +499,8 @@ def apply(target_dir, reference_dir, book_name=None):
                     af = ET.SubElement(props, "AppliedFont", {"type": "string"})
                     af.text = "Times New Roman"
                     cnt = ET.SubElement(csr, "Content")
-                    cnt.text = "ABOUT THE AUTHOR"
+                    heading_label = re.sub(r"\s+", " ", txt).strip()
+                    cnt.text = heading_label.upper() if heading_label else "ABOUT THE AUTHOR"
                     ET.SubElement(csr, "Br")
                 break
 

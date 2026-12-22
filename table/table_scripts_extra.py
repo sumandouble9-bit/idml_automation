@@ -18,55 +18,112 @@ def _fast_js(body_js):
     )
 
 
+_COLLECT_TABLES_HELPER_JS = r"""
+    function collectTablesBottomUp(tb, out){
+        try {
+            for (var c = 0; c < tb.cells.length; c++){
+                var sub = tb.cells[c].tables;
+                if (sub && sub.length > 0){
+                    for (var k = 0; k < sub.length; k++) collectTablesBottomUp(sub[k], out);
+                }
+            }
+        } catch (eSub) {}
+        out.push(tb);
+    }
+    function allStoryTables(st){
+        var out = [];
+        try { for (var t = 0; t < st.tables.length; t++) collectTablesBottomUp(st.tables[t], out); } catch (eSt) {}
+        return out;
+    }
+"""
+
+
 def enforce_text_size_js(size=9.65):
-    """ExtendScript for enforce_text_size()."""
-    return _fast_js(r'''
+    """Preserve original table font sizes; never shrink, and raise any sub-standard table font up to the document's standard table size."""
+    return _fast_js(_COLLECT_TABLES_HELPER_JS + r'''
     var doc = app.activeDocument;
-    var SZ = %SZ%;
+    var MIN_STD = %SZ%;
+    function isImgTbl(tb){
+        try {
+            var gArr = tb.cells.everyItem().allGraphics;
+            if (gArr && gArr.length){
+                for (var c0 = 0; c0 < gArr.length; c0++){
+                    if (gArr[c0] && gArr[c0].length > 0) return true;
+                }
+                return false;
+            }
+        } catch (eGA) {}
+        for (var c1 = 0; c1 < tb.cells.length; c1++){
+            try { if (tb.cells[c1].allGraphics.length > 0) return true; } catch (eH) {}
+        }
+        return false;
+    }
+
+    // Detect the dominant standard font size across other text tables in the document.
+    var sizeBuckets = {};
+    var bestSz = MIN_STD, bestCount = 0;
+    for (var s0 = 0; s0 < doc.stories.length; s0++){
+        var st0 = doc.stories[s0];
+        var stList0 = allStoryTables(st0);
+        for (var t0 = 0; t0 < stList0.length; t0++){
+            var tb0 = stList0[t0];
+            try {
+                if (isImgTbl(tb0)) continue;
+                for (var ci0 = 0; ci0 < tb0.cells.length && ci0 < 12; ci0++){
+                    var cell0 = tb0.cells[ci0];
+                    if (!cell0.texts || cell0.texts.length === 0) continue;
+                    var raw0 = "";
+                    try { raw0 = String(cell0.contents).replace(/[\s\u00a0\r\n\u2028]+/g, ""); } catch (eR0) {}
+                    if (!raw0) continue;
+                    var pt0 = cell0.texts[0].pointSize;
+                    if (typeof pt0 === "number" && pt0 >= MIN_STD - 0.05){
+                        var key0 = pt0.toFixed(2);
+                        sizeBuckets[key0] = (sizeBuckets[key0] || 0) + 1;
+                        if (sizeBuckets[key0] > bestCount){
+                            bestCount = sizeBuckets[key0];
+                            bestSz = pt0;
+                        }
+                    }
+                }
+            } catch (eTB0) {}
+        }
+    }
+    var targetSz = Math.max(MIN_STD, bestSz);
+    var targetLead = Math.max(12, Math.round((targetSz + 2.35) * 100) / 100);
+
     var n = 0;
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
-        for (var t = 0; t < st.tables.length; t++){
-            var tb = st.tables[t];
+        var stListE = allStoryTables(st);
+        for (var t = 0; t < stListE.length; t++){
+            var tb = stListE[t];
             try {
-                var gArr = null, hasImg = false;
-                try { gArr = tb.cells.everyItem().allGraphics; } catch (eGA) {}
-                if (gArr && gArr.length){
-                    for (var c0 = 0; c0 < gArr.length; c0++){
-                        if (gArr[c0] && gArr[c0].length > 0){ hasImg = true; break; }
-                    }
-                } else {
-                    for (var c1 = 0; c1 < tb.cells.length && !hasImg; c1++){
-                        try { if (tb.cells[c1].allGraphics.length > 0) hasImg = true; } catch (eH) {}
-                    }
-                }
-                if (hasImg) continue;
-                var batched = false;
-                try {
-                    var txAll = tb.cells.everyItem().texts.everyItem();
-                    txAll.clearOverrides(OverrideType.CHARACTER_ONLY);
-                    txAll.pointSize = SZ;
-                    txAll.leading = 12;
-                    n += tb.cells.length;
-                    batched = true;
-                } catch (eBat) {}
-                if (!batched){
-                    for (var c = 0; c < tb.cells.length; c++){
-                        try {
-                            var cps = tb.cells[c].paragraphs;
-                            for (var p = 0; p < cps.length; p++){
-                                try { cps[p].clearOverrides(OverrideType.CHARACTER_ONLY); } catch (eCO) {}
-                                try { cps[p].pointSize = SZ; } catch (eP) {}
-                                try { cps[p].leading = 12; } catch (eL) {}
+                if (isImgTbl(tb)) continue;
+                // Preserve original font size if already >= targetSz; only raise tables/cells whose original size is smaller.
+                for (var c = 0; c < tb.cells.length; c++){
+                    try {
+                        var cps = tb.cells[c].paragraphs;
+                        for (var p = 0; p < cps.length; p++){
+                            var pp = cps[p];
+                            var curPt = null;
+                            try { curPt = pp.pointSize; } catch (ePt) {}
+                            if (typeof curPt === "number" && curPt > 0 && curPt < targetSz - 0.05){
+                                try { pp.pointSize = targetSz; } catch (eP) {}
+                                try {
+                                    var curLd = pp.leading;
+                                    if (typeof curLd !== "number" || curLd < targetLead - 0.05){
+                                        pp.leading = targetLead;
+                                    }
+                                } catch (eL) {}
+                                n++;
                             }
-                            n++;
-                        } catch (eC) {}
-                    }
+                        }
+                    } catch (eC) {}
                 }
             } catch (eT) {}
         }
     }
-    __res = "SIZE_ENFORCED_CELLS=" + n;
+    __res = "SIZE_NORMALIZED_SMALL_CELLS=" + n + "|TARGET_PT=" + targetSz.toFixed(2);
     '''.replace("%SZ%", str(size)))
 
 
@@ -157,61 +214,83 @@ def _remove_all_table_borders_js():
 
 
 def _left_align_table_cells_js():
-    """ExtendScript for _left_align_table_cells()."""
-    return _fast_js(r"""
+    """ExtendScript for _left_align_table_cells(): convert justified text and enforce one consistent alignment direction per column."""
+    return _fast_js(_COLLECT_TABLES_HELPER_JS + r"""
     var doc = app.activeDocument;
+    var J = Justification;
     var n = 0;
+    function normJust(pj){
+        if (pj == J.RIGHT_ALIGN || pj == J.RIGHT_JUSTIFIED) return "R";
+        if (pj == J.CENTER_ALIGN || pj == J.CENTER_JUSTIFIED) return "C";
+        return "L";
+    }
+    function toJustEnum(code){
+        if (code === "R") return J.RIGHT_ALIGN;
+        if (code === "C") return J.CENTER_ALIGN;
+        return J.LEFT_ALIGN;
+    }
+    function cellTxt(cell){
+        try { return String(cell.contents).replace(/^\s+|\s+$/g, ""); } catch (e) { return ""; }
+    }
+    function looksNumericCell(s){
+        if (!s) return false;
+        if (s.length > 18) return false;
+        return /^[\s\$£¥€+\-\u2013\u2014]?(?:\d[\d,]*\.?\d*|\.\d+)(?:[\u00bc-\u00be\u2150-\u215e%])?(?:\s*[\/\-\u2013\u2014]\s*\d+)?[\s.,:;*†‡\[\]()]*$/.test(s) || /^[\.\u2026]{2,}$/.test(s);
+    }
+    function cellColIndex(cell){
+        try {
+            var nm = String(cell.name || "").split(":");
+            if (nm.length === 2){
+                var ci = parseInt(nm[0], 10);
+                if (!isNaN(ci)) return ci;
+            }
+        } catch (eN) {}
+        try { return cell.parentColumn.index; } catch (eP) {}
+        return -1;
+    }
+    function cellRowIndex(cell){
+        try {
+            var nm = String(cell.name || "").split(":");
+            if (nm.length === 2){
+                var ri = parseInt(nm[1], 10);
+                if (!isNaN(ri)) return ri;
+            }
+        } catch (eN) {}
+        try { return cell.parentRow.index; } catch (eP) {}
+        return -1;
+    }
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
-        for (var t = 0; t < st.tables.length; t++){
-            var tb = st.tables[t];
-            var gArr = null, hasImg = false;
-            try { gArr = tb.cells.everyItem().allGraphics; } catch (eGA) {}
-            if (gArr && gArr.length){
-                for (var g0 = 0; g0 < gArr.length; g0++){
-                    if (gArr[g0] && gArr[g0].length > 0){ hasImg = true; break; }
+        var stListL = allStoryTables(st);
+        for (var t = 0; t < stListL.length; t++){
+            var tb = stListL[t];
+            var hasImg = false;
+            try {
+                var gArr = tb.cells.everyItem().allGraphics;
+                if (gArr && gArr.length){
+                    for (var g0 = 0; g0 < gArr.length; g0++){
+                        if (gArr[g0] && gArr[g0].length > 0){ hasImg = true; break; }
+                    }
                 }
-            } else {
+            } catch (eGA) {
                 for (var g1 = 0; g1 < tb.cells.length; g1++){
                     try { if (tb.cells[g1].allGraphics.length > 0){ hasImg = true; break; } } catch (eG) {}
                 }
             }
-            if (!hasImg){
-                var batched = false;
-                try {
-                    var pe = tb.cells.everyItem().paragraphs.everyItem();
-                    var jArr = pe.justification;
-                    var hasAlign = false;
-                    if (jArr && jArr.length){
-                        for (var ji = 0; ji < jArr.length; ji++){
-                            if (jArr[ji] == Justification.CENTER_ALIGN || jArr[ji] == Justification.RIGHT_ALIGN){
-                                hasAlign = true;
-                                break;
-                            }
-                        }
-                    }
-                    if (!hasAlign){
-                        pe.justification = Justification.LEFT_ALIGN;
-                        pe.firstLineIndent = 0;
-                        pe.leftIndent = 0;
-                        pe.rightIndent = 0;
-                        n += tb.cells.length;
-                        batched = true;
-                    }
-                } catch (eBat) {}
-                if (batched) continue;
-            }
+            if (hasImg) continue;
+
+            // Step 1: Clear indents and convert any justified text inside cells to clean edge alignment.
             for (var c = 0; c < tb.cells.length; c++){
                 try {
                     var cell = tb.cells[c];
-                    if (cell.allGraphics.length > 0) continue;   // leave image cells
                     var paras = cell.paragraphs;
                     for (var p = 0; p < paras.length; p++){
                         var pj = null;
                         try { pj = paras[p].justification; } catch (eJ) {}
-                        // Preserve intentional EPUB center/right alignment (e.g. <p class="center"> in cells)
-                        if (pj !== Justification.CENTER_ALIGN && pj !== Justification.RIGHT_ALIGN){
-                            try { paras[p].justification = Justification.LEFT_ALIGN; } catch (eP) {}
+                        if (pj == J.RIGHT_JUSTIFIED) { try { paras[p].justification = J.RIGHT_ALIGN; } catch (e1) {} }
+                        else if (pj == J.CENTER_JUSTIFIED) { try { paras[p].justification = J.CENTER_ALIGN; } catch (e2) {} }
+                        else if (pj !== J.CENTER_ALIGN && pj !== J.RIGHT_ALIGN) {
+                            try { paras[p].justification = J.LEFT_ALIGN; } catch (e3) {}
                         }
                         try { paras[p].firstLineIndent = 0; } catch (eFi) {}
                         try { paras[p].leftIndent = 0; } catch (eLi) {}
@@ -220,9 +299,92 @@ def _left_align_table_cells_js():
                     n++;
                 } catch (eC) {}
             }
+
+            // Step 2: Detect if row 0 is a uniform centered header row distinct from body rows.
+            var nCols = tb.columns.length;
+            var nRows = tb.rows.length;
+            if (nCols < 1 || nRows < 2) continue;
+
+            var bodyStart = 0;
+            try {
+                if (nCols >= 2){
+                    var r0NonEmpty = 0, r0AllCenter = true;
+                    var r0Cells = tb.rows[0].cells;
+                    for (var rc = 0; rc < r0Cells.length; rc++){
+                        var rt = cellTxt(r0Cells[rc]);
+                        if (!rt) continue;
+                        r0NonEmpty++;
+                        var rj = null;
+                        try { rj = r0Cells[rc].paragraphs[0].justification; } catch (eRJ) {}
+                        if (rj != J.CENTER_ALIGN) { r0AllCenter = false; break; }
+                    }
+                    if (r0NonEmpty >= 2 && r0AllCenter){
+                        // Check if any lower row has Left or Right alignment (not all-center table)
+                        var hasLowerNonCenter = false;
+                        for (var rchk = 1; rchk < nRows && !hasLowerNonCenter; rchk++){
+                            var rcs = tb.rows[rchk].cells;
+                            for (var cc = 0; cc < rcs.length; cc++){
+                                if (!cellTxt(rcs[cc])) continue;
+                                try {
+                                    var lj = rcs[cc].paragraphs[0].justification;
+                                    if (lj != J.CENTER_ALIGN){ hasLowerNonCenter = true; break; }
+                                } catch (eLJ) {}
+                            }
+                        }
+                        if (hasLowerNonCenter) bodyStart = 1;
+                    }
+                }
+            } catch (eHDR) {}
+
+            // Step 3: Tally alignment direction per column across single-span body cells and unify to ONE direction.
+            var colStats = [];
+            for (var ci0 = 0; ci0 < nCols; ci0++){
+                colStats.push({ L: 0, R: 0, C: 0, num: 0, tot: 0, cells: [] });
+            }
+            for (var c2 = 0; c2 < tb.cells.length; c2++){
+                var cl2 = tb.cells[c2];
+                try {
+                    if ((cl2.columnSpan || 1) > 1) continue;
+                } catch (eCS) {}
+                var colI = cellColIndex(cl2);
+                var rowI = cellRowIndex(cl2);
+                if (colI < 0 || colI >= nCols || rowI < bodyStart) continue;
+                var txt2 = cellTxt(cl2);
+                if (!txt2) continue;
+                var stEntry = colStats[colI];
+                stEntry.cells.push(cl2);
+                stEntry.tot++;
+                if (looksNumericCell(txt2)) stEntry.num++;
+                var code = "L";
+                try { code = normJust(cl2.paragraphs[0].justification); } catch (eNJ) {}
+                stEntry[code]++;
+            }
+
+            for (var ci1 = 0; ci1 < nCols; ci1++){
+                var cs1 = colStats[ci1];
+                if (cs1.tot < 2) continue;
+                var chosen = "L";
+                var isNumCol = (cs1.num * 10 >= cs1.tot * 6);
+                if (cs1.R > 0 && (cs1.R >= cs1.L + cs1.C || (isNumCol && cs1.R >= cs1.L && cs1.R >= cs1.C) || (isNumCol && cs1.R * 2 >= cs1.tot))){
+                    chosen = "R";
+                } else if (cs1.C > cs1.L && cs1.C >= cs1.R){
+                    chosen = "C";
+                } else {
+                    chosen = "L";
+                }
+                var jEnum = toJustEnum(chosen);
+                for (var k = 0; k < cs1.cells.length; k++){
+                    try {
+                        var cps = cs1.cells[k].paragraphs;
+                        for (var pk = 0; pk < cps.length; pk++){
+                            try { if (cps[pk].justification != jEnum) cps[pk].justification = jEnum; } catch (ePJ) {}
+                        }
+                    } catch (eCK) {}
+                }
+            }
         }
     }
-    __res = "CELLS_LEFT_ALIGNED=" + n;
+    __res = "CELLS_COLUMN_UNIFIED=" + n;
     """)
 
 
@@ -281,7 +443,7 @@ def _split_multiline_list_cells_js():
 
 def _compact_cell_content_js():
     """ExtendScript for _compact_cell_content()."""
-    return _fast_js(r"""
+    return _fast_js(_COLLECT_TABLES_HELPER_JS + r"""
     var doc = app.activeDocument;
     var n = 0;
     function isTrimWs(v){
@@ -295,8 +457,9 @@ def _compact_cell_content_js():
     }
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
-        for (var t = 0; t < st.tables.length; t++){
-            var tb = st.tables[t];
+        var stListK = allStoryTables(st);
+        for (var t = 0; t < stListK.length; t++){
+            var tb = stListK[t];
             var gArr = null, hasImg = false;
             try { gArr = tb.cells.everyItem().allGraphics; } catch (eGA) {}
             if (gArr && gArr.length){

@@ -25,6 +25,8 @@ class TableBreakableScript(BaseTableScript):
         return r - l;
     }
     function usableWidthFor(tb){
+        var nw = nestedUsableWidth(tb);
+        if (nw > 0) return nw;
         var w = 0;
         try {
             var tf = tb.storyOffset.parentTextFrames[0];
@@ -38,6 +40,7 @@ class TableBreakableScript(BaseTableScript):
         if (!w || w <= 0) w = 324;
         return w;
     }
+''' + self.COLLECT_TABLES_JS + r'''
     function tblWidth(tb){ var w = 0; for (var c=0;c<tb.columns.length;c++) w += tb.columns[c].width; return w; }
     function osCount(tb){ var n = 0; for (var c=0;c<tb.cells.length;c++){ if (tb.cells[c].overflows) n++; } return n; }
     // Columns that contain at least one overset cell. We iterate the column's
@@ -99,16 +102,16 @@ class TableBreakableScript(BaseTableScript):
         return ln;
     }
     function isTablePlaced(tb){
-        try { if (tb.storyOffset.parentTextFrames.length > 0) return true; } catch (e) {}
-        return false;
+        return isTablePlacedAny(tb);
     }
 
     var rowsBreak = 0, tablesTouched = 0, cellsFixedTotal = 0, tablesStillOverset = 0;
 
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
-        for (var t = 0; t < st.tables.length; t++){
-            var tb = st.tables[t];
+        var stListB = allStoryTables(st);
+        for (var t = 0; t < stListB.length; t++){
+            var tb = stListB[t];
             tablesTouched++;
 
             // --- make body rows breakable so tables can split across pages ----
@@ -187,7 +190,7 @@ class TableBreakableScript(BaseTableScript):
                 }
                 st.recompose(); checkpoint(tb, best);
 
-                var isSmallTable = (tb.columns.length <= 2);
+                var isSmallTable = (!isNestedTable(tb) && tb.columns.length <= 2);
                 var exhausted1 = {}, wrapped1 = {};
                 for (var pass=0; pass<400; pass++){
                     var need = needyCols(tb); if (need.length === 0) break;

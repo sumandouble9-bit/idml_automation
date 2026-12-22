@@ -35,7 +35,17 @@ def _classify_frontmatter_blocks(psrs):
         txt_low = c_txt.lower()
         
         is_toc_heading = ("contents" in txt_low or "contenido" in txt_low) and len(c_txt) < 30
-        is_author_heading = ("about the author" in txt_low or "sobre la autor" in txt_low) and len(c_txt) < 40
+        is_author_heading = (
+            (
+                any(k in txt_low for k in (
+                    "about the author", "about the editor", "about the editors",
+                    "about the translator", "sobre la autor", "sobre el autor",
+                    "sobre la editor", "sobre el editor",
+                ))
+                or ("about_the_auther" in st.lower() and not is_toc_heading and "content" not in txt_low)
+            )
+            and len(c_txt) < 50
+        )
         
         if is_toc_heading:
             mode = "TOC"
@@ -56,17 +66,18 @@ def _classify_frontmatter_blocks(psrs):
                     has_next_page = True
                     
             is_chap_heading = ("chapter_name" in st or "sub-heading" in st.lower())
+            st_low = st.lower()
             if not is_chap_heading and any(k in txt_low for k in ["chapter", "capítulo", "capitulo", "preface", "prefacio", "prologue", "prólogo", "part", "parte", "book", "libro", "apología", "arena y espuma", "espectros", "canto", "introduction", "introducción", "bendición"]):
-                if "chapter" in st or "sub-heading" in st or "heading" in st or (len(c_txt) < 80 and not c_txt.startswith("Palatino")):
+                if "chapter" in st_low or "sub-heading" in st_low or "heading" in st_low or (len(c_txt) < 80 and not c_txt.startswith("Palatino")):
                     is_chap_heading = True
-                    
-            if is_chap_heading or has_next_page:
+
+            # Switch out of AUTHOR only on an explicit heading / TOC / page-break boundary,
+            # never mid-bio when an author/editor section has multiple paragraphs.
+            starts_new_page = p.attrib.get("StartParagraph") in ("NextPage", "NextOddPage")
+            if is_toc_heading:
+                mode = "TOC"
+            elif is_chap_heading or has_next_page or starts_new_page:
                 mode = "CONTENT"
-            elif len(author_psrs) >= 2 and c_txt:
-                if is_toc_heading:
-                    mode = "TOC"
-                else:
-                    mode = "CONTENT"
                 
         if mode == "TOC":
             toc_psrs.append(p)

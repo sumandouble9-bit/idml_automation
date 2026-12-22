@@ -183,8 +183,20 @@ def apply_class_format(story_root, key_fmt, index_key_fmt=None):
     in_notes = False
     in_index = False
     idx_map = index_key_fmt or {}
+    parent_map = {ch: pr for pr in story_root.iter() for ch in pr}
+
+    def _in_table_cell(node):
+        cur = parent_map.get(node)
+        while cur is not None:
+            if _lname(cur.tag) in ("Cell", "Table"):
+                return True
+            cur = parent_map.get(cur)
+        return False
+
     for psr in story_root.iter():
         if _lname(psr.tag) != "ParagraphStyleRange":
+            continue
+        if _in_table_cell(psr):
             continue
         in_notes = _next_notes_state(psr, in_notes)
         sl = psr.attrib.get("AppliedParagraphStyle", "").lower()

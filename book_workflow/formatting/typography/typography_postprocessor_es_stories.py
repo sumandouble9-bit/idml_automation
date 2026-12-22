@@ -237,10 +237,18 @@ def restyle_psr_es(psr, parent_map, toc_norms, toc_clean_norms, stats):
         norm_txt = re.sub(r"[^\w\s]", "", txt.lower())
         norm_txt = re.sub(r"\s+", " ", norm_txt).strip()
         norm_clean = re.sub(r"[\s\.\-_]+", "", norm_txt)
-        has_chap_kw = bool(CHAP_KW_PATTERN.search(txt)) or bool(re.match(r"^(?:[IVXLCDM]+\b|\d+\b)\.?\s*", txt.strip(), re.I))
+        has_chap_kw = (
+            len(txt) <= 100
+            and (
+                bool(CHAP_KW_PATTERN.match(txt.strip()))
+                or bool(re.match(r"^(?:[IVXLCDM]+\b|\d+\b)\.?\s*\S{0,60}$", txt.strip(), re.I))
+            )
+        )
         is_known_heading = has_chap_kw or (norm_clean in toc_clean_norms) or (norm_txt in toc_norms)
 
-        if not is_known_heading and (len(txt) > 150 or (len(txt) > 60 and "." in txt and not any(k in txt.lower() for k in ["parte", "part", "cap", "vol"]))):
+        if (len(txt) > 150 and norm_clean not in toc_clean_norms and norm_txt not in toc_norms) or (
+            not is_known_heading and len(txt) > 60 and "." in txt and not any(k in txt.lower() for k in ["parte", "part", "cap", "vol"])
+        ):
             psr.set("AppliedParagraphStyle", "ParagraphStyle/body_text")
             psr.set("Justification", "LeftAlign" if _is_true_verse_txt(txt) else "LeftJustified")
             psr.set("FirstLineIndent", "18")

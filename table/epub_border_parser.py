@@ -4,7 +4,7 @@ import html
 import re
 import zipfile
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Dict, FrozenSet, List, Optional, Set, Tuple
@@ -121,18 +121,35 @@ def parse_css_rules(css_text: str) -> Dict[str, Dict[str, Optional[bool]]]:
     return rules
 
 
+def parse_centered_table_selectors(css_text: str) -> FrozenSet[str]:
+    """Return CSS selectors that explicitly center a table via auto side margins."""
+    clean_css = re.sub(r"/\*.*?\*/", "", css_text, flags=re.S)
+    centered: Set[str] = set()
+    for m in re.finditer(r"([^{}]+)\{([^}]*)\}", clean_css, re.S):
+        decls = parse_css_decls(m.group(2))
+        ml = decls.get("margin-left", "").lower()
+        mr = decls.get("margin-right", "").lower()
+        mg = decls.get("margin", "").lower()
+        if ("auto" in ml and "auto" in mr) or ("auto" in mg):
+            for s in m.group(1).split(","):
+                sn = re.sub(r"\s+", " ", s.strip().lower())
+                if sn:
+                    centered.add(sn)
+    return frozenset(centered)
+
+
 def _collapse_table_edges(
     table_edges: Tuple[Optional[bool], Optional[bool], Optional[bool], Optional[bool]],
     slot_grid: List[List[Tuple[Optional[bool], Optional[bool], Optional[bool], Optional[bool]]]],
     span_groups: List[List[int]],
-) -> List[List[Tuple[bool, bool, bool, bool]]]:
-    """Resolve border-collapse edges per row, preserving outer L/R edges on colspan-merged cells."""
+) -> Tuple[List[List[Tuple[bool, bool, bool, bool]]], List[List[Tuple[bool, bool, bool, bool]]]]:
+    """Resolve border-collapse edges per row and return (logical_rows, physical_slot_grid)."""
     rows = len(slot_grid)
     if rows == 0:
-        return []
+        return [], []
     cols = max((len(r) for r in slot_grid), default=0)
     if cols == 0:
-        return []
+        return [], []
 
     t_top, t_right, t_bottom, t_left = table_edges
 
@@ -146,15 +163,20 @@ def _collapse_table_edges(
             return False
         return bool(a is True or b is True)
 
+    def _resolve_outer(cell_edge: Optional[bool], table_edge: Optional[bool]) -> bool:
+        if cell_edge is not None:
+            return bool(cell_edge)
+        return bool(table_edge is True)
+
     slot_collapsed: List[List[Tuple[bool, bool, bool, bool]]] = []
     for r in range(rows):
         row_out: List[Tuple[bool, bool, bool, bool]] = []
         for c in range(cols):
             ct, cr, cb, cl = _slot(r, c)
-            top = _resolve_pair(t_top if r == 0 else _slot(r - 1, c)[2], ct)
-            bottom = _resolve_pair(cb, t_bottom if r == rows - 1 else _slot(r + 1, c)[0])
-            left = _resolve_pair(t_left if c == 0 else _slot(r, c - 1)[1], cl)
-            right = _resolve_pair(cr, t_right if c == cols - 1 else _slot(r, c + 1)[3])
+            top = _resolve_outer(ct, t_top) if r == 0 else _resolve_pair(_slot(r - 1, c)[2], ct)
+            bottom = _resolve_outer(cb, t_bottom) if r == rows - 1 else _resolve_pair(cb, _slot(r + 1, c)[0])
+            left = _resolve_outer(cl, t_left) if c == 0 else _resolve_pair(_slot(r, c - 1)[1], cl)
+            right = _resolve_outer(cr, t_right) if c == cols - 1 else _resolve_pair(cr, _slot(r, c + 1)[3])
             row_out.append((top, right, bottom, left))
         slot_collapsed.append(row_out)
 
@@ -188,7 +210,30 @@ def _collapse_table_edges(
                 cur_edges[0][3],
             ))
         logical_rows.append(cells_out)
-    return logical_rows
+    return logical_rows, slot_collapsed
+
+
+def _omitted_slot_edges(
+    occ: Dict[Tuple[int, int], Tuple[Tuple[Optional[bool], Optional[bool], Optional[bool], Optional[bool]], int]],
+    r: int,
+    c: int,
+    max_r: int,
+) -> Tuple[Optional[bool], Optional[bool], Optional[bool], Optional[bool]]:
+    """Inherit column vertical borders for omitted <td> gap cells inside bordered tables."""
+    col_r: Optional[bool] = None
+    col_l: Optional[bool] = None
+    for rr in range(max_r + 1):
+        entry = occ.get((rr, c))
+        if entry is None:
+            continue
+        _, er, _, el = entry[0]
+        if col_r is None and er is not None:
+            col_r = er
+        if col_l is None and el is not None:
+            col_l = el
+        if col_r is not None and col_l is not None:
+            break
+    return (None, col_r, None, col_l)
 
 
 @dataclass
@@ -203,14 +248,23 @@ class EpubTableSpec:
     collapsed_grid: List[List[Tuple[bool, bool, bool, bool]]]
     tokens: FrozenSet[str]
     norm_text: str
+    slot_grid: List[List[Tuple[bool, bool, bool, bool]]] = field(default_factory=list)
+    row_texts: List[str] = field(default_factory=list)
+    css_centered: bool = False
 
 
 class _TableDOMParser(HTMLParser):
     """Lightweight HTML parser extracting nested/top-level tables with tr/colspan/rowspan edge inheritance."""
 
-    def __init__(self, css_rules: Dict[str, Dict[str, Optional[bool]]], source_file: str):
+    def __init__(
+        self,
+        css_rules: Dict[str, Dict[str, Optional[bool]]],
+        source_file: str,
+        centered_selectors: FrozenSet[str] = frozenset(),
+    ):
         super().__init__(convert_charrefs=True)
         self.css_rules = css_rules
+        self.centered_selectors = centered_selectors
         self.source_file = source_file
         self.tables: List[EpubTableSpec] = []
         self.nested_tables: List[EpubTableSpec] = []
@@ -314,10 +368,26 @@ class _TableDOMParser(HTMLParser):
         ad = {k.lower(): (v or "") for k, v in attrs}
         if t == "table":
             classes = tuple(c.lower() for c in ad.get("class", "").split() if c.strip())
-            t_edges = self._lookup_table_edges(classes, ad.get("style", ""), ad.get("border", ""))
+            style_s = ad.get("style", "")
+            t_edges = self._lookup_table_edges(classes, style_s, ad.get("border", ""))
+            decl_inline = parse_css_decls(style_s) if style_s else {}
+            ml_in = decl_inline.get("margin-left", "").lower()
+            mr_in = decl_inline.get("margin-right", "").lower()
+            mg_in = decl_inline.get("margin", "").lower()
+            is_css_ctr = (
+                ad.get("align", "").strip().lower() == "center"
+                or ("auto" in ml_in and "auto" in mr_in)
+                or ("auto" in mg_in)
+                or ("table" in self.centered_selectors)
+                or any(
+                    f".{cls}" in self.centered_selectors or f"table.{cls}" in self.centered_selectors
+                    for cls in classes
+                )
+            )
             self._stack.append({
                 "classes": classes,
                 "table_edges": t_edges,
+                "css_centered": is_css_ctr,
                 "is_nested": bool(self._stack),
                 "rows": [],
                 "span_groups": [],
@@ -329,6 +399,7 @@ class _TableDOMParser(HTMLParser):
                 "in_tr": False,
                 "in_cell": False,
                 "chunks": [],
+                "row_chunks": {},
             })
         elif self._stack:
             cur = self._stack[-1]
@@ -336,6 +407,7 @@ class _TableDOMParser(HTMLParser):
                 cur["row_idx"] += 1
                 cur["col_cursor"] = 0
                 cur["in_tr"] = True
+                cur["row_chunks"].setdefault(cur["row_idx"], [])
                 r_classes = tuple(c.lower() for c in ad.get("class", "").split() if c.strip())
                 cur["row_edges"] = self._lookup_row_edges(cur["classes"], r_classes, ad.get("style", ""))
             elif t in ("td", "th"):
@@ -368,7 +440,9 @@ class _TableDOMParser(HTMLParser):
 
     def handle_data(self, data):
         if self._stack and self._stack[-1]["in_cell"] and data:
-            self._stack[-1]["chunks"].append(data)
+            cur = self._stack[-1]
+            cur["chunks"].append(data)
+            cur["row_chunks"].setdefault(cur["row_idx"], []).append(data)
 
     def handle_endtag(self, tag):
         t = tag.lower()
@@ -378,6 +452,7 @@ class _TableDOMParser(HTMLParser):
         if t in ("td", "th"):
             cur["in_cell"] = False
             cur["chunks"].append(" ")
+            cur["row_chunks"].setdefault(cur["row_idx"], []).append(" ")
         elif t == "tr":
             cur["in_tr"] = False
         elif t == "table":
@@ -395,6 +470,10 @@ class _TableDOMParser(HTMLParser):
         span_groups: List[List[int]] = []
         gid_fallback = 900000
         for r in range(max_r + 1):
+            row_has_vert_border = any(
+                (occ.get((r, cc)) is not None and (occ[(r, cc)][0][1] is True or occ[(r, cc)][0][3] is True))
+                for cc in range(max_c + 1)
+            )
             row_slots = []
             row_gids = []
             for c in range(max_c + 1):
@@ -403,14 +482,14 @@ class _TableDOMParser(HTMLParser):
                     row_slots.append(entry[0])
                     row_gids.append(entry[1])
                 else:
-                    row_slots.append((None, None, None, None))
+                    row_slots.append(_omitted_slot_edges(occ, r, c, max_r) if row_has_vert_border else (None, None, None, None))
                     gid_fallback += 1
                     row_gids.append(gid_fallback)
             slot_grid.append(row_slots)
             span_groups.append(row_gids)
 
-        collapsed = _collapse_table_edges(tbl["table_edges"], slot_grid, span_groups)
-        flat_edges = [edge for row in collapsed for edge in row]
+        collapsed, slot_collapsed = _collapse_table_edges(tbl["table_edges"], slot_grid, span_groups)
+        flat_edges = [edge for row in slot_collapsed for edge in row]
         bordered = any(any(edge) for edge in flat_edges)
         uniform: Optional[Tuple[bool, bool, bool, bool]] = None
         if flat_edges:
@@ -419,6 +498,10 @@ class _TableDOMParser(HTMLParser):
                 uniform = first
         raw_text = " ".join(tbl["chunks"])
         norm_text = re.sub(r"\s+", " ", html.unescape(raw_text)).strip().lower()[:240]
+        row_texts = [
+            re.sub(r"\s+", " ", html.unescape("".join(tbl["row_chunks"].get(r, ())))).strip().lower()[:80]
+            for r in range(max_r + 1)
+        ]
         return EpubTableSpec(
             source_file=self.source_file,
             classes=tbl["classes"],
@@ -428,6 +511,9 @@ class _TableDOMParser(HTMLParser):
             collapsed_grid=collapsed,
             tokens=norm_tokens(raw_text),
             norm_text=norm_text,
+            slot_grid=slot_collapsed,
+            row_texts=row_texts,
+            css_centered=bool(tbl.get("css_centered", False)),
         )
 
 
@@ -475,12 +561,14 @@ class EpubTableBorderAnalyzer:
             for n in sorted(z.namelist()):
                 if n.lower().endswith(".css"):
                     css_chunks.append(z.read(n).decode("utf-8", errors="replace"))
-            css_rules = parse_css_rules("\n".join(css_chunks))
+            css_text = "\n".join(css_chunks)
+            css_rules = parse_css_rules(css_text)
+            centered_selectors = parse_centered_table_selectors(css_text)
             for html_name in self._spine_html_paths(z):
                 raw_html = z.read(html_name).decode("utf-8", errors="replace")
                 if "<table" not in raw_html.lower():
                     continue
-                parser = _TableDOMParser(css_rules, html_name)
+                parser = _TableDOMParser(css_rules, html_name, centered_selectors=centered_selectors)
                 try:
                     parser.feed(raw_html)
                     parser.close()
@@ -497,8 +585,9 @@ class EpubTableBorderAnalyzer:
         idml_text: str,
         preferred_idx: Optional[int] = None,
         is_nested: bool = False,
+        idml_rows: Optional[int] = None,
     ) -> Optional[EpubTableSpec]:
-        """Match an InDesign table to its EPUB counterpart using content tokens and reading order."""
+        """Match an InDesign table to its EPUB counterpart using content tokens, reading order, and row count."""
         pool = self.nested_tables if (is_nested and self.nested_tables) else self.tables
         if not pool:
             return None
@@ -515,6 +604,8 @@ class EpubTableBorderAnalyzer:
                 score = 0.65 * jaccard + 0.35 * contain
             if preferred_idx is not None and idx == preferred_idx:
                 score += 0.03
+            if idml_rows is not None and len(spec.collapsed_grid) == idml_rows:
+                score += 0.08
             if score > best_score:
                 best_score = score
                 best_spec = spec

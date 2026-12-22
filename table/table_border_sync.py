@@ -14,10 +14,10 @@ from book_workflow.env_loader import find_epub_file, load_repo_env
 
 try:
     import table_scripts as _ts
-    from epub_border_parser import EpubTableBorderAnalyzer, EpubTableSpec
+    from epub_border_parser import EpubTableBorderAnalyzer, EpubTableSpec, norm_tokens
 except ImportError:
     from . import table_scripts as _ts
-    from .epub_border_parser import EpubTableBorderAnalyzer, EpubTableSpec
+    from .epub_border_parser import EpubTableBorderAnalyzer, EpubTableSpec, norm_tokens
 
 
 DEFAULT_STROKE_PT = 0.5
@@ -63,13 +63,13 @@ class TableBorderSynchronizer:
             if (!hasImg) {
                 try {
                     var conts = tb.cells.everyItem().contents;
-                    var lim = Math.min(conts.length, 60);
+                    var lim = Math.min(conts.length, 120);
                     for (var c = 0; c < lim; c++) {
                         if (conts[c]) parts.push(String(conts[c]));
                     }
                 } catch (eC) {}
                 if (parts.length === 0) {
-                    var limFb = Math.min(tb.cells.length, 60);
+                    var limFb = Math.min(tb.cells.length, 120);
                     for (var cf = 0; cf < limFb; cf++) {
                         try {
                             var cv = tb.cells[cf].contents;
@@ -79,9 +79,26 @@ class TableBorderSynchronizer:
                     }
                 }
             }
+            var rowTxts = [];
+            if (!hasImg) {
+                var rLim = Math.min(tb.rows.length, 160);
+                for (var r = 0; r < rLim; r++) {
+                    var rParts = [];
+                    try {
+                        var rc = tb.rows[r].cells;
+                        var cLim = Math.min(rc.length, 6);
+                        for (var k = 0; k < cLim; k++) {
+                            var cv = rc[k].contents;
+                            if (cv) rParts.push(String(cv));
+                        }
+                    } catch (eRT) {}
+                    rowTxts.push(rParts.join(" ").replace(/[\r\n\t\u2028\u2029\x1f]+/g, " ").replace(/\u00ad/g, "").substring(0, 60));
+                }
+            }
             return {
                 img: hasImg,
-                txt: parts.join(" ").replace(/[\r\n\t\u2028\u2029]+/g, " ").replace(/\u00ad/g, "")
+                txt: parts.join(" ").replace(/[\r\n\t\u2028\u2029]+/g, " ").replace(/\u00ad/g, ""),
+                rtxt: rowTxts.join("\x1f")
             };
         }
 
@@ -96,7 +113,8 @@ class TableBorderSynchronizer:
                 img: info.img ? 1 : 0,
                 rows: tb.rows.length,
                 cols: tb.columns.length,
-                txt: info.txt.substring(0, 600)
+                txt: info.txt.substring(0, 1200),
+                rtxt: info.rtxt
             });
             try {
                 for (var c = 0; c < tb.cells.length; c++) {
@@ -120,15 +138,15 @@ class TableBorderSynchronizer:
         var lines = [];
         for (var i = 0; i < out.length; i++) {
             var o = out[i];
-            lines.push(o.s + "\t" + o.path + "\t" + o.nested + "\t" + o.parent + "\t" + o.img + "\t" + o.rows + "\t" + o.cols + "\t" + o.txt);
+            lines.push(o.s + "\t" + o.path + "\t" + o.nested + "\t" + o.parent + "\t" + o.img + "\t" + o.rows + "\t" + o.cols + "\t" + o.rtxt + "\t" + o.txt);
         }
         __res = lines.join("\n");
         """)
         raw = str(app.DoScript(js, 1246973031) or "")
         tables: List[dict] = []
         for line in raw.splitlines():
-            cols = line.split("\t", 7)
-            if len(cols) < 8:
+            cols = line.split("\t", 8)
+            if len(cols) < 9:
                 continue
             tables.append({
                 "s": int(cols[0]),
@@ -138,12 +156,62 @@ class TableBorderSynchronizer:
                 "img": cols[4] == "1",
                 "rows": int(cols[5]),
                 "cols": int(cols[6]),
-                "txt": cols[7],
+                "row_txts": cols[7].split("\x1f") if cols[7] else [],
+                "txt": cols[8],
             })
         return tables
 
     @staticmethod
-    def _build_table_border_spec(epub_spec: EpubTableSpec, idml_rows: int, stroke_pt: float) -> dict:
+    def _align_idml_rows_to_epub(
+        idml_rows: int,
+        idml_row_txts: Optional[List[str]],
+        epub_row_texts: List[str],
+        epub_rows: int,
+    ) -> List[int]:
+        """Map each IDML row index monotonically to its matching EPUB row index."""
+        if idml_rows <= 0 or epub_rows <= 0:
+            return []
+        if idml_rows == epub_rows:
+            return list(range(idml_rows))
+        row_txts = idml_row_txts or []
+        epub_toks = [norm_tokens(t) for t in epub_row_texts]
+        mapped: List[int] = []
+        cursor = 0
+        for ir in range(idml_rows):
+            itok = norm_tokens(row_txts[ir]) if ir < len(row_txts) else frozenset()
+            best_er = min(cursor, epub_rows - 1)
+            if itok and epub_toks:
+                best_sc = -1.0
+                search_end = min(epub_rows, cursor + max(6, epub_rows - idml_rows + 3))
+                for er in range(cursor, search_end):
+                    etok = epub_toks[er] if er < len(epub_toks) else frozenset()
+                    if not etok:
+                        continue
+                    inter = len(itok & etok)
+                    if inter == 0:
+                        continue
+                    sc = inter / max(1, min(len(itok), len(etok)))
+                    if sc > best_sc:
+                        best_sc = sc
+                        best_er = er
+                if best_sc < 0.35:
+                    best_er = min(epub_rows - 1, cursor)
+            else:
+                if ir == idml_rows - 1:
+                    best_er = epub_rows - 1
+                else:
+                    best_er = min(epub_rows - 1, cursor)
+            mapped.append(best_er)
+            cursor = min(epub_rows - 1, best_er + 1)
+        return mapped
+
+    @staticmethod
+    def _build_table_border_spec(
+        epub_spec: EpubTableSpec,
+        idml_rows: int,
+        stroke_pt: float,
+        idml_row_txts: Optional[List[str]] = None,
+    ) -> dict:
         """Compress an EpubTableSpec into compact row-band border instructions for ExtendScript."""
         if not epub_spec.bordered:
             return {"mode": "none"}
@@ -156,7 +224,8 @@ class TableBorderSynchronizer:
             }
 
         grid = epub_spec.collapsed_grid
-        if not grid:
+        slot_rows = epub_spec.slot_grid or grid
+        if not slot_rows:
             return {"mode": "uniform", "edges": [stroke_pt, stroke_pt, stroke_pt, stroke_pt]}
 
         def _row_signature(row: List[Tuple[bool, bool, bool, bool]]) -> Tuple[float, float, float, float]:
@@ -166,30 +235,54 @@ class TableBorderSynchronizer:
                 for idx in range(4)
             )
 
-        row_sigs = [_row_signature(row) for row in grid]
-        mid_sigs = row_sigs[1:-1] if len(row_sigs) > 2 else row_sigs
+        row_map = TableBorderSynchronizer._align_idml_rows_to_epub(
+            idml_rows, idml_row_txts, epub_spec.row_texts, len(slot_rows)
+        )
+        mapped_slot_rows = [slot_rows[er] for er in row_map] if row_map else slot_rows
+        mapped_sigs = [_row_signature(r) for r in mapped_slot_rows]
+        mid_sigs = mapped_sigs[1:-1] if len(mapped_sigs) > 2 else mapped_sigs
         base_sig = max(set(mid_sigs), key=mid_sigs.count)
-        overrides: Dict[str, List[float]] = {}
-        if idml_rows == len(row_sigs):
-            for r_idx, sig in enumerate(row_sigs):
-                if sig != base_sig:
-                    overrides[str(r_idx)] = list(sig)
-        else:
-            for r_idx in (0, 1):
-                if r_idx < len(row_sigs) and r_idx < idml_rows and row_sigs[r_idx] != base_sig:
-                    overrides[str(r_idx)] = list(row_sigs[r_idx])
-            if idml_rows > 1 and row_sigs[-1] != base_sig:
-                overrides[str(idml_rows - 1)] = list(row_sigs[-1])
+        overrides: Dict[str, List[float]] = {
+            str(r_idx): list(sig)
+            for r_idx, sig in enumerate(mapped_sigs)
+            if sig != base_sig
+        }
 
-        top_outer = row_sigs[0][0]
-        right_outer = base_sig[1] or row_sigs[0][1]
-        bottom_outer = row_sigs[-1][2]
-        left_outer = base_sig[3] or row_sigs[0][3]
+        # Outer perimeter borders come strictly from the actual edge columns/rows (never interior verticals).
+        max_cols = max((len(r) for r in mapped_slot_rows), default=0)
+        active_cols = max_cols
+        while active_cols > 1 and all(
+            (active_cols - 1 >= len(r) or r[active_cols - 1] == (False, False, False, False))
+            for r in mapped_slot_rows
+        ):
+            active_cols -= 1
+
+        top_outer = stroke_pt if any(c[0] for c in mapped_slot_rows[0]) else 0
+        bottom_outer = stroke_pt if any(c[2] for c in mapped_slot_rows[-1]) else 0
+        left_outer = stroke_pt if any(r and r[0][3] for r in mapped_slot_rows) else 0
+        right_outer = stroke_pt if any(
+            (active_cols - 1 < len(r) and r[active_cols - 1][1]) for r in mapped_slot_rows
+        ) else 0
+
+        encoded_grid: List[str] = []
+        diff_rows: List[int] = []
+        for r_idx, srow in enumerate(mapped_slot_rows):
+            encoded_grid.append("".join(
+                "".join("1" if edge else "0" for edge in cell) for cell in srow
+            ))
+            if any(
+                tuple(stroke_pt if edge else 0 for edge in cell) != base_sig
+                for cell in srow
+            ):
+                diff_rows.append(r_idx)
         return {
             "mode": "banded",
             "base": list(base_sig),
             "rows": overrides,
             "outer": [top_outer, right_outer, bottom_outer, left_outer],
+            "g": encoded_grid if diff_rows else [],
+            "diff": diff_rows,
+            "acols": active_cols if active_cols < max_cols else 0,
         }
 
     def sync(self, app, epub_path: Optional[Path] = None) -> str:
@@ -225,21 +318,29 @@ class TableBorderSynchronizer:
                     spec_cmd = {"mode": "none"}
                     borderless_count += 1
                 else:
-                    matched = analyzer.match_idml_table(itbl["txt"], preferred_idx=nested_idx, is_nested=True)
+                    matched = analyzer.match_idml_table(
+                        itbl["txt"], preferred_idx=nested_idx, is_nested=True, idml_rows=itbl["rows"]
+                    )
                     nested_idx += 1
                     if matched is not None and matched.bordered:
-                        spec_cmd = self._build_table_border_spec(matched, itbl["rows"], self.stroke_pt)
+                        spec_cmd = self._build_table_border_spec(
+                            matched, itbl["rows"], self.stroke_pt, itbl.get("row_txts")
+                        )
                         bordered_count += 1
                     else:
                         spec_cmd = {"mode": "none"}
                         borderless_count += 1
             else:
-                matched = analyzer.match_idml_table(itbl["txt"], preferred_idx=top_idx, is_nested=False)
+                matched = analyzer.match_idml_table(
+                    itbl["txt"], preferred_idx=top_idx, is_nested=False, idml_rows=itbl["rows"]
+                )
                 if matched is None and all_epub_bordered:
                     matched = analyzer.tables[min(top_idx, len(analyzer.tables) - 1)]
                 top_idx += 1
                 if matched is not None and matched.bordered:
-                    spec_cmd = self._build_table_border_spec(matched, itbl["rows"], self.stroke_pt)
+                    spec_cmd = self._build_table_border_spec(
+                        matched, itbl["rows"], self.stroke_pt, itbl.get("row_txts")
+                    )
                     bordered_count += 1
                 else:
                     spec_cmd = {"mode": "none"}
@@ -247,6 +348,7 @@ class TableBorderSynchronizer:
             spec_cmd["s"] = itbl["s"]
             spec_cmd["path"] = itbl["path"]
             spec_cmd["nested"] = 1 if itbl["nested"] else 0
+            spec_cmd["c"] = 1 if (matched is None or matched.bordered or matched.css_centered) else 0
             commands.append(spec_cmd)
 
         payload_json = json.dumps(commands, separators=(",", ":"))
@@ -260,6 +362,22 @@ class TableBorderSynchronizer:
         if (!blackSwatch) {{ try {{ blackSwatch = doc.swatches.itemByName("Black"); if (!blackSwatch.isValid) blackSwatch = null; }} catch (eK2) {{}} }}
         var solidStroke = null;
         try {{ solidStroke = doc.strokeStyles.itemByName("Solid"); if (!solidStroke.isValid) solidStroke = null; }} catch (eSS) {{}}
+
+        function isStaggeredVerseTable(tb) {{
+            try {{
+                if (tb.columns.length !== 2 || tb.rows.length < 2 || tb.rows.length > 4) return false;
+                var r0Cells = tb.rows[0].cells;
+                var r0c0 = String(r0Cells[0].contents || "").replace(/[\\s\\u00a0\\r\\n\\u2028]+/g, "");
+                var r0c1 = (r0Cells.length > 1) ? String(r0Cells[1].contents || "").replace(/[\\s\\u00a0\\r\\n\\u2028]+/g, "") : "";
+                var r0Spanned = (r0Cells.length === 1 && r0Cells[0].columnSpan === 2);
+                var lastCells = tb.rows[tb.rows.length - 1].cells;
+                if (lastCells.length < 2) return false;
+                var rLc0 = String(lastCells[0].contents || "").replace(/[\\s\\u00a0\\r\\n\\u2028]+/g, "");
+                var rLc1 = String(lastCells[1].contents || "").replace(/[\\s\\u00a0\\r\\n\\u2028]+/g, "");
+                if (!(r0c0.length > 0 && (r0c1.length === 0 || r0Spanned) && rLc0.length === 0 && rLc1.length > 0)) return false;
+                return (r0c0.length <= 80 && rLc1.length <= 80);
+            }} catch (eSV) {{ return false; }}
+        }}
 
         function resolveTable(stObj, pathArr) {{
             if (!pathArr || pathArr.length === 0) return null;
@@ -342,13 +460,22 @@ class TableBorderSynchronizer:
             }}
         }}
 
-        function setRowSingleEdge(row, edge, w) {{
-            try {{
-                setCellSingleEdge(row.cells.everyItem(), edge, w);
-            }} catch (eAll) {{
-                for (var c = 0; c < row.cells.length; c++) {{
-                    try {{ setCellSingleEdge(row.cells[c], edge, w); }} catch (eOne) {{}}
-                }}
+        function setRowSingleEdge(row, edge, w, maxActiveCols) {{
+            if (!maxActiveCols || maxActiveCols <= 0) {{
+                try {{
+                    setCellSingleEdge(row.cells.everyItem(), edge, w);
+                    return;
+                }} catch (eAll) {{}}
+            }}
+            for (var c = 0; c < row.cells.length; c++) {{
+                try {{
+                    var ce = row.cells[c];
+                    if (maxActiveCols && maxActiveCols > 0) {{
+                        var c0 = parseInt(String(ce.name || "0").split(":")[0], 10);
+                        if (!isNaN(c0) && c0 >= maxActiveCols) continue;
+                    }}
+                    setCellSingleEdge(ce, edge, w);
+                }} catch (eOne) {{}}
             }}
         }}
 
@@ -371,23 +498,96 @@ class TableBorderSynchronizer:
             return "";
         }}
 
-        function applySplitPageBorders(tb, w, st, baseTop, baseBot, outerTop, row1Top, outerBot) {{
+        function gridEdgeBit(rowStr, cIdx, eIdx) {{
+            var nCols = Math.floor(rowStr.length / 4);
+            if (nCols <= 0) return false;
+            var cc = Math.min(nCols - 1, Math.max(0, cIdx));
+            return rowStr.charAt(cc * 4 + eIdx) === "1";
+        }}
+
+        function mapGridRow(r, idmlRows, gLen) {{
+            if (gLen <= 0) return 0;
+            if (idmlRows === gLen) return Math.min(gLen - 1, Math.max(0, r));
+            if (r === idmlRows - 1) return gLen - 1;
+            if (r < Math.min(4, gLen)) return Math.max(0, r);
+            return Math.min(gLen - 1, Math.max(0, r));
+        }}
+
+        function applyBandedEdges(tb, cmd) {{
+            var b = cmd.base;
+            try {{
+                applyEdges(tb.cells.everyItem(), b[0], b[1], b[2], b[3]);
+            }} catch (eB) {{
+                for (var c = 0; c < tb.cells.length; c++) {{
+                    try {{ applyEdges(tb.cells[c], b[0], b[1], b[2], b[3]); }} catch (eCB) {{}}
+                }}
+            }}
+            var g = cmd.g || [];
+            var diffArr = cmd.diff || [];
+            if (g.length > 0 && diffArr.length > 0) {{
+                var diffSet = {{}};
+                for (var di = 0; di < diffArr.length; di++) diffSet[diffArr[di]] = true;
+                var tbRows = tb.rows.length;
+                for (var ci = 0; ci < tb.cells.length; ci++) {{
+                    var ce = tb.cells[ci];
+                    var nm = String(ce.name || "").split(":");
+                    if (nm.length < 2) continue;
+                    var c0 = parseInt(nm[0], 10);
+                    var r0 = parseInt(nm[1], 10);
+                    if (isNaN(c0) || isNaN(r0)) continue;
+                    var rs = 1, cs = 1;
+                    try {{ rs = ce.rowSpan || 1; }} catch (eRS) {{}}
+                    try {{ cs = ce.columnSpan || 1; }} catch (eCS) {{}}
+                    var rTop = mapGridRow(r0, tbRows, g.length);
+                    var rBot = mapGridRow(r0 + rs - 1, tbRows, g.length);
+                    var hitDiff = false;
+                    for (var rk = rTop; rk <= rBot; rk++) {{
+                        if (diffSet[rk]) {{ hitDiff = true; break; }}
+                    }}
+                    if (!hitDiff && rs <= 1 && cs <= 1) continue;
+                    var eT = false, eR = false, eB = false, eL = false;
+                    for (var cc = c0; cc < c0 + cs; cc++) {{
+                        if (gridEdgeBit(g[rTop], cc, 0)) eT = true;
+                        if (gridEdgeBit(g[rBot], cc, 2)) eB = true;
+                    }}
+                    for (var rr = rTop; rr <= rBot; rr++) {{
+                        if (gridEdgeBit(g[rr], c0 + cs - 1, 1)) eR = true;
+                        if (gridEdgeBit(g[rr], c0, 3)) eL = true;
+                    }}
+                    try {{
+                        applyEdges(
+                            ce,
+                            eT ? splitStrokePt : 0,
+                            eR ? splitStrokePt : 0,
+                            eB ? splitStrokePt : 0,
+                            eL ? splitStrokePt : 0
+                        );
+                    }} catch (eCell) {{}}
+                }}
+            }} else {{
+                for (var rKey in cmd.rows) {{
+                    if (!cmd.rows.hasOwnProperty(rKey)) continue;
+                    var rIdx = parseInt(rKey, 10);
+                    if (rIdx >= 0 && rIdx < tb.rows.length) {{
+                        var re = cmd.rows[rKey];
+                        try {{ applyEdges(tb.rows[rIdx].cells.everyItem(), re[0], re[1], re[2], re[3]); }} catch (eR) {{}}
+                    }}
+                }}
+            }}
+            var oe = cmd.outer || b;
+            if (g.length === 0 || diffArr.length === 0) {{
+                if (tb.rows.length > 0 && oe[0] > 0) {{ setRowSingleEdge(tb.rows[0], "top", oe[0], cmd.acols); }}
+                if (tb.rows.length > 0 && oe[2] > 0) {{ setRowSingleEdge(tb.rows[tb.rows.length - 1], "bottom", oe[2], cmd.acols); }}
+            }}
+            applyOuterBorders(tb, oe[0], oe[1], oe[2], oe[3]);
+        }}
+
+        function applySplitPageBorders(tb, w, st, restoreFn, maxActiveCols) {{
             if (!w || w <= 0 || tb.rows.length < 2) return;
             var prevSignature = "";
             for (var pass = 0; pass < 3; pass++) {{
-                if (pass > 0) {{
-                    for (var rr = 1; rr < tb.rows.length - 1; rr++) {{
-                        var rTop = (rr === 1 && row1Top !== null) ? row1Top : baseTop;
-                        setRowSingleEdge(tb.rows[rr], "top", rTop);
-                        setRowSingleEdge(tb.rows[rr], "bottom", baseBot);
-                    }}
-                    if (outerTop > 0) setRowSingleEdge(tb.rows[0], "top", outerTop);
-                    setRowSingleEdge(tb.rows[0], "bottom", baseBot);
-                    if (tb.rows.length > 1) {{
-                        var r0Bot = (row1Top !== null) ? row1Top : baseBot;
-                        setRowSingleEdge(tb.rows[0], "bottom", r0Bot);
-                    }}
-                    if (outerBot > 0) setRowSingleEdge(tb.rows[tb.rows.length - 1], "bottom", outerBot);
+                if (pass > 0 && restoreFn) {{
+                    restoreFn();
                 }}
                 try {{ if (st) st.recompose(); }} catch (eRec) {{}}
                 var prevKey = "";
@@ -402,8 +602,8 @@ class TableBorderSynchronizer:
                 prevSignature = sig;
                 for (var si = 0; si < splits.length; si++) {{
                     var sr = splits[si];
-                    setRowSingleEdge(tb.rows[sr - 1], "bottom", w);
-                    setRowSingleEdge(tb.rows[sr], "top", w);
+                    setRowSingleEdge(tb.rows[sr - 1], "bottom", w, maxActiveCols);
+                    setRowSingleEdge(tb.rows[sr], "top", w, maxActiveCols);
                 }}
                 try {{ if (st) st.recompose(); }} catch (eRec2) {{}}
                 var verifyKey = "", verifySplits = [];
@@ -434,41 +634,30 @@ class TableBorderSynchronizer:
                         }}
                     }}
                     applyOuterBorders(tb, 0, 0, 0, 0);
+                    if (!cmd.nested && cmd.c === 0 && !isStaggeredVerseTable(tb)) {{
+                        try {{
+                            var tp0 = tb.storyOffset.paragraphs[0];
+                            if (tp0 && tp0.isValid) tp0.leftIndent = 0;
+                        }} catch (eLI0) {{}}
+                    }}
                 }} else if (cmd.mode === "uniform") {{
                     var e = cmd.edges;
-                    try {{
-                        applyEdges(tb.cells.everyItem(), e[0], e[1], e[2], e[3]);
-                        applied += tb.cells.length;
-                    }} catch (eU) {{
-                        for (var c = 0; c < tb.cells.length; c++) {{
-                            try {{ applyEdges(tb.cells[c], e[0], e[1], e[2], e[3]); applied++; }} catch (eCU) {{}}
+                    var applyU = function() {{
+                        try {{
+                            applyEdges(tb.cells.everyItem(), e[0], e[1], e[2], e[3]);
+                        }} catch (eU) {{
+                            for (var c = 0; c < tb.cells.length; c++) {{
+                                try {{ applyEdges(tb.cells[c], e[0], e[1], e[2], e[3]); }} catch (eCU) {{}}
+                            }}
                         }}
-                    }}
-                    applyOuterBorders(tb, e[0], e[1], e[2], e[3]);
-                    if (!cmd.nested) applySplitPageBorders(tb, splitStrokePt, stObj, e[0], e[2], e[0], null, e[2]);
+                        applyOuterBorders(tb, e[0], e[1], e[2], e[3]);
+                    }};
+                    applyU();
+                    applied += tb.cells.length;
+                    if (!cmd.nested) applySplitPageBorders(tb, splitStrokePt, stObj, applyU, cmd.acols);
                 }} else if (cmd.mode === "banded") {{
-                    var b = cmd.base;
-                    try {{
-                        applyEdges(tb.cells.everyItem(), b[0], b[1], b[2], b[3]);
-                    }} catch (eB) {{
-                        for (var c = 0; c < tb.cells.length; c++) {{
-                            try {{ applyEdges(tb.cells[c], b[0], b[1], b[2], b[3]); }} catch (eCB) {{}}
-                        }}
-                    }}
-                    for (var rKey in cmd.rows) {{
-                        if (!cmd.rows.hasOwnProperty(rKey)) continue;
-                        var rIdx = parseInt(rKey, 10);
-                        if (rIdx >= 0 && rIdx < tb.rows.length) {{
-                            var re = cmd.rows[rKey];
-                            try {{ applyEdges(tb.rows[rIdx].cells.everyItem(), re[0], re[1], re[2], re[3]); }} catch (eR) {{}}
-                        }}
-                    }}
-                    var oe = cmd.outer || b;
-                    if (tb.rows.length > 0 && oe[0] > 0) {{ setRowSingleEdge(tb.rows[0], "top", oe[0]); }}
-                    if (tb.rows.length > 0 && oe[2] > 0) {{ setRowSingleEdge(tb.rows[tb.rows.length - 1], "bottom", oe[2]); }}
-                    applyOuterBorders(tb, oe[0], oe[1], oe[2], oe[3]);
-                    var r1Top = (cmd.rows && cmd.rows["1"]) ? cmd.rows["1"][0] : null;
-                    if (!cmd.nested) applySplitPageBorders(tb, splitStrokePt, stObj, b[0], b[2], oe[0], r1Top, oe[2]);
+                    applyBandedEdges(tb, cmd);
+                    if (!cmd.nested) applySplitPageBorders(tb, splitStrokePt, stObj, function() {{ applyBandedEdges(tb, cmd); }}, cmd.acols);
                     applied += tb.cells.length;
                 }}
             }} catch (eTbl) {{}}

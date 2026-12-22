@@ -1,0 +1,138 @@
+"""Unit & integration tests for output integrity rejection (overset / missing text) and InDesign CPU health monitor."""
+
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+if str(REPO_ROOT / "test_cases") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "test_cases"))
+
+import output_integrity_gate as gate
+from book_workflow.core.indesign_health_monitor import InDesignHealthMonitor
+
+
+def _make_idml(path: Path, story_paragraphs: list) -> Path:
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<idPkg:Story xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging" DOMVersion="19.0">',
+        '<Story Self="u178">',
+    ]
+    for style, txt in story_paragraphs:
+        parts.append(
+            f'<ParagraphStyleRange AppliedParagraphStyle="{style}">'
+            f'<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/$ID/[No character style]">'
+            f'<Content>{txt}</Content><Br />'
+            f'</CharacterStyleRange></ParagraphStyleRange>'
+        )
+    parts.append("</Story></idPkg:Story>")
+    with zipfile.ZipFile(str(path), "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("Stories/Story_u178.xml", "\n".join(parts))
+    return path
+
+
+class TestOutputIntegrityAndHealthMonitor(unittest.TestCase):
+    """Verify overset/missing-text rejection routing and InDesign <5% CPU health monitoring."""
+
+    def test_passes_when_all_source_text_and_about_editor_preserved(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = _make_idml(
+                root / "src.idml",
+                [
+                    ("ParagraphStyle/about_the_autherh", "ABOUT THE EDITOR"),
+                    ("ParagraphStyle/body_text", "Emma Helen Blair was an American historian and author."),
+                    ("ParagraphStyle/body_text", "James Alexander Robertson was born in Corry Pennsylvania."),
+                ],
+            )
+            out = _make_idml(
+                root / "out.idml",
+                [
+                    ("ParagraphStyle/about_the_autherh", "ABOUT THE EDITOR"),
+                    ("ParagraphStyle/body_text", "Emma Helen Blair was an American histo\u00adrian and author."),
+                    ("ParagraphStyle/body_text", "James Alexander Robertson was born in Corry Pennsylvania."),
+                ],
+            )
+            self.assertEqual(gate.check_missing_text(src, out), [])
+
+    def test_rejects_when_about_editor_or_body_text_is_missing(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = _make_idml(
+                root / "src.idml",
+                [
+                    ("ParagraphStyle/about_the_autherh", "ABOUT THE EDITOR"),
+                    ("ParagraphStyle/body_text", "Emma Helen Blair was an American historian who edited historical volumes on Philippine islands."),
+                    ("ParagraphStyle/body_text", "James Alexander Robertson was born in Corry Pennsylvania."),
+                ],
+            )
+            out_missing = _make_idml(
+                root / "out_final.idml",
+                [
+                    ("ParagraphStyle/body_text", "James Alexander Robertson was born in Corry Pennsylvania."),
+                ],
+            )
+            out_pdf = root / "out_final.pdf"
+            out_pdf.write_bytes(b"%PDF-1.4\n")
+
+            reasons = gate.check_missing_text(src, out_missing)
+            self.assertTrue(reasons, "Expected MISSING_TEXT reason when editor bio is dropped")
+
+            rej_root = root / "rejected_files"
+            dest = gate.route_to_reject_folder(
+                reject_root=rej_root,
+                base_name="book_bad",
+                reasons=reasons,
+                idml_paths=[out_missing],
+                pdf_paths=[out_pdf],
+            )
+            self.assertFalse(out_missing.exists())
+            self.assertFalse(out_pdf.exists())
+            self.assertTrue(dest.exists())
+            self.assertTrue((rej_root / "pdf_files" / "book_bad.pdf").exists())
+            self.assertTrue(Path(str(dest) + ".reasons.txt").exists())
+
+    def test_rejects_when_overset_or_table_cell_overset_remains(self):
+        reasons = gate.check_overset_metrics({"overset_left": 1, "cell_overset": 6, "unresolved_jams": []})
+        self.assertEqual(len(reasons), 2)
+        self.assertTrue(any("OVERSET_FRAMES=1" in r for r in reasons))
+        self.assertTrue(any("OVERSET_TABLE_CELLS=6" in r for r in reasons))
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            idml_p = root / "book_ov.idml"
+            pdf_p = root / "book_ov.pdf"
+            idml_p.write_bytes(b"idml")
+            pdf_p.write_bytes(b"pdf")
+            rej_root = root / "rejected_files"
+            dest = gate.route_to_reject_folder(
+                reject_root=rej_root,
+                base_name="book_ov",
+                reasons=reasons,
+                idml_paths=[idml_p],
+                pdf_paths=[pdf_p],
+            )
+            self.assertTrue(dest.exists())
+            self.assertTrue((rej_root / "pdf_files" / "book_ov.pdf").exists())
+            self.assertIn("OVERSET_TABLE_CELLS=6", Path(str(dest) + ".reasons.txt").read_text(encoding="utf-8"))
+
+    def test_health_monitor_triggers_restart_below_5pct_during_active_step(self):
+        mon = InDesignHealthMonitor(cpu_threshold_pct=5.0, poll_interval_s=0.25, low_cpu_streak=2, startup_grace_s=0.0)
+        seq = mon.begin_step("test_step")
+        with mock.patch.object(mon, "sample_cpu_percent", return_value=(1.2, 30.0)), \
+             mock.patch("book_workflow.core.indesign_health_monitor.kill_indesign_processes") as kill_mock:
+            mon._stop_event.wait(0.8)
+            mon.end_step()
+            mon.stop()
+            self.assertGreaterEqual(kill_mock.call_count, 1)
+            self.assertGreaterEqual(mon.restart_count, 1)
+            self.assertTrue(mon.triggered_restart_for(seq))
+
+
+if __name__ == "__main__":
+    unittest.main()

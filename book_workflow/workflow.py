@@ -60,11 +60,27 @@ class BookWorkflow:
         # reachable here via --step va, but it is NOT part of "all" so run_book_pipeline starts at formatting.
         if step == "va":
             self.vertical_align.run(books)
-        if step in ("all", "1"):
+        elif step == "all":
+            total = len(books)
+            for idx, single_book in enumerate(books, 1):
+                print(f"\n{'#' * 72}")
+                print(f"BOOK [{idx}/{total}]: {single_book.path.name} (END-TO-END: IDML + PDF)")
+                print(f"{'#' * 72}")
+                one = [single_book]
+                self.formatting.run(one)
+                self.normalization.run(one)
+                self.injection.inject(one, force=force_run)
+                self.injection.fix_chapter_double_breaks(one)
+                self.injection.balance_tables(one)
+                self.injection.normalize_paragraph_spacing(one)
+                self.chapter_breaks.run(one)
+                self.export.run(one, force=force_run)
+            return
+        if step == "1":
             self.formatting.run(books)
-        if step in ("all", "2"):
+        if step == "2":
             self.normalization.run(books)
-        if step in ("all", "3"):
+        if step == "3":
             self.injection.inject(books, force=force_run)
             self.injection.fix_chapter_double_breaks(books)
             self.injection.balance_tables(books)
@@ -78,18 +94,8 @@ class BookWorkflow:
             self.injection.normalize_paragraph_spacing(books)
         if step == "3g":
             self.chapter_breaks.run(books)
-        # Post-injection bottom-gap fill (3b) disabled: vertical-justify runs BEFORE injection now
-        # (see vertical_bottom_align.py). Re-enable by uncommenting the block below.
-        # if step in ("all", "3b"):
-        #     self.injection.fill_bottom_gaps(books)
-        if step in ("all", "4"):
+        if step == "4":
             self.export.run(books, force=force_run)
-        # Bottom-inset (bottom-gap) stage disabled for now; re-enable by uncommenting.
-        # if step in ("all", "0", "pre"):
-        #     # Must run AFTER export: injection + export rewrite the final IDML and strip
-        #     # any earlier InsetSpacing/VerticalJustification we set. Patching last gives
-        #     # the final IDML the preset; the stage then re-exports the PDF.
-        #     self.bottom_inset.run(books)
 
 
 def build_arg_parser():

@@ -197,11 +197,11 @@ class TableCenterScript(BaseTableScript):
 
     function planWrapLongSentences(tb, usable, wrapFrac){
         try {
-        if (tb.columns.length < 2 || tb.columns.length >= 4) return null;
+        if (tb.columns.length < 2 || tb.columns.length > 4) return null;
         if (tb.rows.length > 15) return null;
         if (osCount(tb) > 0) return null;
         var curTw = tblWidth(tb);
-        if (curTw <= usable * 0.78) return null;
+        if (curTw <= usable * 0.72) return null;
         var wf = wrapFrac || 0.76;
 
         var nCols = tb.columns.length;
@@ -454,12 +454,12 @@ class TableCenterScript(BaseTableScript):
                             try { tb.rows[0].cells[0].leftInset = 0; } catch (eLI0) {}
                         }
                     } catch (eSVW) {}
-                } else if (leftover > 4 && tw <= usable * 0.68) {
+                } else if (leftover >= MIN_SPACE && tw <= usable * 0.94 && osCount(tb) === 0) {
                     try { tpara.leftIndent = leftover / 2; centered++; } catch (eI) {}
                 } else {
                     try { tpara.leftIndent = 0; } catch (eI0) {}
                 }
-                if (!isStaggeredVerseTable(tb) && leftover > 16 && tw <= usable * 0.72 && osCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 3) {
+                if (!isStaggeredVerseTable(tb) && leftover >= MIN_SPACE && tw <= usable * 0.94 && osCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 4) {
                     try {
                         stGroupList.push({
                             tb: tb, tpara: tpara, usable: usable, pageName: pgName,

@@ -28,7 +28,10 @@ class TableHyphenationScript(BaseTableScript):
         else { l = pb[1]+mp.left; r = pb[3]-mp.right; }
         return r - l;
     }
+''' + BaseTableScript.COLLECT_TABLES_JS + r'''
     function usableWidthFor(tb){
+        var nw = nestedUsableWidth(tb);
+        if (nw > 0) return nw;
         var w = 0;
         try {
             var tf = tb.storyOffset.parentTextFrames[0];
@@ -46,7 +49,7 @@ class TableHyphenationScript(BaseTableScript):
         return w;
     }
     function isTablePlaced(tb){
-        try { return (tb.storyOffset.parentTextFrames.length > 0); } catch (e) { return false; }
+        return isTablePlacedAny(tb);
     }
     function tblWidth(tb){
         var w = 0;
@@ -107,8 +110,9 @@ class TableHyphenationScript(BaseTableScript):
         var n = 0;
         for (var s = 0; s < d.stories.length; s++){
             var st = d.stories[s];
-            for (var t = 0; t < st.tables.length; t++){
-                var tb = st.tables[t];
+            var stListC = allStoryTables(st);
+            for (var t = 0; t < stListC.length; t++){
+                var tb = stListC[t];
                 if (!isTablePlaced(tb)) continue;
                 n += osCount(tb);
             }
@@ -142,6 +146,7 @@ class TableHyphenationScript(BaseTableScript):
     }
 
     function normalizeTableMarginIndent(tb){
+        if (isNestedTable(tb)) return;
         try {
             var usable = usableWidthFor(tb);
             var tw = tblWidth(tb);
@@ -150,7 +155,7 @@ class TableHyphenationScript(BaseTableScript):
             try { tpara.rightIndent = 0; } catch (eR) {}
             try { tpara.justification = Justification.LEFT_ALIGN; } catch (eJ) {}
             var leftover = usable - tw;
-            if (leftover > 4 && tw <= usable * 0.68){
+            if (leftover > 4 && tw <= usable * 0.84){
                 var curLI = 0;
                 try { curLI = tpara.leftIndent; } catch (eC) {}
                 if (curLI <= 0.1 || curLI + tw > usable + 0.25){
@@ -206,7 +211,7 @@ class TableHyphenationScript(BaseTableScript):
             if (need.length === 0) break;
 
             var slack = usable - tblWidth(tb);
-            if (slack > 0.5 && tb.columns.length > 1){
+            if (slack > 0.5 && tb.columns.length >= 1){
                 var giveSlack = Math.min(6, slack);
                 var shareS = giveSlack / need.length;
                 for (var i = 0; i < need.length; i++){
@@ -330,8 +335,9 @@ class TableHyphenationScript(BaseTableScript):
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
         var storyChanged = false;
-        for (var t = 0; t < st.tables.length; t++){
-            var tb = st.tables[t];
+        var stListH = allStoryTables(st);
+        for (var t = 0; t < stListH.length; t++){
+            var tb = stListH[t];
             if (!isTablePlaced(tb)) continue;
             var hasImg = false;
             try {
@@ -462,8 +468,9 @@ class TableHyphenationScript(BaseTableScript):
     for (var s2 = 0; s2 < doc.stories.length; s2++){
         var st2 = doc.stories[s2];
         var st2Changed = false;
-        for (var t2 = 0; t2 < st2.tables.length; t2++){
-            var tb2 = st2.tables[t2];
+        var stListH2 = allStoryTables(st2);
+        for (var t2 = 0; t2 < stListH2.length; t2++){
+            var tb2 = stListH2[t2];
             if (!isTablePlaced(tb2)) continue;
             var hasImg2 = false;
             try {
@@ -502,8 +509,9 @@ class TableHyphenationScript(BaseTableScript):
     // cleanly too, dropping side insets to 0 on overset cells, and rebalancing widths.
     for (var s3 = 0; s3 < doc.stories.length; s3++){
         var stR = doc.stories[s3];
-        for (var t3 = 0; t3 < stR.tables.length; t3++){
-            var tbR = stR.tables[t3];
+        var stListHR = allStoryTables(stR);
+        for (var t3 = 0; t3 < stListHR.length; t3++){
+            var tbR = stListHR[t3];
             if (!isTablePlaced(tbR)) continue;
             var hasImg3 = false;
             try {
@@ -576,21 +584,6 @@ class TableHyphenationScript(BaseTableScript):
                     try { stR.recompose(); } catch (eRL) {}
                     if (osCount(tbR) > 0) rebalanceTableCols(tbR, stR, 80);
                 }
-                if (osCount(tbR) > 0){
-                    var szSteps = [9.0, 8.5, 8.0];
-                    for (var szi = 0; szi < szSteps.length && osCount(tbR) > 0; szi++){
-                        var sz = szSteps[szi];
-                        for (var ciS = 0; ciS < tbR.cells.length; ciS++){
-                            try {
-                                var sc = tbR.cells[ciS];
-                                if (!sc.overflows) continue;
-                                sc.texts[0].pointSize = sz;
-                                sc.texts[0].leading = sz + 1.5;
-                            } catch (eSz) {}
-                        }
-                        try { stR.recompose(); } catch (eRSz) {}
-                    }
-                }
             }
         }
     }
@@ -600,8 +593,9 @@ class TableHyphenationScript(BaseTableScript):
     for (var s4 = 0; s4 < doc.stories.length; s4++){
         var st4 = doc.stories[s4];
         var st4Changed = false;
-        for (var t4 = 0; t4 < st4.tables.length; t4++){
-            var tb4 = st4.tables[t4];
+        var stListH4 = allStoryTables(st4);
+        for (var t4 = 0; t4 < stListH4.length; t4++){
+            var tb4 = stListH4[t4];
             if (!isTablePlaced(tb4)) continue;
             var hasImg4 = false;
             try {

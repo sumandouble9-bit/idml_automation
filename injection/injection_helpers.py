@@ -103,15 +103,18 @@ def suppress_dialogs_and_reset(app):
 
 def connect_indesign(attempts=3):
     """Connect to a running/launchable InDesign via COM, killing a stuck instance once if needed."""
+    from book_workflow.core.indesign_health_monitor import get_health_monitor
     clear_recovery_data()
+    monitor = get_health_monitor()
     app = None
     for attempt in range(attempts):
         try:
-            app = win32com.client.Dispatch('InDesign.Application')
+            with monitor.watch_step("connect_indesign"):
+                app = win32com.client.Dispatch('InDesign.Application')
             break
         except Exception:
             time.sleep(3)
-            if attempt == 1:
+            if attempt >= 1:
                 subprocess.run(["taskkill", "/F", "/IM", "InDesign.exe"], capture_output=True)
                 time.sleep(3)
     if app is not None:

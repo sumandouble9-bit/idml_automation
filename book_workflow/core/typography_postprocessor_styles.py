@@ -252,7 +252,7 @@ def collect_toc_norms(tmp_dir):
                                                 s = re.sub(r"\s+", " ", s).strip()
                                                 if s and not any(k in s for k in ["table of contents", "contents", "double 9 books"]):
                                                      toc_norms.add(s)
-        toc_clean_norms = {re.sub(r"[\s\.\-_]+", "", t) for t in toc_norms}
+    toc_clean_norms = {re.sub(r"[\s\.\-_]+", "", t) for t in toc_norms}
     return toc_norms, toc_clean_norms
 
 

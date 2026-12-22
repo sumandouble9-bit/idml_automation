@@ -57,9 +57,13 @@ def apply(target_dir, reference_dir):
         txt = content_text(psr).strip()
         style = psr.attrib.get("AppliedParagraphStyle", "")
 
-        # Look for "ABOUT THE AUTHOR" heading (excluding TOC or cover mentions)
+        # Look for "ABOUT THE AUTHOR / EDITOR / TRANSLATOR" heading (excluding TOC or cover mentions)
+        is_author_txt = any(
+            k in txt.lower()
+            for k in ("about the author", "about the editor", "about the editors", "about the translator")
+        )
         if (
-            "about the author" in txt.lower()
+            (is_author_txt or ("about_the_auther" in style.lower() and "content" not in txt.lower()))
             and (len(txt) < 60 or "about_the_auther" in style.lower())
             and "normal" not in style.lower()
             and "toc" not in style.lower()
@@ -126,7 +130,8 @@ def apply(target_dir, reference_dir):
             af = ET.SubElement(props, "AppliedFont", {"type": "string"})
             af.text = "Times New Roman"
             cnt = ET.SubElement(csr, "Content")
-            cnt.text = "ABOUT THE AUTHOR"
+            heading_label = re.sub(r"\s+", " ", txt).strip()
+            cnt.text = heading_label.upper() if heading_label else "ABOUT THE AUTHOR"
             ET.SubElement(csr, "Br")
             paragraphs_updated += 1
 
@@ -135,13 +140,18 @@ def apply(target_dir, reference_dir):
             p_idx = p_children.index(psr)
             last_bio_elem = psr
 
-            for next_child in p_children[p_idx + 1 : p_idx + 6]:
+            for next_child in p_children[p_idx + 1 : p_idx + 20]:
                 if lname(next_child.tag) != "ParagraphStyleRange":
                     continue
+                next_style = (next_child.attrib.get("AppliedParagraphStyle") or "").lower()
                 next_txt = content_text(next_child).strip()
+                if next_child.attrib.get("StartParagraph") in ("NextPage", "NextOddPage"):
+                    break
+                if any(k in next_style for k in ("chapter", "head1", "sub-heading", "toc", "content_ch")):
+                    break
                 if (
                     next_txt
-                    and not re.match(r"^(chapter|part|book|preface|prefatory)\b", next_txt, re.I)
+                    and not re.match(r"^(chapter|part|book|preface|prefatory|contents?|introduction|prologue)\b", next_txt, re.I)
                     and len(next_txt) > 30
                 ):
                     next_child.set("AppliedParagraphStyle", "ParagraphStyle/body_text")

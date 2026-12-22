@@ -16,6 +16,51 @@ class BaseTableScript:
         return r - l;
     }'''
 
+    COLLECT_TABLES_JS = r'''    function isNestedTable(tb){
+        try { return !!(tb && tb.parent && tb.parent.constructor && tb.parent.constructor.name === "Cell"); } catch (e) { return false; }
+    }
+    function nestedUsableWidth(tb){
+        try {
+            if (isNestedTable(tb)){
+                var pCell = tb.parent;
+                var cw = pCell.width;
+                var li = 0, ri = 0;
+                try { li = pCell.leftInset; } catch (e1) {}
+                try { ri = pCell.rightInset; } catch (e2) {}
+                var innerW = cw - li - ri - 2;
+                return innerW > 16 ? innerW : 16;
+            }
+        } catch (eN) {}
+        return 0;
+    }
+    function isTablePlacedAny(tb){
+        try {
+            var cur = tb;
+            while (cur && isNestedTable(cur)){
+                cur = cur.parent.parent;
+            }
+            return !!(cur && cur.storyOffset && cur.storyOffset.parentTextFrames.length > 0);
+        } catch (e) { return false; }
+    }
+    function collectTablesBottomUp(tb, out){
+        try {
+            for (var c = 0; c < tb.cells.length; c++){
+                var sub = tb.cells[c].tables;
+                if (sub && sub.length > 0){
+                    for (var k = 0; k < sub.length; k++) collectTablesBottomUp(sub[k], out);
+                }
+            }
+        } catch (eSub) {}
+        out.push(tb);
+    }
+    function allStoryTables(st){
+        var out = [];
+        try {
+            for (var t = 0; t < st.tables.length; t++) collectTablesBottomUp(st.tables[t], out);
+        } catch (eSt) {}
+        return out;
+    }'''
+
     @staticmethod
     def fast_wrap(body_js: str) -> str:
         """Wrap ExtendScript body in fast no-redraw / single-undo-step harness."""

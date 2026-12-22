@@ -185,9 +185,11 @@ def normalize_post_table_gap(app):
 
 
 def _run_step(label, fn):
+    from book_workflow.core.indesign_health_monitor import get_health_monitor
     t0 = time.time()
     print(f"    [table] {label}...", flush=True)
-    res = fn()
+    with get_health_monitor().watch_step(f"table:{label}"):
+        res = fn()
     print(f"    [table] {label} done ({time.time() - t0:.1f}s)", flush=True)
     return res
 

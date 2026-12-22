@@ -94,7 +94,7 @@ class TableStackAlignScript(BaseTableScript):
                 var candMinTw = Math.min(grpMinTw, cand.tw);
                 var candMinUs = Math.min(grpMinUsable, cand.usable);
                 var maxDiff = (samePage || directlyAdjacent) ? 115 : 85;
-                if (candMaxTw > candMinUs * 0.86 || (candMaxTw - candMinTw) > maxDiff) break;
+                if (candMaxTw > candMinUs * 0.94 || (candMaxTw - candMinTw) > maxDiff) break;
                 grp.push(cand);
                 grpMaxTw = candMaxTw;
                 grpMinTw = candMinTw;
@@ -193,7 +193,7 @@ class TableStackAlignScript(BaseTableScript):
                     for (var g4 = 0; g4 < plan.grp.length; g4++){
                         var twOwn = tblWidth(plan.grp[g4].tb);
                         var usOwn = plan.grp[g4].usable;
-                        var ownLI = (usOwn - twOwn > 4 && twOwn <= usOwn * 0.72) ? ((usOwn - twOwn) / 2) : 0;
+                        var ownLI = (usOwn - twOwn >= 12 && twOwn <= usOwn * 0.94) ? ((usOwn - twOwn) / 2) : 0;
                         try { plan.grp[g4].tb.storyOffset.paragraphs[0].leftIndent = ownLI; } catch (eSLI) {}
                     }
                 } else {
@@ -264,12 +264,12 @@ class TableStackAlignScript(BaseTableScript):
                     try { tpara.leftIndent = surroundingVerseIndent(tb); } catch (eVI) {}
                     continue;
                 }
-                if (leftover > 4 && tw <= usable * 0.68){
+                if (leftover >= 12 && tw <= usable * 0.94 && fastOsCount(tb) === 0){
                     try { tpara.leftIndent = leftover / 2; aligned++; } catch (eLI) {}
                 } else {
                     try { tpara.leftIndent = 0; } catch (eLI0) {}
                 }
-                if (leftover > 16 && tw <= usable * 0.72 && fastOsCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 3){
+                if (leftover >= 12 && tw <= usable * 0.94 && fastOsCount(tb) === 0 && tb.columns.length >= 2 && tb.columns.length <= 4){
                     stGroupList.push({
                         tb: tb, tpara: tpara, usable: usable, pageName: pgName,
                         nCols: tb.columns.length, tw: tw,

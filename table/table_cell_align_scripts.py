@@ -29,11 +29,13 @@ class TableCellAlignScript(BaseTableScript):
             try { bSty.hyphenationZone = 0; } catch (eB8) {}
         }
     } catch (eBS) {}
+''' + self.COLLECT_TABLES_JS + r'''
     var touched = 0;
     for (var s = 0; s < doc.stories.length; s++){
         var st = doc.stories[s];
-        for (var t = 0; t < st.tables.length; t++){
-            var tb = st.tables[t];
+        var stListA = allStoryTables(st);
+        for (var t = 0; t < stListA.length; t++){
+            var tb = stListA[t];
             try {
                 var gArr = null, hasImg = false;
                 try { gArr = tb.cells.everyItem().allGraphics; } catch (eGA) {}

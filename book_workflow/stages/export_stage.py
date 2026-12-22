@@ -75,10 +75,30 @@ class QualityAuditAndExportStage(WorkflowStage):
         except Exception:
             pass
 
-    def _audit(self, doc: Path, isbn: str, caption_map: dict):
+    def _source_for_doc(self, doc: Path, books: list, isbn: str) -> Path:
+        clean_stem = doc.stem.replace("_injected", "").replace("_normalized", "").replace("_formatted", "")
+        for b in books or []:
+            if clean_stem in b.stem or b.stem in clean_stem or (b.isbn and b.isbn in doc.stem):
+                if b.path.exists():
+                    return b.path
+        for cand_stem in (clean_stem, isbn):
+            cand = self.paths.input_dir / f"{cand_stem}.idml"
+            if cand.exists():
+                return cand
+        return self.paths.input_dir / f"{isbn}.idml"
+
+    def _audit(self, doc: Path, isbn: str, caption_map: dict, source_path: Path = None):
         self._dedup_idml_captions(doc)
         reasons = []
-        source = self.paths.input_dir / f"{isbn}.idml"
+        source = source_path if (source_path and source_path.exists()) else (self.paths.input_dir / f"{isbn}.idml")
+
+        if source.exists():
+            try:
+                import output_integrity_gate
+                reasons.extend(output_integrity_gate.check_missing_text(source, doc, caption_map))
+            except Exception as exc:
+                print(f"  [warn] strict text-loss check skipped for {isbn}: {exc}")
+
         if not (source.exists() and "_injected" in doc.name):
             return reasons
 
@@ -158,12 +178,18 @@ class QualityAuditAndExportStage(WorkflowStage):
         target_idmls = self._target_idmls(stems)
 
         self._register_check_paths()
-        reject_dir = self.paths.final_output_root / "rejected_files" / "idml_files"
+        reject_root = self.paths.final_output_root / "rejected_files"
+        reject_dir = reject_root / "idml_files"
         kept, rejected = [], []
+        doc_sources = {}
+        doc_captions = {}
         for doc in target_idmls:
             isbn = doc.stem.replace("_injected", "").replace("_normalized", "").replace("_formatted", "")
+            src_path = self._source_for_doc(doc, books, isbn)
+            doc_sources[doc] = src_path
             caption_map = self._caption_map(isbn)
-            reasons = self._audit(doc, isbn, caption_map)
+            doc_captions[doc] = caption_map
+            reasons = self._audit(doc, isbn, caption_map, source_path=src_path)
             if reasons:
                 try:
                     rejected.append(self._reject(doc, isbn, reasons, reject_dir))
@@ -184,7 +210,7 @@ class QualityAuditAndExportStage(WorkflowStage):
             print("No books passed the integrity gate; exporting rejected books only.")
 
         if rejected:
-            reject_pdf = self.paths.final_output_root / "rejected_files" / "pdf_files"
+            reject_pdf = reject_root / "pdf_files"
             reject_pdf.mkdir(parents=True, exist_ok=True)
             print(f"Exporting {len(rejected)} REJECTED document(s) to rejected_files/pdf_files for review...")
             for doc in rejected:
@@ -197,6 +223,47 @@ class QualityAuditAndExportStage(WorkflowStage):
             return result
 
         self._sync_toc_and_rename(target_idmls, convert_to_pdf, force)
+
+        # Post-export integrity gate: reject any document with remaining oversets or missing text.
+        try:
+            import output_integrity_gate
+            from ..core.isbn_manager import get_output_base_name
+            batch_metrics = getattr(convert_to_pdf, "LAST_BATCH_METRICS", {}) or {}
+            renamed_dir = self.paths.final_output_root / "renamed_output_files"
+            for doc in target_idmls:
+                clean_stem = doc.stem.replace("_injected", "").replace("_normalized", "").replace("_formatted", "")
+                base_out = get_output_base_name(clean_stem) or clean_stem
+                final_idml = self.paths.final_idml_dir / f"{base_out}.idml"
+                active_idml = final_idml if final_idml.exists() else doc
+                final_pdf = self.paths.final_pdf_dir / f"{base_out}.pdf"
+
+                metrics = (
+                    batch_metrics.get(str(doc))
+                    or batch_metrics.get(str(final_idml))
+                    or batch_metrics.get(base_out)
+                )
+                post_reasons = list(output_integrity_gate.check_overset_metrics(metrics))
+                src_path = doc_sources.get(doc) or self._source_for_doc(doc, books, clean_stem)
+                if src_path and src_path.exists() and active_idml.exists():
+                    post_reasons.extend(
+                        output_integrity_gate.check_missing_text(
+                            src_path, active_idml, doc_captions.get(doc)
+                        )
+                    )
+                if post_reasons:
+                    renamed_copy = renamed_dir / f"{base_out}.idml"
+                    dest = output_integrity_gate.route_to_reject_folder(
+                        reject_root=reject_root,
+                        base_name=base_out,
+                        reasons=post_reasons,
+                        idml_paths=[final_idml, doc],
+                        pdf_paths=[final_pdf],
+                        extra_cleanup_paths=[renamed_copy],
+                    )
+                    print(f"  [REJECT POST-EXPORT] {base_out}: {post_reasons[0][:90]} -> {dest}")
+        except Exception as exc:
+            print(f"  [warn] post-export integrity gate error: {exc}")
+
         print("\nStep 4 Complete! Verified PDF and IDML files available in:", self.paths.final_pdf_dir)
         return result
 
