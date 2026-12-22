@@ -151,10 +151,7 @@ def _extract_epub_toc(book_name, title_hint=""):
 
 
 def _calculate_body_chapter_pages_es(target_root, toc_entries=None):
-    """
-    Scans body story for chapter headings and calculates starting page numbers
-    based on character counts, line counts, and 38 lines per page.
-    """
+    """Scans body story for chapter headings and calculates starting page numbers"""
     parent_map = {}
     for p in target_root.iter():
         for child in p:

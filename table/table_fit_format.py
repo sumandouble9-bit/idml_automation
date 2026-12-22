@@ -83,19 +83,12 @@ def _center_narrow_tables(app):
 
 
 def enforce_text_size(app, size=9.65):
-    """Force NORMAL body text and TABLE text to a fixed point size (default 9.65),
-    without touching headings. Sets the common body paragraph styles to `size` and
-    every (non-image) table cell's text to `size`. Headings keep their own styles
-    and sizes; table FIT is still handled by width/hyphenation, never by shrinking
-    the font below this size. Returns the count of table cells set."""
+    """Force NORMAL body text and TABLE text to a fixed point size (default 9.65),"""
     return app.DoScript(ts.enforce_text_size_js(size), JS)
 
 
 def _collapse_empty_rows(app, const_h=4.0):
-    """Remove genuinely-empty table rows (spacer rows whose every cell has no text
-    and no image), from last to first so indices stay valid. A row that has text in
-    ANY cell is never touched and no cell content is ever cleared - so a header row
-    like ['', 'Miles.'] keeps its text instead of being blanked."""
+    """Remove genuinely-empty table rows (spacer rows whose every cell has no text"""
     return app.DoScript(ts._collapse_empty_rows_js(), JS)
 
 
@@ -104,77 +97,28 @@ def _sync_table_borders(app, epub_path=None):
     return tbs.sync_table_borders_from_epub(app, epub_path=epub_path)
 
 
-def _remove_all_table_borders(app):
-    """Disable ALL table borders: set every cell's four edge stroke weights to 0
-    across every table in the document. Requested so table rules do not print."""
-    return app.DoScript(ts._remove_all_table_borders_js(), JS)
-
-
 def _left_align_table_cells(app):
-    """Left-align every TEXT cell in every table so content starts at the cell's
-    left edge (not centred). Image cells are skipped -- their figures are centred
-    separately via anchorXoffset. Returns count of cells left-aligned."""
+    """Left-align every text cell in every table and keep column alignment uniform."""
     return app.DoScript(ts._left_align_table_cells_js(), JS)
 
 
-def _split_multiline_list_cells(app):
-    """Make single-column list/poem tables splittable across pages.
-
-    Some sources cram a whole list or poem into ONE table cell, with the lines
-    separated by soft returns -- producing a single very tall row that cannot
-    break and overflows the page. InDesign only splits a table BETWEEN rows, so
-    this expands such a 1-column table into one row per line (lossless). The
-    result is an ordinary multi-row table that flows onto the next page when it
-    reaches the bottom margin and reflows automatically when text above changes.
-    Only single-column, text-only tables are touched. Returns count rebuilt."""
-    return app.DoScript(ts._split_multiline_list_cells_js(), JS)
-
-
 def _compact_cell_content(app):
-    """Make data-table rows compact and tidy, without losing text.
-
-    Many source cells carry extra blank paragraphs (leading/trailing empty
-    lines) that inflate the row height, leaving big vertical gaps and overset
-    'red dot' markers even though the real text is short. For every text cell
-    this trims leading/trailing blank lines only (never internal content),
-    top-aligns the cell so text starts at the top-left, and lets each row grow
-    just to its content. Returns count of cells trimmed."""
+    """Make data-table rows compact and tidy, without losing text."""
     return app.DoScript(ts._compact_cell_content_js(), JS)
 
 
 def _flow_overset_tail(app):
-    """Dedicated handler for poem / single-cell table text.
-
-    Converting a crammed single-cell list or poem into flowing text (so it can
-    split across pages) EXPANDS it, which can push following text past the last
-    frame of the story and overset / truncate it. The main injection reflow runs
-    BEFORE the table fix, so it never sees this expansion. This pass adds threaded
-    pages to every story until its last frame no longer overflows, so no poem or
-    list text is lost. Returns the number of pages added."""
+    """Dedicated handler for poem / single-cell table text."""
     return app.DoScript(ts._flow_overset_tail_js(), JS)
 
 
 def convert_single_cell_tables(app):
-    """Convert every single-cell (1 row x 1 col, no image) table into flowing text.
-
-    Meant to run BEFORE the main overset reflow. A long poem/list crammed into one
-    table cell is a single unbreakable row: during reflow it cannot split, so it is
-    forced onto one grown page and the text after it (and its own tail) is lost. As
-    flowing text it breaks across pages normally, so the reflow paginates it and
-    nothing is truncated. convertToText is lossless. Returns count converted."""
+    """Convert every single-cell (1 row x 1 col, no image) table into flowing text."""
     return app.DoScript(ts.convert_single_cell_tables_js(), JS)
 
 
 def _fit_image_tables_to_margin(app):
-    """Shrink an IMAGE table so it fits the text area, WITHOUT changing the
-    paragraph indent.
-
-    A figure table anchored in an indented paragraph (e.g. a block quote with a
-    left indent) starts at margin+indent; if it is full width it then spills past
-    the right margin. We cannot zero the paragraph indent (that un-indents the
-    quote text that shares the paragraph), so instead we scale the table columns
-    down to the available indented width. The image layout pass then re-fits the
-    pictures into the smaller cells. Returns count of tables shrunk."""
+    """Shrink an IMAGE table so it fits the text area, WITHOUT changing the"""
     return app.DoScript(ts._fit_image_tables_to_margin_js(), JS)
 
 
@@ -195,19 +139,7 @@ def _run_step(label, fn):
 
 
 def fix_tables_in_doc(app, epub_path=None):
-    """Public entry point for the pipeline, run on the already-open document.
-
-    Fixes table CELL overset (red dots) and keeps tables within the text column by
-    auto-resizing column widths and cell insets only -- the table TEXT font size is
-    never changed and no word spacing is added -- makes body rows breakable, and
-    centres narrow left-aligned tables.
-
-    Run this AFTER the document is laid out (after the main reflow) so cells are
-    composed and their overset state is accurate. It then re-flows vertically --
-    resetting any force-grown frames so a tall table SPLITS across pages instead of
-    the text frame being grown (guarded so the page count can never run away), which
-    is what keeps the body text flowing normally. Returns a summary.
-    """
+    """Public entry point for the pipeline, run on the already-open document."""
     rS = _run_step("enforce_text_size", lambda: enforce_text_size(app, 9.65))
     rE = _run_step("collapse_empty_rows", lambda: _collapse_empty_rows(app))
     rC = _run_step("compact_cell_content", lambda: _compact_cell_content(app))

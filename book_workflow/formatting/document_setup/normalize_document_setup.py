@@ -91,11 +91,7 @@ _PATHPOINT_RE = re.compile(r'<PathPointType\b[^/>]*/>')
 
 
 def _rewrite_page_bounds(xml_str: str, master_id: str = None, body_start_page: int = 7) -> str:
-    """Rewrite every <Page ...> GeometricBounds and ItemTransform so that facing
-    pages cleanly meet at the spine (X=0) and are vertically centered (Y=0)
-    in InDesign spread coordinates.
-    Also ensures correct AppliedMaster on pages (frontmatter < body_start_page = 'n', body >= body_start_page = master_id).
-    """
+    """Rewrite every <Page ...> GeometricBounds and ItemTransform so that facing"""
 
     def _sub(m):
         tag = m.group(0)
@@ -146,15 +142,7 @@ def _rewrite_page_bounds(xml_str: str, master_id: str = None, body_start_page: i
 
 
 def _rewrite_text_frames(xml_str: str) -> str:
-    """Realign every TextFrame in a Spread/MasterSpread to match its page's margin box.
-
-    - Determine which page a frame is on by comparing the frame's spread-space center
-      to each Page's spread-space rect.
-    - Set the frame's ItemTransform to place its local origin at the page's
-      (inside-top) margin corner in spread coords.
-    - Rewrite the frame's PathGeometry anchor points to a canonical rectangle
-      of size (MARGIN_W x MARGIN_H) with local origin (0,0).
-    """
+    """Realign every TextFrame in a Spread/MasterSpread to match its page's margin box."""
     MARGIN_W = PAGE_W - MARGIN_L - MARGIN_R
     MARGIN_H = PAGE_H - MARGIN_TOP - MARGIN_BOT
 
@@ -293,11 +281,7 @@ def _rewrite_text_frames(xml_str: str) -> str:
 
 
 def _extract_master_frame_geometry(master_xml: str) -> dict:
-    """Return {ItemTransform_value: [anchor_str, ...]} for every TextFrame in a MasterSpread.
-
-    Ported from the reference fix_page_setup.py. Frames are keyed by their ItemTransform
-    so a translated / re-processed copy with different Self IDs can still be matched.
-    """
+    """Return {ItemTransform_value: [anchor_str, ...]} for every TextFrame in a MasterSpread."""
     try:
         root = _ET.fromstring(master_xml)
     except _ET.ParseError:
@@ -312,11 +296,7 @@ def _extract_master_frame_geometry(master_xml: str) -> dict:
 
 
 def _apply_master_frame_geometry(master_xml: str, orig_geometry: dict) -> tuple:
-    """Restore anchor points on every TextFrame whose ItemTransform matches the original.
-
-    Fixes footer/page-number/running-head positions that any earlier processing may
-    have shifted. Returns (new_xml, fixed_count).
-    """
+    """Restore anchor points on every TextFrame whose ItemTransform matches the original."""
     try:
         root = _ET.fromstring(master_xml)
     except _ET.ParseError:
@@ -344,13 +324,7 @@ def _apply_master_frame_geometry(master_xml: str, orig_geometry: dict) -> tuple:
 
 
 def _normalize_one_idml(src_path: str, dst_path: str, reference_path: str = None) -> None:
-    """Read IDML from src_path, rewrite XML in memory, write normalized copy to dst_path.
-
-    If reference_path is given, MasterSpread TextFrame anchor points are pulled from
-    that reference IDML and restored on matching frames in the output — preserving
-    footer, running-head and page-number positions verbatim.
-    src is never modified.
-    """
+    """Read IDML from src_path, rewrite XML in memory, write normalized copy to dst_path."""
     ref_masters = {}
     if reference_path and os.path.isfile(reference_path):
         with zipfile.ZipFile(reference_path) as rz:

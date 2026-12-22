@@ -22,10 +22,7 @@ def _is_true_verse_txt(txt):
 
 
 def _soft_break_would_stretch(txt):
-    """True when a paragraph has a soft line break ( ) AND at least one of
-    its forced lines (except the last) is short enough that justifying it would
-    visibly stretch the words. A   paragraph whose every segment already
-    fills the line stays justified."""
+    """True when a paragraph has a soft break and a short preceding line that would stretch."""
     if " " not in txt:
         return False
     segs = txt.split(" ")
@@ -56,9 +53,7 @@ def _psr_lines(psr):
 
 
 def _is_verse_psr(psr):
-    """Pure verse only: 2+ forced lines, every line short (<60), none long (>80).
-    Kept deliberately narrow so ordinary justified body text (including a
-    chapter-opening epigraph line) is never turned ragged."""
+    """True for pure verse (2+ forced short lines, none >80 chars)."""
     lines = _psr_lines(psr)
     if len(lines) < 2:
         return False

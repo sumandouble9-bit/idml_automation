@@ -214,11 +214,7 @@ def _has_toc_heading(text, lines, heading_in_top_lines):
 
 
 def detect_toc_pages(doc, start_page_index=0, heading_in_top_lines=True):
-    """Return the 1-based PDF pages of the table of contents, however many there are.
-
-    The TOC starts at the first page (searched within the front matter) holding the TOC heading, continues on every
-    following page that still looks like TOC entries, and stops at the first page that does not.
-    """
+    """Return the 1-based PDF pages of the table of contents, however many there are."""
     pages = set()
     for pno in range(start_page_index, len(doc)):
         text = doc[pno].get_text()
@@ -236,10 +232,7 @@ def detect_toc_pages(doc, start_page_index=0, heading_in_top_lines=True):
 
 
 def extract_pdf_chapter_pages(pdf_path: Path):
-    """
-    Extracts real page numbers for each chapter heading directly from the generated PDF using PyMuPDF.
-    Carefully isolates body chapters from multi-page TOCs and preserves sequential chapter order.
-    """
+    """Extracts real page numbers for each chapter heading directly from the generated PDF using PyMuPDF."""
     import pymupdf
 
     pdf_path = Path(pdf_path)
@@ -438,11 +431,7 @@ def _match_toc_title_page(title: str, pages_data, curr_min: int):
 
 
 def sync_idml_toc_from_pdf(idml_path: Path, pdf_path: Path) -> int:
-    """
-    Updates the TOC story in an IDML file directly based on real page numbers
-    extracted from the generated PDF using PyMuPDF.
-    Preserves dot leaders, tab stops, and guarantees monotonically non-decreasing page numbers.
-    """
+    """Updates the TOC story in an IDML file directly based on real page numbers"""
     import pymupdf
     idml_path = Path(idml_path)
     pdf_path = Path(pdf_path)

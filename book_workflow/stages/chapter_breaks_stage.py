@@ -5,14 +5,7 @@ from preprocess.chapter_breaks import ChapterBreakFixer
 
 
 class ChapterBreaksStage(PipelineStage):
-    """STEP 3g: Force a page break on every chapter_name without a preceding break.
-
-    Runs after injection so the final IDML in `final_output_files/idml_files` is
-    patched before step 4 (PDF export). Without this stage, any chapter whose
-    source has `StartParagraph="Anywhere"` and no preceding NextPage break flows
-    into the previous section — the overset resolver then grows frames to
-    monster sizes (>3000pt), leaving an empty overset frame on a late page.
-    """
+    """STEP 3g: Force a page break on every chapter_name without a preceding break."""
 
     name = "chapter_breaks"
     title = "STEP 3g: FORCE PAGE BREAK ON EVERY CHAPTER_NAME"

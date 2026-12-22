@@ -55,14 +55,7 @@ NEVER_INTERACT_LEVEL = 1699640946
 
 
 def _set_never_interact(app):
-    """Put the given InDesign Application into non-interactive scripting mode.
-
-    Sets the preference at BOTH the COM property level (effective immediately, before
-    any script runs) and via a DoScript (belt and braces, in case an open document
-    overrode the preference). Also dismisses any active alert by closing lingering
-    documents without saving, so the next `app.open` on an externally-modified IDML
-    cannot pop a "reload?" modal.
-    """
+    """Put the given InDesign Application into non-interactive scripting mode."""
     try:
         app.scriptPreferences.userInteractionLevel = NEVER_INTERACT_LEVEL
     except Exception:
@@ -77,14 +70,7 @@ def _set_never_interact(app):
 
 
 def suppress_dialogs_and_reset(app):
-    """Belt-and-braces guard: enforce NEVER_INTERACT at COM level and close every
-    open document without saving so the next step cannot be blocked by a lingering
-    modal dialog (recovery prompt, "modified externally?", missing-font alert, etc.).
-
-    Call this at the START of each heavy pipeline step (before opening a new IDML,
-    before running the overset reflow, before the table-fit pass, before export)
-    so one slow step cannot leave a blocked modal that stalls every later step.
-    """
+    """Belt-and-braces guard: enforce NEVER_INTERACT at COM level and close every"""
     try:
         app.scriptPreferences.userInteractionLevel = NEVER_INTERACT_LEVEL
     except Exception:
@@ -202,13 +188,7 @@ _ACTIVATE_DOC_JS = "try { var __d = app.documents.itemByID(%d); if (__d.isValid)
 
 
 class DocPinnedApp:
-    """Proxy for the InDesign application that makes the injector's own document active before every script.
-
-    Every injection script works on app.activeDocument. If another document becomes active while the injector runs
-    (for example someone clicks another open document), the placeholders are 'not found' and images silently fail.
-    The proxy re-activates the injector's document before each script, so switching documents in InDesign cannot
-    break a run.
-    """
+    """Proxy for the InDesign application that makes the injector's own document active before every script."""
 
     def __init__(self, app, doc_id):
         self.raw = app

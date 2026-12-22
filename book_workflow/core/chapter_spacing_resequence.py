@@ -174,11 +174,7 @@ HEADING_NUMERAL_RE = re.compile(r"^\s*(?:PART|PARTE|BOOK|LIBRO|[IVXLCDM0-9]+)\b"
 
 
 def _is_paired_heading(prev_p, c_txt):
-    """True when the heading is the second line of a paired heading, i.e. it follows a heading-like paragraph.
-
-    A numeral-led line only pairs with a SHORT previous paragraph: a long body paragraph before "II LIVIA AND JULIA"
-    is just the end of the previous chapter, so that heading keeps its own page.
-    """
+    """True when the heading is the second line of a paired heading, i.e. it follows a heading-like paragraph."""
     prev_st = prev_p.attrib.get("AppliedParagraphStyle", "").lower()
     if "chapter_name" in prev_st or "sub-heading" in prev_st or any(k in prev_st for k in HEADING_STYLE_KEYS):
         return True
@@ -328,11 +324,7 @@ def _toc_page_count(line_count):
 
 
 def _estimate_first_content_page(toc_psrs):
-    """First-guess page where chapters start, from the TOC text length.
-
-    Only a first guess that pre-assigns the footer master in the XML; the real TOC length is decided by InDesign
-    (NextOddPage start paragraphs) and the real-layout pass in frontmatter_flow corrects the masters.
-    """
+    """First-guess page where chapters start, from the TOC text length."""
     last_toc_page = FIRST_TOC_PAGE + _toc_page_count(_toc_line_count(toc_psrs)) - 1
     return last_toc_page + 2 if last_toc_page % 2 == 1 else last_toc_page + 1
 
@@ -378,10 +370,7 @@ def _format_front_heading(psr, space_after):
 
 
 def _assemble_frontmatter(root, story_elem, non_psrs, author_psrs, toc_psrs, content_psrs):
-    """Build the reordered front matter (author, TOC, content) and return (xml_bytes, first_content_page).
-
-    Page flow is decided by InDesign from the real layout: the TOC and the first content page start on the next odd page.
-    """
+    """Build the reordered front matter (author, TOC, content) and return (xml_bytes, first_content_page)."""
     for p in author_psrs + toc_psrs:
         _strip_page_breaks(p)
     _keep_first_chapter_on_page(content_psrs)
@@ -397,16 +386,7 @@ def _assemble_frontmatter(root, story_elem, non_psrs, author_psrs, toc_psrs, con
 
 
 def resequence_frontmatter_story(story_xml_bytes: bytes) -> tuple[bytes, int]:
-    """
-    Resequences front matter blocks inside the main continuous story to match reference book layout:
-      - Block 1: ABOUT THE AUTHOR (lands on Page 3, Recto, Master None)
-      - Block 2: TABLE OF CONTENTS (NextOddPage: lands on Page 5, Recto; blank Page 4 is automatic)
-      - Block 3: Chapter 1 Top Spacer (NextOddPage: first content page is always odd, wherever the TOC ends)
-      - Block 4: Main Content (Chapter 1 onwards, Master A-Master)
-
-    Returns:
-      (resequenced_xml_bytes, first_content_page)
-    """
+    """Resequences front matter blocks inside the main continuous story to match reference book layout:"""
     root = ET.fromstring(story_xml_bytes)
     story_elem = root.find(".//Story") if root.tag.endswith("Story") else root.find("Story")
     if story_elem is None:

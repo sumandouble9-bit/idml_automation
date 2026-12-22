@@ -243,14 +243,7 @@ def update_styles_xml(target_dir, reference_dir):
 
 
 def fix_table_overfit(target_dir, max_width=324.0):
-    """
-    Scans all stories for <Table> elements.
-    If total table width > max_width (324 pt body text width):
-    - Proportionally scales each Column SingleColumnWidth so total width == max_width.
-    - Sets Cell insets to 2pt to prevent overflow.
-    - Scales down font size in cells (<= 8.5pt, leading 10pt) to preserve inside content.
-    - Ensures Row AutoGrow is true so height adjusts cleanly.
-    """
+    """Scans all stories for <Table> elements."""
     stories_dir = Path(target_dir) / "Stories"
     if not stories_dir.exists():
         return 0

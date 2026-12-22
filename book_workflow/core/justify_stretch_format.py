@@ -15,12 +15,7 @@ def _lname(tag):
 
 
 def format_justify_stretch(sroot):
-    """Adjusts justification and tracking on soft line breaks and unbroken long words.
-
-    Runs after the main justification pass. A paragraph holding a soft line break
-    or an unbroken long word is formatted to LeftAlign with zero indent and negative tracking.
-    Continuous body prose blocks without soft breaks remain justified.
-    """
+    """Adjusts justification and tracking on soft line breaks and unbroken long words."""
     changed = False
     for psr in sroot.iter():
         if _lname(psr.tag) != "ParagraphStyleRange":

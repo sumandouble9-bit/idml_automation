@@ -154,10 +154,7 @@ def clean_split_heading_pair(label: str, title: str) -> Tuple[str, str]:
 
 
 def split_runon_heading(text: str, lang: str = "es") -> Tuple[Optional[str], str, bool]:
-    """
-    Splits run-on headings that combine Part + Chapter, Book + Part, or Chapter + Title into separate components.
-    Returns (super_heading_text, main_heading_text, was_separated).
-    """
+    """Splits run-on headings that combine Part + Chapter, Book + Part, or Chapter + Title into separate..."""
     # 0. Check explicit line break \u2028 separating Book/Part from Chapter/Part
     if "\u2028" in text:
         parts = [p.strip() for p in text.split("\u2028") if p.strip()]
@@ -232,17 +229,7 @@ def should_pair_headings(
     prev_num: Optional[int] = None,
     curr_num: Optional[int] = None,
 ) -> bool:
-    """
-    Modular determination whether `curr_text` should share the SAME page as `prev_text`.
-
-    Rules:
-    1. If body text has appeared since the previous heading -> NEVER pair (always fresh page).
-    2. If no previous heading exists -> cannot pair (starts its own page).
-    3. If previous heading was a Part/Book division and current heading is a Chapter -> ALWAYS SAME PAGE.
-    4. If previous heading was a Chapter and current heading is a subtitle / sub-heading -> ALWAYS SAME PAGE.
-    5. If EPUB explicitly declared both headings in the same XHTML file / section -> ALWAYS SAME PAGE.
-    6. If both headings share the same chapter number -> ALWAYS SAME PAGE.
-    """
+    """Modular determination whether `curr_text` should share the SAME page as `prev_text`."""
     if seen_body_since_prev:
         return False
     if not prev_norm or not prev_text:
@@ -286,10 +273,7 @@ def apply_paired_heading_format(
     space_after: str = "30",
     language: str = "es",
 ):
-    """
-    Formats a heading to appear on the SAME page as the preceding heading,
-    removing forced page breaks and setting appropriate spacing and keep options.
-    """
+    """Formats a heading to appear on the SAME page as the preceding heading,"""
     psr.set("AppliedParagraphStyle", "ParagraphStyle/after_chapter_name_heading")
     psr.set("Justification", "CenterAlign")
     psr.set("FirstLineIndent", "0")
@@ -323,12 +307,7 @@ def apply_paired_heading_format(
 
 
 def sanitize_styles_xml(styles_root: ET.Element):
-    """
-    Sanitizes ParagraphStyle definitions in Styles.xml so that:
-    1. 'after_chapter_name_heading' NEVER carries StartParagraph='NextPage' or ParagraphBreakType='NextPage'
-    2. 'chapter_name' is CenterAlign with FirstLineIndent=0
-    3. 'Sub-heading' keeps with next and is CenterAlign
-    """
+    """Sanitizes ParagraphStyle definitions in Styles.xml so that:"""
     for cs in styles_root.iter():
         if cs.tag.endswith("ParagraphStyle"):
             self_id = cs.attrib.get("Self", "")

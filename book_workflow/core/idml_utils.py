@@ -448,14 +448,7 @@ def get_epub_dir():
 
 
 def extract_chapter_id(id_str, filename=None):
-    """
-    Extracts a chapter group token and number from an HTML element id or filename.
-    Examples:
-      '_h1_17_chapter16' -> ('chapter16', '16')
-      '_h1_42_chapter38' -> ('chapter38', '38')
-      'chapter38.xhtml'  -> ('chapter38', '38')
-    Returns (token, number_str).
-    """
+    """Extracts a chapter group token and number from an HTML element id or filename."""
     for src in [id_str, filename]:
         if not src:
             continue
@@ -481,18 +474,7 @@ def extract_chapter_id(id_str, filename=None):
 
 
 def load_epub_heading_hierarchy(book_name):
-    """
-    Parses EPUB XHTML files to extract h1 (major chapters) vs h2/h3 (subheadings)
-    along with chapter ID mapping and same-chapter H1 pairs.
-
-    Key logic: When multiple <h1> elements appear inside the SAME .xhtml file,
-    they share a page in the EPUB — so the IDML pipeline must NOT insert a page
-    break between them. This is detected by:
-      1. Primary  — both h1 ids share the same chapter token or number (e.g. 'chapter38', '16')
-      2. Fallback — both h1s simply live in the same .xhtml file
-
-    Returns (epub_h1_set, epub_sub_set, epub_toc_list, epub_h1_meta).
-    """
+    """Parses EPUB XHTML files to extract h1 (major chapters) vs h2/h3 (subheadings)"""
     import zipfile
     import html
     epub_dir = get_epub_dir()
@@ -629,11 +611,7 @@ def load_epub_heading_hierarchy(book_name):
 
 
 def load_epub_titlepage_extras(book_name):
-    """
-    Parses EPUB titlepage.xhtml (or title XHTML) to extract extra elements
-    such as epigraphs, quotes, poems, mottoes, or dedications that belong on the title page.
-    Returns (epigraph_text, is_bold).
-    """
+    """Parses EPUB titlepage.xhtml (or title XHTML) to extract extra elements"""
     import zipfile
     epub_dir = get_epub_dir()
     clean_name = re.sub(r'(_formatted|_normalized|_injected|\.idml)$', '', str(book_name), flags=re.I).strip()
@@ -678,21 +656,7 @@ def load_epub_titlepage_extras(book_name):
 
 
 def load_epub_copyright_info(book_name=None, idml_root=None):
-    """
-    Extracts dynamic copyright metadata from matching EPUB (OEBPS/xhtml/copy.xhtml),
-    falling back to idml_root if EPUB is not available.
-    
-    Returns a dict with:
-        title: str (exact book title from copyhead, preserving casing and line breaks)
-        subtitle: str (from copybody or secondary copyhead line)
-        author: str (exact author from copy1, stripped of leading 'by' or 'por')
-        translation_credit: str (e.g. 'Translated from the English by Double9 Books Editorial Team')
-        year: str (e.g. '2026')
-        isbn: str (e.g. 'ISBN: 978-81-66133-95-4')
-        is_spanish: bool
-        has_leafbound: bool
-        has_gutenberg: bool
-    """
+    """Extracts dynamic copyright metadata from matching EPUB (OEBPS/xhtml/copy.xhtml),"""
     import zipfile
     import html
 

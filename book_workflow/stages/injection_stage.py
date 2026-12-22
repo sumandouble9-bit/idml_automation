@@ -147,10 +147,7 @@ class AssetInjectionStage(WorkflowStage):
                 print(f"  {idml.name}: [!] table post-gap normalization failed: {exc}")
 
     def normalize_paragraph_spacing(self, books):
-        """Enforces standard normal paragraph spacing (SpaceBefore=1.5, SpaceAfter=3)
-
-        across all body and block styles in final IDML files.
-        """
+        """Enforces standard normal paragraph spacing (SpaceBefore=1.5, SpaceAfter=3)"""
         from ..core.paragraph_spacing_manager import apply_normal_paragraph_spacing
         from ..core.isbn_manager import get_output_base_name
 
@@ -179,19 +176,6 @@ class AssetInjectionStage(WorkflowStage):
                       f"breaks trimmed={stats['breaks_trimmed']} (SpaceBefore={stats['space_before']}, SpaceAfter={stats['space_after']})")
             except Exception as exc:
                 print(f"  {idml.name}: [!] paragraph spacing update failed: {exc}")
-
-    def fill_bottom_gaps(self, books):
-        line = "=" * 70
-        print(f"\n{line}\nSTEP 3b: TEXT BOTTOM-GAP FILLING (Reflow body lines down to bottom margin)")
-        print(f"Input/Output: {self.paths.final_idml_dir}\n{line}")
-
-        env = dict(os.environ)
-        env["GAPFIX_INPUT"] = str(self.paths.final_idml_dir)
-        env["GAPFIX_OUTPUT"] = str(self.paths.final_idml_dir)
-        script = self.paths.workflow_dir / "text_bottom_gap_format.py"
-        for book in books:
-            print(f"  Fixing bottom gap for: {book.stem}")
-            subprocess.run([sys.executable, "-u", str(script), book.stem], env=env)
 
     def run(self, books: list, force: bool = False) -> StageResult:
         result = StageResult(self.name)

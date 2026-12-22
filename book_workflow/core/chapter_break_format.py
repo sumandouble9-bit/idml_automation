@@ -377,9 +377,7 @@ def _direct_text_excluding_tables(psr):
 
 
 def _strip_leading_blank_lines(psr):
-    """Removes blank lines (leading Br / empty Content) at the very start of a paragraph,
-    which a table above often leaves behind as an oversized gap. Stops at the first real
-    content and never touches a Properties element."""
+    """Removes blank lines (leading Br / empty Content) at the very start of a paragraph,"""
     changed = False
     for csr in psr:
         if _ln(csr.tag) != "CharacterStyleRange":
@@ -418,14 +416,7 @@ def _is_protected_post_table_psr(psr):
 
 
 def collapse_table_trailing_gap(root):
-    """Collapses the oversized gap a table leaves above the following paragraph.
-
-    A table-only paragraph and the paragraph after it often carry extra blank lines (the
-    paragraph-return under the table, plus leading Br runs at the start of the next
-    paragraph) that push the following prose far below the table. Those blank lines are
-    removed so the gap after a table matches a normal inter-paragraph gap. Paragraphs that
-    carry their own prose alongside a table, as well as page-break spacers or chapter
-    headings immediately after a table, are left untouched."""
+    """Collapses the oversized gap a table leaves above the following paragraph."""
     changed = False
     parent_map = {c: p for p in root.iter() for c in p}
     for psr in list(root.iter()):
@@ -458,9 +449,7 @@ def collapse_table_trailing_gap(root):
 
 
 def _split_br_prose_psr(psr):
-    """Splits a body_text paragraph that collapsed several sentence-paragraphs into one PSR
-    (separated by forced line breaks) back into separate paragraphs, so each justifies on its
-    own with a ragged last line. Returns the list of new PSRs, or None when not applicable."""
+    """Splits a body_text paragraph that collapsed several sentence-paragraphs into one PSR"""
     style = (psr.attrib.get("AppliedParagraphStyle", "") or "").lower()
     if "body_text" not in style:
         return None
@@ -547,9 +536,7 @@ def split_br_prose_paragraphs(root):
 
 
 def fix_apostrophe_glyphs(root):
-    """Restores apostrophes that the source stored as single angle quotes (U+2039/U+203A)
-    between letters (e.g. Elizabeth›s -> Elizabeth’s). Paired ‹ › guillemets
-    around a phrase are left untouched because at least one side borders a non-letter."""
+    """Restores apostrophes that the source stored as single angle quotes (U+2039/U+203A)"""
     changed = False
     for c in root.iter():
         if _ln(c.tag) != "Content" or not c.text:
@@ -812,9 +799,7 @@ _fix_stories = format_stories
 
 
 def restore_footer_page_number(stories_dir):
-    """ElementTree drops the <?ACE 18?> auto-page-number marker on every rewrite. Re-insert it
-    into the master running-foot stories (those carrying the Running Header variable) so page
-    numbers reappear on the content pages that use that master."""
+    """ElementTree drops the <?ACE 18?> auto-page-number marker on every rewrite. Re-insert it"""
     changed = False
     for fn in os.listdir(stories_dir):
         if not fn.lower().endswith(".xml"):

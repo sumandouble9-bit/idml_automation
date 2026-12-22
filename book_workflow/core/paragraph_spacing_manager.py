@@ -114,12 +114,7 @@ def apply_spacing_to_styles(styles_root: ET.Element, space_before: str, space_af
 
 
 def normalize_trailing_breaks(psr: ET.Element) -> int:
-    """If a body or block paragraph ends with multiple trailing <Br /> line breaks,
-
-    trims extra breaks so exactly one closing <Br /> remains. This ensures the
-    inter-paragraph distance matches the standard normal 16.50 pt (6.85 pt gap)
-    without merging paragraphs or altering front-matter spacers.
-    """
+    """If a body or block paragraph ends with multiple trailing <Br /> line breaks,"""
     style = psr.attrib.get("AppliedParagraphStyle", "")
     if not is_target_paragraph_style(style):
         return 0
@@ -226,11 +221,7 @@ def _remove_empty_body_spacer_psrs(story_root: ET.Element) -> int:
 
 
 def apply_spacing_to_stories(story_root: ET.Element, space_before: str, space_after: str) -> Tuple[int, int]:
-    """Update inline SpaceBefore/SpaceAfter overrides and trim redundant trailing breaks.
-
-    Returns:
-        (overrides_updated, trailing_breaks_trimmed)
-    """
+    """Update inline SpaceBefore/SpaceAfter overrides and trim redundant trailing breaks."""
     overrides_updated = 0
     breaks_trimmed = _remove_empty_body_spacer_psrs(story_root)
 
@@ -354,11 +345,7 @@ def normalize_table_post_gaps_in_story(
     space_before: str = DEFAULT_SPACE_BEFORE,
     space_after: str = DEFAULT_SPACE_AFTER,
 ) -> Tuple[int, int]:
-    """Remove extra blank lines after text tables and match SpaceAfter to normal paragraph gap.
-
-    Returns:
-        (gaps_trimmed, table_spacings_updated)
-    """
+    """Remove extra blank lines after text tables and match SpaceAfter to normal paragraph gap."""
     gaps_trimmed = 0
     tables_updated = 0
     norm_gap = f"{float(space_before) + float(space_after):g}"

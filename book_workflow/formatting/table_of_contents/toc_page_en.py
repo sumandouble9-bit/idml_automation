@@ -230,10 +230,7 @@ def _extract_existing_toc_entries(psrs, toc_indices, target_root):
 
 
 def _calculate_body_chapter_pages(target_root, allowed_h1_norms=None):
-    """
-    Dynamically scans body story for top-level (H1) chapter headings and calculates starting page numbers
-    based on character counts, line counts, and 38 lines per page.
-    """
+    """Dynamically scans body story for top-level (H1) chapter headings and calculates starting page numbers"""
     import math
     def _toc_norm(s):
         return re.sub(r"[^a-z0-9]+", "", (s or "").lower())

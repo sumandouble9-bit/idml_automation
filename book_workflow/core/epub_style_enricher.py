@@ -530,17 +530,7 @@ def _extract_block_spans(parts):
 
 
 def extract_epub_formatting(epub_path: Path):
-    """
-    Parses EPUB CSS stylesheets and XHTML content documents.
-    Returns a unified formatting dictionary containing:
-      - 'bold': set of bold phrases
-      - 'italic': set of italic phrases
-      - 'underline': set of underlined phrases
-      - 'superscript': set of superscript phrases
-      - 'subscript': set of subscript phrases
-      - 'para_map': dict mapping norm_key -> list of parsed paragraph dicts
-      - 'all_paras': list of all extracted paragraphs
-    """
+    """Parses EPUB CSS stylesheets and XHTML content documents."""
     out = {
         "bold": set(),
         "italic": set(),
@@ -610,10 +600,7 @@ def extract_epub_formatting(epub_path: Path):
 
 
 def _unwrap_hyperlinks(root):
-    """Removes hyperlink wrappers while keeping the text they wrap (the footnote-reference
-    markers), so the link goes but the superscript [NN] stays. HyperlinkTextSource elements
-    are replaced by their inner CharacterStyleRanges, and the Hyperlink character style is
-    dropped to [No character style] (the Superscript position is preserved)."""
+    """Removes hyperlink wrappers while keeping the text they wrap (the footnote-reference"""
     changed = False
     parent_map = {c: p for p in root.iter() for c in p}
     for hts in list(root.iter()):
@@ -862,10 +849,7 @@ def _preserved_script_mask(p_text, char_pos):
 
 
 def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bolds=None, in_index=False):
-    """
-    Reconstructs the CharacterStyleRanges of a ParagraphStyleRange by splitting at <Br />
-    and aligning each individual paragraph against EPUB para_map with 100% precision.
-    """
+    """Reconstructs the CharacterStyleRanges of a ParagraphStyleRange by splitting at <Br />"""
     stream = []
     sample_props = None
 
@@ -1088,10 +1072,7 @@ def _reconstruct_psr_with_epub_spans(psr, para_map, lower_italics=None, lower_bo
 
 
 def enrich_story_character_formatting(story_root, formatting_dict, lang="en"):
-    """
-    Enriches CharacterStyleRange elements in a story XML by applying bold, italic,
-    or underline where EPUB indicates formatting, while eliminating rogue styles.
-    """
+    """Enriches CharacterStyleRange elements in a story XML by applying bold, italic,"""
     para_map = formatting_dict.get("para_map", {})
     lower_italics = {_norm_for_match(s).lower() for s in formatting_dict.get("italic", set()) if s}
     lower_bolds = {_norm_for_match(s).lower() for s in formatting_dict.get("bold", set()) if s}
@@ -1305,11 +1286,7 @@ def find_matching_epub(book_path_or_name) -> Path:
 
 
 def unwrap_hyperlinks_in_extracted(extracted_dir):
-    """Unwraps every HyperlinkTextSource in an unpacked IDML's stories BEFORE the
-    typography pass runs. Footnote-reference markers wrapped as a direct child of a
-    ParagraphStyleRange would otherwise be discarded when the paragraph is rebuilt;
-    flattening them to plain superscript CharacterStyleRanges here keeps the marker
-    text (as black, unlinked superscript) all the way through to the PDF."""
+    """Unwraps every HyperlinkTextSource in an unpacked IDML's stories BEFORE the"""
     extracted_dir = Path(extracted_dir)
     stories_dir = extracted_dir / "Stories"
     if not stories_dir.exists():

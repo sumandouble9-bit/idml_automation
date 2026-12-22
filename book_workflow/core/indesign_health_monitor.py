@@ -4,7 +4,7 @@ import os
 import subprocess
 import threading
 import time
-from typing import Callable, Optional, TypeVar
+from typing import Optional
 
 try:
     import psutil
@@ -13,7 +13,6 @@ except ImportError:
 
 
 JS_LANG = 1246973031
-_T = TypeVar("_T")
 
 
 def purge_indesign_recovery() -> None:
@@ -76,13 +75,7 @@ def launch_fresh_indesign(wait_seconds: float = 3.0):
 
 
 class InDesignHealthMonitor:
-    """Background daemon that monitors InDesign.exe CPU in parallel during every step.
-
-    When InDesign is actively running a step and its normalized CPU drops below
-    ``cpu_threshold_pct`` (default 5.0%) for ``low_cpu_streak`` consecutive polls,
-    the monitor force-kills InDesign so blocked COM calls unwind immediately and
-    can restart cleanly.
-    """
+    """Background daemon that monitors InDesign.exe CPU in parallel during every step."""
 
     def __init__(
         self,
@@ -287,43 +280,3 @@ def get_health_monitor() -> InDesignHealthMonitor:
     if _SHARED_MONITOR is None:
         _SHARED_MONITOR = InDesignHealthMonitor().start()
     return _SHARED_MONITOR
-
-
-def run_step_with_health_check(
-    label: str,
-    fn: Callable[[], _T],
-    reconnect_fn: Optional[Callable[[], object]] = None,
-    max_retries: int = 2,
-) -> _T:
-    """Execute ``fn()`` under parallel CPU health monitoring, restarting & retrying on stall."""
-    monitor = get_health_monitor()
-    last_exc: Optional[Exception] = None
-    for attempt in range(max_retries + 1):
-        with monitor.watch_step(label) as ctx:
-            try:
-                return fn()
-            except Exception as exc:
-                last_exc = exc
-                stalled = monitor.triggered_restart_for(ctx.step_seq)
-                err_low = str(exc).lower()
-                is_rpc = (
-                    stalled
-                    or "remote procedure call" in err_low
-                    or "rpc server" in err_low
-                    or "-2147023170" in err_low
-                    or "-2147023174" in err_low
-                    or "call was rejected" in err_low
-                )
-                if not is_rpc or attempt >= max_retries:
-                    raise
-                print(
-                    f"  [HealthMonitor] Recovering step '{label}' after InDesign restart (attempt {attempt + 1}/{max_retries})...",
-                    flush=True,
-                )
-                if reconnect_fn is not None:
-                    reconnect_fn()
-                else:
-                    launch_fresh_indesign()
-    if last_exc is not None:
-        raise last_exc
-    raise RuntimeError(f"Step '{label}' failed unexpectedly")

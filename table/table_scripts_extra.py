@@ -388,59 +388,6 @@ def _left_align_table_cells_js():
     """)
 
 
-def _split_multiline_list_cells_js():
-    """ExtendScript for _split_multiline_list_cells()."""
-    return r"""
-    var doc = app.activeDocument;
-    var rebuilt = 0;
-    var SR = String.fromCharCode(8232);      // \u2028 soft return
-    for (var s = 0; s < doc.stories.length; s++){
-        var st = doc.stories[s];
-        for (var t = 0; t < st.tables.length; t++){
-            var tb = st.tables[t];
-            try {
-                if (tb.columns.length !== 1) continue;        // single-column only
-                // no images anywhere in the table
-                var hasImg = false;
-                for (var g = 0; g < tb.cells.length && !hasImg; g++){
-                    try { if (tb.cells[g].allGraphics.length > 0) hasImg = true; } catch (eG) {}
-                }
-                if (hasImg) continue;
-                // Collect every line across the existing rows.
-                var lines = [];
-                for (var r = 0; r < tb.rows.length; r++){
-                    var raw = String(tb.rows[r].cells[0].contents);
-                    var parts = raw.split(/[\r\n\u2028]/);
-                    for (var p = 0; p < parts.length; p++){
-                        var ln = parts[p];
-                        if (ln.replace(/\s/g, "").length > 0) lines.push(ln);
-                    }
-                }
-                // Only act when lines were packed into fewer rows (internal breaks).
-                if (lines.length <= tb.rows.length) continue;
-                if (lines.length < 2) continue;
-                // Rebuild: shrink to one row, then add one row per line.
-                while (tb.rows.length > 1){
-                    try { tb.rows[tb.rows.length - 1].remove(); } catch (eR) {}
-                }
-                tb.rows[0].cells[0].contents = lines[0];
-                for (var k = 1; k < lines.length; k++){
-                    tb.rows.add(LocationOptions.AT_END);
-                    tb.rows[tb.rows.length - 1].cells[0].contents = lines[k];
-                }
-                // Let every row keep its own height and break across pages.
-                for (var r2 = 0; r2 < tb.rows.length; r2++){
-                    try { tb.rows[r2].autoGrow = true; } catch (eAg) {}
-                    try { tb.rows[r2].keepWithNextRow = false; } catch (eKw) {}
-                }
-                rebuilt++;
-            } catch (eT) {}
-        }
-    }
-    "LIST_TABLES_SPLIT=" + rebuilt;
-    """
-
-
 def _compact_cell_content_js():
     """ExtendScript for _compact_cell_content()."""
     return _fast_js(_COLLECT_TABLES_HELPER_JS + r"""
@@ -664,13 +611,7 @@ def _fit_image_tables_to_margin_js():
 
 
 def _normalize_post_table_gap_js():
-    """ExtendScript for normalize_post_table_gap().
-
-    Removes redundant empty/whitespace paragraphs created immediately after text
-    tables (e.g. from repeated table-splitting or source blank breaks) and sets
-    each table's SpaceAfter so the gap below the table matches normal body
-    paragraph spacing (SpaceBefore + SpaceAfter).
-    """
+    """ExtendScript for normalize_post_table_gap()."""
     return r"""
     var doc = app.activeDocument;
     var normBefore = 1.5, normAfter = 3.0;
@@ -796,7 +737,6 @@ __all__ = [
     '_collapse_empty_rows_js',
     '_remove_all_table_borders_js',
     '_left_align_table_cells_js',
-    '_split_multiline_list_cells_js',
     '_compact_cell_content_js',
     '_flow_overset_tail_js',
     'convert_single_cell_tables_js',

@@ -23,7 +23,6 @@ import injection_scripts as js
 from injection_helpers import (
     JS_LANG,
     is_rpc_error,
-    clear_recovery_data,
     connect_indesign,
     restart_indesign,
     suppress_dialogs_and_reset,
@@ -359,19 +358,7 @@ class EpubInjector:
             self._log(f"Overset reflow: added {added_str} page(s), remaining overset frames {overset_left}, issues flagged {len(jam_lines)}")
 
             if jam_lines:
-                report_path = os.path.join(self.output_dir, f"{base_name}_overset_report.txt")
-                with open(report_path, "w", encoding="utf-8") as rf:
-                    rf.write(f"Overset / oversized-content report for {filename}\n")
-                    rf.write(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-                    rf.write(f"{summary_line}\n")
-                    rf.write("-" * 60 + "\n")
-                    rf.write("SHRUNK  = oversized image scaled down to fit the margin-bounded frame (frame never grown).\n")
-                    rf.write("UNRESOLVED = non-image element too large to fit; remaining text captured below.\n")
-                    rf.write("-" * 60 + "\n\n")
-                    for ln in jam_lines:
-                        rf.write(ln + "\n\n")
-                print(f"  Report written: {report_path}")
-                self._log(f"Overset report: {report_path}")
+                self._log(f"Overset / oversized-content report for {filename}: {summary_line}")
                 for ln in jam_lines:
                     self._log(f"  {ln[:200]}")
         except Exception as e_over_outer:
@@ -620,8 +607,9 @@ class EpubInjector:
                     if not self._handle_doc_error(filename, retry_counts, doc_err):
                         break
 
-        with open(self.log_file, "w", encoding="utf-8") as f:
-            f.write("\n".join(self.log_data))
+        mode = "a" if os.path.exists(self.log_file) else "w"
+        with open(self.log_file, mode, encoding="utf-8") as f:
+            f.write("\n".join(self.log_data) + "\n")
 
         print(f"\n{'-'*50}")
         print(f"Batch processing complete! Log saved to: {self.log_file}")

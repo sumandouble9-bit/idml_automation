@@ -4,12 +4,7 @@ JS = 1246973031
 
 
 def fit_logo_fully(app):
-    """SEPARATE pass. After the logo is relinked, the new logo image can be larger
-    than its frame, so the frame CLIPS it (only part of the logo shows). This fits
-    the WHOLE logo inside its frame, proportionally (no distortion) and centred, so
-    the entire logo is visible. The frame's size/position is unchanged. Returns the
-    count of logos fitted.
-    """
+    """SEPARATE pass. After the logo is relinked, the new logo image can be larger"""
     js = r'''
     var doc = app.activeDocument;
     function isLogo(n){ if(!n) return false; var u=n.toUpperCase(); return u.indexOf("LEAF-BOUND")>=0 || u.indexOf("LOGO")>=0; }
@@ -32,14 +27,7 @@ def fit_logo_fully(app):
 
 
 def place_logo_above_margin(app):
-    """SEPARATE pass. The LeafBound logo can dip below the bottom margin line (it
-    straddles it, with the lower part down in the footer / off the page). This moves
-    the logo UP so it sits ABOVE the bottom margin line -- its bottom edge aligned to
-    the margin -- at the very bottom of the text block, keeping it horizontally where
-    it is. The logo's height and width are NEVER changed (no resizing); it is only
-    shifted vertically. A logo already fully above the line is left alone. Returns the
-    count of logos repositioned.
-    """
+    """SEPARATE pass. The LeafBound logo can dip below the bottom margin line (it"""
     js = r'''
     var doc = app.activeDocument;
     var oldRuler = doc.viewPreferences.rulerOrigin;
@@ -78,14 +66,7 @@ def place_logo_above_margin(app):
 
 
 def remove_image_table_borders(app):
-    """SEPARATE pass. Some books lay two/four figures side by side inside a TABLE
-    (e.g. the two telephone illustrations). That table draws a black box (its cell
-    borders) around the images. This removes the border ONLY from tables that
-    contain an image (figure tables) and from the image frames themselves — real
-    DATA tables (no image) keep their borders. Sets every cell edge stroke to 0 and
-    clears the image-frame stroke. Nothing else is touched. Returns the count of
-    figure tables cleared.
-    """
+    """SEPARATE pass. Some books lay two/four figures side by side inside a TABLE"""
     js = r'''
     var doc = app.activeDocument;
     function isLogo(n){ if(!n) return false; var u=n.toUpperCase(); return u.indexOf("LEAF-BOUND")>=0 || u.indexOf("LOGO")>=0; }
@@ -411,13 +392,7 @@ def format_image_layout(app):
 
 
 def center_images_in_cells(app):
-    """Centre every image that is anchored inside a TABLE CELL horizontally within
-    its own column. Figure tables (e.g. two side-by-side illustrations) sometimes
-    inject with a uniform rightward anchor offset, leaving a big gap on one side
-    and pushing the outer image past the page margin. Anchored images ignore
-    geometricBounds / alignment edits, but their anchorXoffset DOES move them, so
-    we compute the offset that centres each image in its column and apply it.
-    Only images already off-centre by > 2pt are touched. Returns count fixed."""
+    """Centre every image that is anchored inside a TABLE CELL horizontally within"""
     js = r'''
     var doc = app.activeDocument;
     var GAP = 14;                 // small gap kept between side-by-side figures

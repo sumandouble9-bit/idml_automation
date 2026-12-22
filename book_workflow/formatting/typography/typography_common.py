@@ -215,9 +215,7 @@ def _ensure_font_prop(csr, font_name, point_size=None, leading=None):
 
 
 def _split_soft_lines(psr):
-    """Visual lines of a paragraph, split at <Br> forced breaks AND   soft
-    breaks. Verse/poetry = several short forced lines; such paragraphs must be set
-    ragged-left (LeftAlign), never justified, or InDesign stretches the words."""
+    """Return visual lines split on forced <Br> breaks and soft line breaks."""
     lines, cur = [], ""
     for e in psr.iter():
         tag = lname(e.tag)
@@ -305,10 +303,7 @@ def _format_clean_heading(psr, style_name, font_name, text_content, space_after=
 
 
 def _clean_subheading_page_break(psr, parent):
-    """
-    Ensures a subheading or same-page heading DOES NOT start on a separate page.
-    Removes any preceding NextPage page break spacer and clears ParagraphBreakType/StartParagraph.
-    """
+    """Ensure a subheading or same-page heading does not start on a new page."""
     if "ParagraphBreakType" in psr.attrib:
         del psr.attrib["ParagraphBreakType"]
     if "StartParagraph" in psr.attrib:
@@ -483,11 +478,7 @@ def _normalize_heading_str(s):
 
 
 def _extract_doc_toc_entries(target_dir):
-    """
-    Extracts all Table of Contents (TOC) entries from the document's stories.
-    Returns:
-      (raw_entries, norm_entries, chap_numbers)
-    """
+    """Extract TOC entries from document stories as (raw_entries, norm_entries, chap_numbers)."""
     stories_dir = Path(target_dir) / "Stories"
     entries = []
     if stories_dir.is_dir():
@@ -540,11 +531,7 @@ def _extract_doc_toc_entries(target_dir):
 
 
 def _clean_chapter_runon(text):
-    """
-    Separates chapter numbers and chapter titles when on the same run-on line.
-    Returns:
-      (book_heading, chapter_heading, changed)
-    """
+    """Separate book and chapter headings when on the same run-on line."""
     cleaned = text.strip().replace("\r", " ").replace("\n", " ")
 
     # 1. Book header + Chapter header run-on
@@ -622,10 +609,7 @@ def _clean_chapter_runon(text):
 
 
 def _load_epub_underlines(target_dir, book_name=None):
-    """
-    Extracts legitimate underline text strings from the configured EPUB input directory.
-    If no specific EPUB matches, loads the union of valid underline strings across all EPUBs.
-    """
+    """Extract legitimate underline text strings from the matching EPUB."""
     epub_dir = get_epub_dir()
     if not epub_dir.exists():
         epub_dir = Path(target_dir).resolve().parent.parent / "epub_input_files"
@@ -691,11 +675,7 @@ def _load_epub_underlines(target_dir, book_name=None):
 
 
 def _load_epub_tables(target_dir, book_name=None):
-    """
-    Extracts table metadata and tags from the configured EPUB input directory.
-    Extracts table tag IDs, class attributes, and adjacent headings to ensure tables
-    and adjacent headers are faithfully preserved.
-    """
+    """Extract table metadata and tags from the matching EPUB."""
     epub_dir = get_epub_dir()
     if not epub_dir.exists():
         epub_dir = Path(target_dir).resolve().parent.parent / "epub_input_files"

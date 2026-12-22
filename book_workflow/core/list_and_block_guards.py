@@ -81,13 +81,7 @@ def _split_csrs_at_soft_breaks(csrs: List[ET.Element]) -> List[List[ET.Element]]
 
 
 def split_prose_soft_breaks_in_story(story_root: ET.Element) -> bool:
-    """Split multi-paragraph prose blocks packed with U+2028 into real Br paragraphs.
-
-    Converts packed letter/blockquote paragraphs (which mix short header/dateline
-    lines and long justified prose sentences using U+2028) into individual
-    ParagraphStyleRange elements so prose stays cleanly justified without stretching
-    preceding short lines. Genuine verse/poetry blocks are left untouched.
-    """
+    """Split multi-paragraph prose blocks packed with U+2028 into real Br paragraphs."""
     parent_map: Dict[ET.Element, ET.Element] = {c: p for p in story_root.iter() for c in p}
     changed = False
 

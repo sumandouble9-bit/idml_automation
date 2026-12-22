@@ -53,12 +53,7 @@ def _source_idml(book):
 
 
 def _idml_story_token_lists(idml_path):
-    """Per-story ordered lists of lowercase word tokens from an IDML's <Content> runs.
-
-    An IDML is a zip; the visible text lives in Stories/Story_*.xml inside <Content>
-    elements. Keeping tokens grouped by story preserves reading order within a story
-    so a *consecutive* run of dropped words can be spotted.
-    """
+    """Per-story ordered lists of lowercase word tokens from an IDML's <Content> runs."""
     stories = []
     try:
         with zipfile.ZipFile(idml_path) as z:
@@ -85,19 +80,7 @@ def _idml_story_token_lists(idml_path):
 
 
 def missing_text_reason(source_idml, injected_idml, caption_map=None):
-    """Return a MISSING_TEXT reason string if the injection dropped body text.
-
-    Compares the source IDML's words with the injected IDML's words. Words that
-    legitimately disappear are ignored: the placeholder tokens (Insert / here /
-    imageNNN / file extensions) and every word used in an EPUB caption (the
-    original caption is removed and replaced by the EPUB caption). A hit is
-    reported when EITHER a large number of distinctive word-occurrences (length
-    >= 5) are missing from the output (>= MISSING_OCC_THRESHOLD) — catches a
-    dropped paragraph/heading even when its words recur elsewhere — OR a
-    *consecutive run* of >= MISSING_RUN_LEN source words is entirely absent from
-    the output — catches a localised unique passage. Returns None when nothing
-    meaningful is lost.
-    """
+    """Return a MISSING_TEXT reason string if the injection dropped body text."""
     if not (source_idml and os.path.exists(source_idml) and os.path.exists(injected_idml)):
         return None
     src_stories = _idml_story_token_lists(source_idml)
@@ -202,9 +185,7 @@ def find_missing_pages(app, spans, max_pages=8):
 
 
 def write_missing_words_report(report_path, app, name, spans, all_words):
-    """Write a per-book report of the EXACT missing words with their page numbers:
-    each dropped passage (page + the missing words), then the full distinctive
-    missing-word list with how many times each is missing."""
+    """Write a per-book report of the EXACT missing words with their page numbers:"""
     lines = ["Missing-text report for %s" % name,
              "Generated: %s" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
              "=" * 60,

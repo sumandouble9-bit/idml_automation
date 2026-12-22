@@ -73,14 +73,7 @@ def _text_after(psr, br):
 
 
 def _fix_caption_overflow(sroot):
-    """A caption paragraph shaped as `caption <Br> OVERFLOW` is wrong: the caption
-    must stand alone below its image. Two kinds of overflow:
-      * another "Fig N ..." caption (a stray/duplicate belonging to a different
-        figure that already has its own caption) -> DELETE the overflow.
-      * a long run of body prose that got merged into the caption -> SPLIT it off
-        into its own justified body_text paragraph (so it is no longer ragged).
-    Only the part AFTER the first <Br> is touched; the caption line is kept.
-    """
+    """A caption paragraph shaped as `caption <Br> OVERFLOW` is wrong: the caption"""
     changed = False
     psrs = [p for p in sroot.iter() if _lname(p.tag) == "ParagraphStyleRange"]
     parent = {c: p for p in sroot.iter() for c in p}

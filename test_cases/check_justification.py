@@ -3,9 +3,7 @@ import zipfile as _zip
 
 
 def check(idml_path):
-    """Verify body is fully justified with uniform word spacing: body_text style is
-    LeftJustified + MaximumWordSpacing=100, and no body_text paragraph with real text
-    and no forced line break (<Br/>) carries an explicit non-justified override."""
+    """Verify body is fully justified with uniform word spacing: body_text style is"""
     bad = []
     try:
         with _zip.ZipFile(idml_path) as z:

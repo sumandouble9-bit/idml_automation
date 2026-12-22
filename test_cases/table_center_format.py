@@ -91,7 +91,5 @@ doc.viewPreferences.rulerOrigin = oldRuler;
 
 
 def run(app):
-    """Separate body text that is merged into a table's paragraph into its own
-    paragraph (at the margin), then centre narrow tables. Fixes both the table
-    not centring and the following paragraph starting at the table's position."""
+    """Separate body text that is merged into a table's paragraph into its own"""
     return app.DoScript(_JS, JS)

@@ -222,25 +222,7 @@ def apply_captions(app, caption_map, caption_styles=None):
 
 
 def cleanup_caption_artifacts(app, caption_map, caption_styles=None):
-    """SEPARATE final pass. Generic (driven only by each book's own EPUB captions,
-    nothing hardcoded). After the caption passes, a packed figure can leave two
-    artifacts near an image:
-
-      1. a DUPLICATE caption paragraph (the same caption text twice), or
-      2. a caption FUSED onto the front of the following body paragraph, e.g.
-         "Morse and Semaphore Codes.Every scout ought to learn..." — with that
-         whole paragraph wrongly styled as a caption.
-
-    For every image that has an EPUB caption, this looks at the few paragraphs just
-    below it and, using that image's caption text as the key:
-      * removes an exact-duplicate caption paragraph, and
-      * for a paragraph that STARTS with the caption but continues into body text,
-        strips the caption prefix and restores the paragraph to the body style
-        (taken from the paragraph that follows — so it adapts to each book).
-
-    It only ever touches a paragraph that matches the image's own caption, so a
-    normal caption or body paragraph is never altered. Returns the count fixed.
-    """
+    """SEPARATE final pass. Generic (driven only by each book's own EPUB captions,"""
     if not caption_map:
         return "0"
 
@@ -359,20 +341,7 @@ def cleanup_caption_artifacts(app, caption_map, caption_styles=None):
 
 
 def normalize_captions_below_images(app, caption_map, caption_styles=None):
-    """FINAL caption pass (runs last). Makes the paragraph directly below every
-    captioned image a single, centred "fig caption" paragraph:
-
-      * a caption fused onto the front of the body paragraph is split off,
-      * a caption on the first forced-line-break line is split off,
-      * a standalone caption left in body style is restyled, and
-      * a caption repeated at the start of the FOLLOWING body paragraph is removed
-        (no duplicate), for BOTH the split and the standalone cases.
-
-    Matching is on NORMALISED text (letters/digits only), so apostrophe/dash
-    encoding never breaks it; splitting is by character position (never by
-    deleting a matched string); and every "fig caption" paragraph is forced to
-    CENTER_ALIGN. Returns the number of captions normalised.
-    """
+    """FINAL caption pass (runs last). Makes the paragraph directly below every"""
     if not caption_map:
         return "0"
 
@@ -545,15 +514,7 @@ def normalize_captions_below_images(app, caption_map, caption_styles=None):
 
 
 def ensure_split_figure_captions(app, caption_map, caption_styles=None):
-    """SEPARATE pass (does not change apply_captions): for a split figure whose two
-    pieces sit one directly after the other (e.g. image097 then image098, both
-    captioned "Morse and Semaphore Codes."), the FIRST piece has no caption below
-    it because the next paragraph is the second image. This inserts the missing
-    caption directly below any captioned image whose next paragraph is another
-    image, so BOTH halves get their caption. It never removes anything and never
-    double-inserts (once a caption sits below, the next paragraph is no longer an
-    image). Returns the number of captions inserted.
-    """
+    """SEPARATE pass (does not change apply_captions): for a split figure whose two"""
     if not caption_map:
         return "0"
 

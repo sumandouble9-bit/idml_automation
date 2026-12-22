@@ -32,10 +32,7 @@ def source_pairs(source_idml):
 
 
 def _table_span_of_image(xml, imgname):
-    """(start, end) char span of the <Table>...</Table> enclosing the image whose
-    link URI ends with imgname.jpg, else None. Side-by-side images are placed in
-    CELLS of one borderless row-table, so a pair is correct iff both images fall
-    inside the SAME table span (stacked/overlapping pairs are not in one table)."""
+    """(start, end) char span of the <Table>...</Table> enclosing the image whose"""
     uri = "/%s.jpg" % imgname
     i = xml.find(uri)
     if i < 0:

@@ -372,12 +372,7 @@ def update_designmap_text_variables(target_dir, book_title=None):
 
 
 def update_master_footer_stories(target_dir, book_title=None):
-    """
-    Populates MasterSpread footer stories with exact reference formatting:
-    - Verso: Page Number | Book Title (Running Header)
-    - Recto: Book Title (Running Header) | Page Number
-    - Pre-populates ResultText with book_title and sets font to Bell MT 9pt.
-    """
+    """Populates MasterSpread footer stories with exact reference formatting:"""
     if not book_title:
         book_title = extract_book_title(target_dir)
 
@@ -522,15 +517,7 @@ def update_master_footer_stories(target_dir, book_title=None):
 
 
 def apply_master_spreads(target_dir):
-    """
-    Applies exact reference geometry to MasterSpreads:
-    - Left page (Verso) and Right page (Recto) bounds and margins.
-    - Running footers / page number text frames:
-      - Verso: tx = -72.58647148672986, ty = 267.16 pt
-      - Recto: tx = 323.41352851327014, ty = 267.16 pt
-      - Path points: width = 324.75 pt, height = 9.58 pt
-    - Running footer story content and text variable configuration.
-    """
+    """Applies exact reference geometry to MasterSpreads:"""
     master_dir = Path(target_dir) / "MasterSpreads"
     master_files = list(master_dir.glob("*.xml"))
     pages_updated = 0

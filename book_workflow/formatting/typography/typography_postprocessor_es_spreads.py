@@ -14,12 +14,7 @@ except ImportError:
 
 
 def realign_spreads_es(tmp_dir: Path, stats: dict) -> None:
-    """Guarantees 100% overlap between Margin box and body TextFrames across all spreads:
-    - Verso (left) page: TextFrame bounds [-360, -270, -36, 252], centered at X=-198, Y=-9.
-    - Recto (right) page: TextFrame bounds [36, -270, 360, 252], centered at X=198, Y=-9.
-    - Title page (p1): horizontally centered between 36 and 360 (width 324).
-    - Preserves running headers, footers, logo polygons, and small callouts (< 200pt).
-    """
+    """Guarantees 100% overlap between Margin box and body TextFrames across all spreads:"""
     # 1. Update Preferences.xml
     pref_xml = tmp_dir / "Resources" / "Preferences.xml"
     if pref_xml.exists():

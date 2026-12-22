@@ -273,9 +273,7 @@ def _clean_subheading_page_break(psr, parent):
 
 
 def _split_soft_lines(psr):
-    """Visual lines of a paragraph, split at <Br> forced breaks AND   soft
-    breaks (verse detection: several short forced lines => ragged-left, not
-    justified, so the words are never stretched)."""
+    """Return visual lines split on forced <Br> breaks and soft line breaks."""
     lines, cur = [], ""
     for e in psr.iter():
         tag = lname(e.tag)

@@ -46,11 +46,7 @@ def get_justification_spacing_js(
     des_letter_pct: int = DEFAULT_DES_LETTER,
     max_letter_pct: int = DEFAULT_MAX_LETTER,
 ) -> str:
-    """Return ExtendScript JavaScript to enforce bounded word and letter spacing in InDesign.
-
-    Enforces minimum word spacing at min_word_pct (default 95%), ensuring word spaces
-    never compress by more than -0.10 pt to -0.12 pt from natural font space.
-    """
+    """Return ExtendScript JavaScript to enforce bounded word and letter spacing in InDesign."""
     body_styles_js = '["' + '","'.join(BODY_STYLE_NAMES) + '"]'
     return f"""
     try {{
@@ -100,10 +96,7 @@ def apply_balanced_word_spacing(
     des_letter: int = DEFAULT_DES_LETTER,
     max_letter: int = DEFAULT_MAX_LETTER,
 ) -> int:
-    """Enforce bounded word and letter spacing on body paragraph styles in Styles.xml ElementTree.
-
-    Returns the number of styles updated.
-    """
+    """Enforce bounded word and letter spacing on body paragraph styles in Styles.xml ElementTree."""
     count = 0
     for ps in styles_root.iter():
         if not ps.tag.endswith("ParagraphStyle"):

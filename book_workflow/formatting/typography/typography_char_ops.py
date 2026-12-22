@@ -176,10 +176,7 @@ def _plain_marker(csr):
 
 
 def unsuperscript_entry_marker(psr):
-    """Make every footnote entry's leading [n] marker plain text (not superscript); return changed.
-
-    One paragraph can hold many entries separated by line breaks, so each run that starts a line is checked.
-    """
+    """Make every footnote entry's leading [n] marker plain text (not superscript)."""
     changed = False
     at_line_start = True
     for csr in psr:

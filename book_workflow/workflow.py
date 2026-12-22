@@ -1,11 +1,9 @@
 import argparse
-import sys
 from typing import List, Optional
 
 from .book_discovery import BookDiscovery
 from .models.book import Book
 from .paths import WorkflowPaths
-from .stages.bottom_inset_stage import BottomInsetStage
 from .stages.chapter_breaks_stage import ChapterBreaksStage
 from .stages.export_stage import QualityAuditAndExportStage
 from .stages.formatting_stage import DocumentFormattingStage
@@ -20,7 +18,6 @@ class BookWorkflow:
     def __init__(self, paths: Optional[WorkflowPaths] = None):
         self.paths = (paths or WorkflowPaths()).register_on_syspath()
         self.discovery = BookDiscovery(self.paths)
-        self.bottom_inset = BottomInsetStage(self.paths)
         self.formatting = DocumentFormattingStage(self.paths)
         self.normalization = DocumentNormalizationStage(self.paths)
         self.vertical_align = VerticalAlignStage(self.paths)

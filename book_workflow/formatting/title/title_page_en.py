@@ -40,11 +40,7 @@ def _is_publisher_imprint(txt: str) -> bool:
 
 
 def _extract_title_parts(psrs):
-    """
-    Extracts (title, subtitle, by, author, author_notes, epigraph, is_epigraph_bold, front_psrs)
-    from front paragraphs in their natural sequential order.
-    Front paragraphs end when verso/copyright is encountered.
-    """
+    """Extracts (title, subtitle, by, author, author_notes, epigraph, is_epigraph_bold, front_psrs)"""
     front_psrs = []
     for psr in psrs[:12]:
         style = psr.attrib.get("AppliedParagraphStyle", "")
@@ -148,11 +144,7 @@ def find_reference_title_story(reference_dir):
 
 
 def _update_or_clone_polygon(sp_root, reference_dir):
-    """
-    Ensures Spread 1 has the publisher logo Polygon at
-    ItemTransform="1 0 0 1 198.5325489776247 234.0" (fixed just above bottom margin line)
-    with correct path points matching reference.
-    """
+    """Ensures Spread 1 has the publisher logo Polygon at"""
     poly = next((e for e in sp_root.iter() if lname(e.tag) == "Polygon"), None)
 
     ref_poly = None

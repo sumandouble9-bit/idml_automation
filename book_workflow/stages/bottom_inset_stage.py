@@ -7,13 +7,7 @@ from preprocess.bottom_inset import BottomInsetApplier
 
 
 class BottomInsetStage(PipelineStage):
-    """Step 0: Writes a 1pt bottom inset and BottomAlign vertical justification on every
-    text frame of every book's IDML before any other stage runs.
-
-    Reads from the discovery path (idml_input_files by default) and writes an aligned
-    copy into `paths.bottom_inset_dir` (final_output_files/bottom_inset by default).
-    Formatting and later stages pick up the preprocessed file.
-    """
+    """Step 0: Writes a 1pt bottom inset and BottomAlign vertical justification on every"""
 
     name = "bottom_inset"
     title = "STEP 0: BOTTOM INSET (1pt) + BOTTOM VERTICAL ALIGN (pure XML pass)"
@@ -35,14 +29,7 @@ class BottomInsetStage(PipelineStage):
         return candidate
 
     def process_book(self, book) -> bool:
-        """Apply the bottom inset to every post-export IDML for this book, then re-export PDFs.
-
-        Runs AFTER step 4 (export) because injection/export rewrite the IDML and strip
-        any earlier preset. Scans the final-IDML directory for any file whose name
-        contains the book's ISBN (handles the ISBN rename to the hyphen-less edition).
-        Patches each match in place, then re-runs the PDF converter on them so the
-        final PDFs reflect the preset.
-        """
+        """Apply the bottom inset to every post-export IDML for this book, then re-export PDFs."""
         final_idml_dir = Path(self.paths.final_idml_dir)
         final_pdf_dir = Path(getattr(self.paths, "final_pdf_dir", final_idml_dir.parent / "pdf_files"))
 

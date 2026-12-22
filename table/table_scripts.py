@@ -59,10 +59,6 @@ def _fix_overset_cells_quick_js():
     return _overset_guard_script.build()
 
 
-def _stack_align_js_body():
-    return TableStackAlignScript.stack_align_js_body()
-
-
 def _align_table_stacks_js():
     return _stack_align_script.build()
 

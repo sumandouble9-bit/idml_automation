@@ -114,11 +114,7 @@ def is_chapter_heading(psr: ET.Element, prev_psr: ET.Element = None) -> bool:
 
 
 def is_empty_psr(psr) -> bool:
-    """Check if a ParagraphStyleRange has no visible content.
-
-    Only the Content text counts (itertext() would also pick up font names stored in Properties, so a BOM-only line
-    carrying a font could never look empty), and a paragraph holding an anchored object is never empty.
-    """
+    """Check if a ParagraphStyleRange has no visible content."""
     if any(_lname(e.tag) in ("Rectangle", "Polygon", "Oval", "Image", "Table", "TextFrame", "GraphicLine", "Group")
            for e in psr.iter()):
         return False

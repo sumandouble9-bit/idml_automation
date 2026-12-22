@@ -34,12 +34,7 @@ def _caption_style(inner_html: str) -> str:
 
 
 def extract_epub(epub_path: str, images_out_dir: str):
-    """Extract images and build the caption map for one EPUB.
-
-    Returns (image_count, caption_map) where caption_map is
-    { 'imageNNN.jpg': 'caption text', ... } for figures that have a <figcaption>.
-    Images are written to images_out_dir (created if needed).
-    """
+    """Extract images and build the caption map for one EPUB."""
     os.makedirs(images_out_dir, exist_ok=True)
     caption_map = {}
     caption_styles = {}

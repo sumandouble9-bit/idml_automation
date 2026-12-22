@@ -104,9 +104,7 @@ def find_missing_pages(app, spans, max_pages=8):
 
 
 def write_missing_words_report(report_path, app, name, spans, all_words):
-    """Write a per-book report of the EXACT missing words with their page numbers:
-    each dropped passage (page + the missing words), then the full distinctive
-    missing-word list with how many times each is missing."""
+    """Write a per-book report of the EXACT missing words with their page numbers:"""
     lines = ["Missing-text report for %s" % name,
              "Generated: %s" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
              "=" * 60,

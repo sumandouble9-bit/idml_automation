@@ -6,11 +6,7 @@ _MIN_RUN = 12  # only a consecutive run of this many dropped words = a real lost
 
 
 def check(source_idml, injected_idml, caption_map=None):
-    """Flag a dropped body passage (a consecutive run of >= 12 missing words).
-
-    Ignores scattered occurrence losses (front-matter, TOC, roman numerals, caption
-    words) that formatting legitimately restructures -- those are NOT paragraph loss.
-    """
+    """Flag a dropped body passage (a consecutive run of >= 12 missing words)."""
     try:
         r = _audit.missing_text_reason(source_idml, injected_idml, caption_map)
     except Exception:

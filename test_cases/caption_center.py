@@ -2,20 +2,7 @@ JS = 1246973031
 
 
 def run(app, caption_map):
-    """FINAL caption pass (runs last). Makes the paragraph directly below every
-    captioned image a single, centred "fig caption" paragraph:
-
-      * a caption fused onto the front of the body paragraph is split off,
-      * a caption on the first forced-line-break line is split off,
-      * a standalone caption left in body style is restyled, and
-      * a caption repeated at the start of the FOLLOWING body paragraph is removed
-        (no duplicate), for BOTH the split and the standalone cases.
-
-    Matching is on NORMALISED text (letters/digits only), so apostrophe/dash
-    encoding never breaks it; splitting is by character position (never by
-    deleting a matched string); and every "fig caption" paragraph is forced to
-    CENTER_ALIGN. Returns the number of captions normalised.
-    """
+    """FINAL caption pass (runs last). Makes the paragraph directly below every"""
     if not caption_map:
         return "0"
 

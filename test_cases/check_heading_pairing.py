@@ -3,9 +3,7 @@ import zipfile as _zip
 
 
 def check(idml_path):
-    """Verify paired continuation headings are NOT force-broken: the
-    'after_chapter_name_heading' style and its paragraphs must not start a new page
-    (same EPUB chapter id => headings share one page)."""
+    """Verify paired continuation headings are NOT force-broken: the"""
     bad = []
     try:
         with _zip.ZipFile(idml_path) as z:

@@ -4,7 +4,6 @@ import shutil
 import subprocess
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 # Paths
@@ -100,11 +99,7 @@ def get_justification_spacing_js(
     des_letter_pct: int = 0,
     max_letter_pct: int = 4,
 ) -> str:
-    """Return ExtendScript snippet to enforce bounded word and letter spacing for justified body styles.
-
-    Constrains minimum word spacing to 95% (restricting compression difference to -0.10 pt to -0.12 pt
-    from natural 2.41 pt space for Palatino Linotype 9.65 pt) so words are never crowded together.
-    """
+    """Return ExtendScript snippet to enforce bounded word and letter spacing for justified body styles."""
     return f"""
     try {{
         var _justBody = ["Normal","NormalParagraphStyle","[Normal Paragraph Style]","[Basic Paragraph]","body_text","noindent","noindentj","noindent1","bodytext_noendent","bodytext_Noendent","copybody"];
@@ -288,8 +283,6 @@ def _convert_single_idml_impl(app, idml_path: Path, output_pdf_path: Path) -> di
             }}
         }}
     }} catch(eSoft) {{}}
-
-    // (Removed aggressive fig caption length check that incorrectly converted valid long captions to body text)
 
     // Normalize text frame bounds to page margins; only gently expand standalone unthreaded frames if needed
     try {{

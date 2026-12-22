@@ -215,32 +215,7 @@ def apply_chapter_top_spacing(
     app = None,
     verbose: bool = True
 ) -> dict:
-    """
-    Applies reference chapter heading top spacing, front matter sequencing, and layout formatting.
-    
-    Sequence enforced:
-      - Page 1: Title Page (Master None)
-      - Page 2: Copyright Page (Master None)
-      - Page 3: About the Author (Master None)
-      - Page 4: Blank Page (Master None)
-      - Page 5: Table of Contents (Master None)
-      - Post-TOC balancing blank page (if TOC ends on odd page)
-      - Content starts on Recto page with A-Master and page numbering!
-    
-    Args:
-        idml_path: Path to source IDML document.
-        output_path: Path for formatted IDML document. If None, overwrites in-place.
-        space_before: Chapter InDesign SpaceBefore value (default: 14.5 pt).
-        space_after: Chapter InDesign SpaceAfter value (default: 30 pt).
-        sequence_pages: Resequence front matter blocks and assign master spreads (default: True).
-        export_pdf: Also export High Quality Print PDF via Adobe InDesign.
-        pdf_path: Custom path for exported PDF.
-        app: Existing InDesign application COM instance.
-        verbose: Print progress information.
-        
-    Returns:
-        Dictionary summarizing changes: {file, chapters_spaced, stories_updated, first_content_page, success}
-    """
+    """Applies reference chapter heading top spacing, front matter sequencing, and layout formatting."""
     src = Path(idml_path).resolve()
     if not src.exists():
         raise FileNotFoundError(f"Source IDML not found: {src}")

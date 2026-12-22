@@ -262,11 +262,7 @@ def install_fonts_to_windows():
 
 
 def bundle_document_fonts(output_dir):
-    """
-    Copies all project fonts into '<output_dir>/Document fonts/'.
-    Adobe InDesign automatically and natively loads fonts from any 'Document fonts'
-    folder located in the same directory as an opened InDesign/IDML file.
-    """
+    """Copies all project fonts into '<output_dir>/Document fonts/'."""
     out_path = Path(output_dir).resolve()
     doc_fonts_dir = out_path / "Document fonts"
     doc_fonts_dir.mkdir(parents=True, exist_ok=True)
@@ -412,11 +408,7 @@ def register_fonts_in_fonts_xml(work_dir):
 
 
 def resolve_idml_fonts_and_fallbacks(work_dir, output_dir=None):
-    """
-    Scans the document for required fonts, downloads/locates any missing ones,
-    installs them to Windows, bundles to Document fonts, and aliases any remaining
-    unobtainable fonts in Styles.xml to prevent InDesign missing font alerts.
-    """
+    """Scans the document for required fonts, downloads/locates any missing ones,"""
     # 0. Ensure core special fonts are generated
     ensure_special_fonts_generated()
 

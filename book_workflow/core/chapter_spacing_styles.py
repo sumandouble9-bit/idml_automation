@@ -138,12 +138,7 @@ def update_styles_xml(styles_xml_content: bytes, space_before: str = REF_SPACE_B
 
 
 def update_spreads_geometry(files: dict) -> None:
-    """
-    Adjust TextFrame geometries on Page 1 (Title) and Page 2 (Copyright) to faithfully match
-    the reference document '18049 Impressions Of A War Correspondent.indd':
-      - Title page frame: top=124.72 pt (44 mm), bottom=402.52 pt (142 mm), left=36 pt, right=360 pt
-      - Copyright page frame: top=71.0 pt (25.05 mm), bottom=515.0 pt (181.7 mm), left=36 pt, right=360 pt
-    """
+    """Adjust TextFrame geometries on Page 1 (Title) and Page 2 (Copyright) to faithfully match"""
     for fname in sorted(files.keys()):
         if fname.startswith("Spreads/Spread_"):
             root = ET.fromstring(files[fname])
@@ -229,13 +224,7 @@ def update_spreads_geometry(files: dict) -> None:
 
 
 def format_title_story(story_xml_bytes: bytes, target_by_baseline: float = 374.0) -> bytes:
-    """
-    Format Title page story:
-      - Strips empty spacer lines and redundant blank paragraphs.
-      - Centers title and author text without hyphenation.
-      - Anchors 'by' / 'Por' at baseline ~374 pt (132 mm) to replicate reference layout
-        with a balanced ~180-190 pt gap below the book title.
-    """
+    """Format Title page story:"""
     root = ET.fromstring(story_xml_bytes)
     story_elem = root.find(".//Story") if root.tag.endswith("Story") else root.find("Story")
     if story_elem is None:

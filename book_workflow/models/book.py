@@ -8,11 +8,7 @@ from ..config.languages import get_language, LanguageConfig
 
 @dataclass
 class Book:
-    """Encapsulates a single manuscript through all workflow stages.
-    
-    Provides convenient access to stage paths, metadata, ISBN extraction,
-    and language-specific publishing configurations.
-    """
+    """Encapsulates a single manuscript through all workflow stages."""
     path: Path
     language_code: str = "en"
     epub_path: Optional[Path] = None

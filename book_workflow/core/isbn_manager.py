@@ -50,9 +50,7 @@ def clean_isbn(val: str) -> str:
 
 
 def _build_cache():
-    """Builds the ISBN / copyright / output-filename cache. PRIMARY source is the
-    live Google Sheet (exported to xlsx, parsed in memory); falls back to the
-    on-disk JSON cache, then a local isbn_master_data.xlsx, if it cannot be reached."""
+    """Builds the ISBN / copyright / output-filename cache. PRIMARY source is the"""
     global _METADATA_BY_EPUB, _METADATA_BY_PRINT, _METADATA_BY_SR
 
     _METADATA_BY_EPUB = {}
@@ -160,10 +158,7 @@ def _build_cache():
 
 
 def get_book_isbn_info(key_or_name: str) -> dict:
-    """
-    Looks up book metadata by epub ISBN, print ISBN, serial number, or book stem name.
-    Returns metadata dict or None if not found.
-    """
+    """Looks up book metadata by epub ISBN, print ISBN, serial number, or book stem name."""
     global _METADATA_BY_EPUB, _METADATA_BY_PRINT, _METADATA_BY_SR
     if _METADATA_BY_EPUB is None:
         _build_cache()
