@@ -223,6 +223,87 @@ class TestOutputIntegrityAndHealthMonitor(unittest.TestCase):
             )
             self.assertTrue(gate.check_missing_text(src_with_lost_prose, out_lost_prose))
 
+    def test_rejects_when_placed_image_count_drops_below_source_placeholders(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = _make_idml(
+                root / "src_img.idml",
+                [
+                    ("ParagraphStyle/centre_align", "Irula, Chingleput."),
+                    ("ParagraphStyle/Normal", "###Insert img_images_pl2-387.jpeg here###"),
+                    ("ParagraphStyle/centre_align", "Irula, Chingleput."),
+                    ("ParagraphStyle/Normal", "###Insert img_images_pl2-389.jpeg here###"),
+                ],
+            )
+            out_ok = _make_idml(
+                root / "out_ok.idml",
+                [
+                    ("ParagraphStyle/Normal", '<Rectangle><Image><Link LinkResourceURI="file:/a/pl2-387.jpeg"/></Image></Rectangle>'),
+                    ("ParagraphStyle/Normal", '<Rectangle><Image><Link LinkResourceURI="file:/a/pl2-389.jpeg"/></Image></Rectangle>'),
+                ],
+            )
+            # Re-write out_ok with raw Link XML attributes inside Story_u178.xml directly
+            with zipfile.ZipFile(out_ok, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("Stories/Story_u178.xml", '<Story><ParagraphStyleRange><CharacterStyleRange>'
+                            '<Rectangle><Image><Link LinkResourceURI="file:/a/pl2-387.jpeg"/></Image></Rectangle>'
+                            '<Rectangle><Image><Link LinkResourceURI="file:/a/pl2-389.jpeg"/></Image></Rectangle>'
+                            '</CharacterStyleRange></ParagraphStyleRange></Story>')
+            self.assertEqual(gate.check_missing_images(src, out_ok), [])
+
+            out_drop = root / "out_drop.idml"
+            with zipfile.ZipFile(out_drop, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("Stories/Story_u178.xml", '<Story><ParagraphStyleRange><CharacterStyleRange>'
+                            '<Rectangle><Image><Link LinkResourceURI="file:/a/pl2-387.jpeg"/></Image></Rectangle>'
+                            '</CharacterStyleRange></ParagraphStyleRange></Story>')
+            reasons = gate.check_missing_images(src, out_drop)
+            self.assertTrue(any("MISSING_IMAGES=1" in r for r in reasons), reasons)
+
+    def test_caption_dedup_keeps_distinct_images_with_identical_caption(self):
+        import xml.etree.ElementTree as ET
+        from book_workflow.core.caption_dedup import dedup_captions
+
+        xml_diff = ET.fromstring(
+            '<Story>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Normal"><CharacterStyleRange><Rectangle><Image><Link LinkResourceURI="file:/x/pl2-387.jpeg"/></Image></Rectangle><Br/></CharacterStyleRange></ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Caption"><CharacterStyleRange><Content>Irula, Chingleput.</Content><Br/></CharacterStyleRange></ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Normal"><CharacterStyleRange><Rectangle><Image><Link LinkResourceURI="file:/x/pl2-389.jpeg"/></Image></Rectangle><Br/></CharacterStyleRange></ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Caption"><CharacterStyleRange><Content>Irula, Chingleput.</Content><Br/></CharacterStyleRange></ParagraphStyleRange>'
+            '</Story>'
+        )
+        self.assertFalse(dedup_captions(xml_diff))
+        self.assertEqual(len(xml_diff.findall(".//Link")), 2)
+
+        xml_same = ET.fromstring(
+            '<Story>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Normal"><CharacterStyleRange><Rectangle><Image><Link LinkResourceURI="file:/x/pl2-387.jpeg"/></Image></Rectangle><Br/></CharacterStyleRange></ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Caption"><CharacterStyleRange><Content>Irula, Chingleput.</Content><Br/></CharacterStyleRange></ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Normal"><CharacterStyleRange><Rectangle><Image><Link LinkResourceURI="file:/x/pl2-387.jpeg"/></Image></Rectangle><Br/></CharacterStyleRange></ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Caption"><CharacterStyleRange><Content>Irula, Chingleput.</Content><Br/></CharacterStyleRange></ParagraphStyleRange>'
+            '</Story>'
+        )
+        self.assertTrue(dedup_captions(xml_same))
+        self.assertEqual(len(xml_same.findall(".//Link")), 1)
+
+    def test_chapter_heading_split_ignores_title_hyphens_and_em_dashes(self):
+        from book_workflow.core.chapter_heading_format import _split_heading_text
+
+        self.assertEqual(
+            _split_heading_text("CHAPTER XIII A WORLD-HUNT FOR FILAMENT MATERIAL"),
+            "CHAPTER XIII\u2028A WORLD-HUNT FOR FILAMENT MATERIAL",
+        )
+        self.assertEqual(
+            _split_heading_text("CHAPTER XVII OTHER EARLY STATIONS—THE METER"),
+            "CHAPTER XVII\u2028OTHER EARLY STATIONS—THE METER",
+        )
+        self.assertEqual(
+            _split_heading_text("CHAPTER IV.—THE BOYHOOD"),
+            "CHAPTER IV\u2028THE BOYHOOD",
+        )
+        self.assertEqual(
+            _split_heading_text("PART TWO — HISTORICAL SUMMARY"),
+            "PART TWO\u2028HISTORICAL SUMMARY",
+        )
+
     def test_health_monitor_triggers_restart_below_5pct_during_active_step(self):
         mon = InDesignHealthMonitor(cpu_threshold_pct=5.0, poll_interval_s=0.25, low_cpu_streak=2, startup_grace_s=0.0)
         seq = mon.begin_step("test_step")

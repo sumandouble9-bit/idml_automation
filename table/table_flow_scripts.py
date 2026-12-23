@@ -9,6 +9,131 @@ except ImportError:
 class TableFlowScript(BaseTableScript):
     """Builds ExtendScript passes for breaking tall single-cell tables and reflowing vertical frames."""
 
+    def build_split_multicolumn_list_rows(self) -> str:
+        """ExtendScript: split 1-row 2..4-col list tables into per-item breakable rows."""
+        return self.fast_wrap(r'''
+    var doc = app.activeDocument;
+    function nonWsStr(s){ return String(s || "").replace(/[\s\r\n\u00a0\ufeff\u2028]+/g, ""); }
+    function nonWsLen(obj){ try { return nonWsStr(obj.contents).length; } catch (e) { return 0; } }
+    function hasAnyGraphic(tb){
+        for (var c = 0; c < tb.cells.length; c++){
+            try { if (tb.cells[c].allGraphics.length > 0) return true; } catch (eG) {}
+        }
+        return false;
+    }
+    function isFlatTextCell(cl){
+        try { if (cl.tables.length > 0) return false; } catch (eNT) {}
+        return true;
+    }
+    var tablesSplit = 0, rowsAdded = 0;
+    for (var s = 0; s < doc.stories.length; s++){
+        var st = doc.stories[s];
+        for (var t = 0; t < st.tables.length; t++){
+            var tb = st.tables[t];
+            try {
+                if (tb.rows.length !== 1) continue;
+                var nCols = tb.columns.length;
+                if (nCols < 2 || nCols > 4) continue;
+                if (hasAnyGraphic(tb)) continue;
+                var r0 = tb.rows[0];
+                if (r0.cells.length !== nCols) continue;
+                var flatOk = true;
+                var nonEmptyCols = 0, maxParas = 0, totalCharsBefore = 0;
+                var colParaLists = [];
+                for (var ci = 0; ci < nCols; ci++){
+                    var cl = r0.cells[ci];
+                    if (!isFlatTextCell(cl)){ flatOk = false; break; }
+                    totalCharsBefore += nonWsLen(cl);
+                    var plist = [];
+                    var ps = cl.paragraphs;
+                    for (var pi = 0; pi < ps.length; pi++){
+                        if (nonWsLen(ps[pi]) > 0) plist.push(pi);
+                    }
+                    colParaLists.push(plist);
+                    if (plist.length > 0) nonEmptyCols++;
+                    if (plist.length > maxParas) maxParas = plist.length;
+                }
+                if (!flatOk || nonEmptyCols < 2 || maxParas < 5) continue;
+                var r0H = 0; try { r0H = r0.height; } catch (eRH) {}
+                var anyOset = false;
+                for (var ci2 = 0; ci2 < nCols; ci2++){ try { if (r0.cells[ci2].overflows) anyOset = true; } catch (eO) {} }
+                if (r0H <= 90 && maxParas < 8 && !anyOset) continue;
+
+                var cProps = [];
+                for (var ci3 = 0; ci3 < nCols; ci3++){
+                    var sc = r0.cells[ci3];
+                    cProps.push({
+                        ti: sc.topInset, bi: sc.bottomInset, li: sc.leftInset, ri: sc.rightInset,
+                        tw: sc.topEdgeStrokeWeight, bw: sc.bottomEdgeStrokeWeight, lw: sc.leftEdgeStrokeWeight, rw: sc.rightEdgeStrokeWeight
+                    });
+                }
+
+                for (var ar = 1; ar < maxParas; ar++){
+                    var nr = tb.rows.add(LocationOptions.AT_END);
+                    try { nr.autoGrow = true; nr.heightType = RowHeightType.AT_LEAST; nr.minimumHeight = 3; nr.keepWithNextRow = false; } catch (eNR) {}
+                    for (var ci4 = 0; ci4 < nCols && ci4 < nr.cells.length; ci4++){
+                        var dc = nr.cells[ci4], cp = cProps[ci4];
+                        try {
+                            dc.topInset = cp.ti; dc.bottomInset = cp.bi; dc.leftInset = cp.li; dc.rightInset = cp.ri;
+                            dc.topEdgeStrokeWeight = cp.tw; dc.bottomEdgeStrokeWeight = cp.bw;
+                            dc.leftEdgeStrokeWeight = cp.lw; dc.rightEdgeStrokeWeight = cp.rw;
+                        } catch (eCP) {}
+                    }
+                }
+
+                var copyOk = true;
+                for (var ci5 = 0; ci5 < nCols && copyOk; ci5++){
+                    var srcCell = r0.cells[ci5];
+                    var idxs = colParaLists[ci5];
+                    for (var k = 1; k < idxs.length; k++){
+                        var srcP = srcCell.paragraphs[idxs[k]];
+                        var dstCell = tb.rows[k].cells[ci5];
+                        var expLen = nonWsLen(srcP);
+                        try {
+                            var chLen = srcP.characters.length;
+                            var endI = chLen - 1;
+                            while (endI >= 0 && (srcP.characters[endI].contents === "\r" || srcP.characters[endI].contents === "\n")) endI--;
+                            if (endI >= 0){
+                                srcP.characters.itemByRange(srcP.characters[0], srcP.characters[endI]).duplicate(LocationOptions.AT_BEGINNING, dstCell.insertionPoints[0]);
+                            }
+                            try {
+                                dstCell.paragraphs[0].appliedParagraphStyle = srcP.appliedParagraphStyle;
+                                dstCell.paragraphs[0].justification = srcP.justification;
+                                dstCell.paragraphs[0].leftIndent = 0;
+                                dstCell.paragraphs[0].firstLineIndent = 0;
+                            } catch (eDP) {}
+                        } catch (eDup) { copyOk = false; break; }
+                        if (nonWsLen(dstCell) !== expLen){ copyOk = false; break; }
+                    }
+                }
+
+                if (!copyOk){
+                    for (var rr = tb.rows.length - 1; rr >= 1; rr--){ try { tb.rows[rr].remove(); } catch (eRm) {} }
+                    continue;
+                }
+
+                for (var ci6 = 0; ci6 < nCols; ci6++){
+                    var sc6 = r0.cells[ci6];
+                    var idxs6 = colParaLists[ci6];
+                    var keepIdx = (idxs6.length > 0) ? idxs6[0] : -1;
+                    for (var pRev = sc6.paragraphs.length - 1; pRev >= 0; pRev--){
+                        if (pRev !== keepIdx){
+                            try { sc6.paragraphs[pRev].remove(); } catch (eRmP) {}
+                        }
+                    }
+                    try {
+                        if (sc6.characters.length > 0 && sc6.characters[-1].contents === "\r") sc6.characters[-1].remove();
+                    } catch (eTrim) {}
+                }
+                try { r0.autoGrow = true; r0.heightType = RowHeightType.AT_LEAST; r0.minimumHeight = 3; r0.keepWithNextRow = false; } catch (eR0) {}
+                tablesSplit++;
+                rowsAdded += (maxParas - 1);
+            } catch (eTbl) {}
+        }
+    }
+    __res = "LIST_ROWS_SPLIT=" + tablesSplit + "|ROWS_ADDED=" + rowsAdded;
+    ''')
+
     def build_break_poem_tables(self) -> str:
         """ExtendScript for _break_poem_tables(): converts tall or overset 1x1 tables to text."""
         return r'''

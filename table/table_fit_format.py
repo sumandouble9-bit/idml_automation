@@ -61,6 +61,11 @@ def _break_poem_tables(app):
     """Split poem/verse tables so they can break across pages instead of overflowing."""
     return app.DoScript(ts._break_poem_tables_js(), JS)
 
+
+def _split_multicolumn_list_rows(app):
+    """Split tall 1-row multi-column list tables into per-item breakable rows."""
+    return app.DoScript(ts._split_multicolumn_list_rows_js(), JS)
+
 def _fix_tables_and_breakable(app):
     """Resize table columns/insets to fit the text and mark rows breakable across pages."""
     return app.DoScript(ts._fix_tables_and_breakable_js(), JS)
@@ -145,6 +150,7 @@ def fix_tables_in_doc(app, epub_path=None):
     rC = _run_step("compact_cell_content", lambda: _compact_cell_content(app))
     rSp = "LIST_TABLES_SPLIT=via_text_flow"
     r0 = _run_step("break_poem_tables", lambda: _break_poem_tables(app))
+    rML = _run_step("split_multicolumn_list_rows", lambda: _split_multicolumn_list_rows(app))
     rA = _run_step("align_autogrow_cells", lambda: _align_autogrow_cells(app))
     rL = _run_step("left_align_table_cells", lambda: _left_align_table_cells(app))
     r1 = _run_step("fix_tables_and_breakable", lambda: _fix_tables_and_breakable(app))
@@ -162,7 +168,7 @@ def fix_tables_in_doc(app, epub_path=None):
         r2_post = " | " + str(_run_step("center_narrow_tables_post", lambda: _center_narrow_tables(app)))
     rB = _run_step("sync_table_borders", lambda: _sync_table_borders(app, epub_path=epub_path))
     rG = _run_step("normalize_post_table_gap", lambda: normalize_post_table_gap(app))
-    return "%s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s%s%s | %s | %s" % (rS, rE, rC, rSp, r0, rA, rL, r1, r2, r3, rF, rI, rH, rF2, rH2, r2_post, rB, rG)
+    return "%s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s%s%s | %s | %s" % (rS, rE, rC, rSp, r0, rML, rA, rL, r1, r2, r3, rF, rI, rH, rF2, rH2, r2_post, rB, rG)
 
 
 def _open_doc(app, idml_path):

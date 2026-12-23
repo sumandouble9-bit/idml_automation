@@ -307,6 +307,7 @@ class TableBorderSynchronizer:
         all_epub_bordered = all(t.bordered for t in analyzer.tables)
 
         for idx, itbl in enumerate(idml_tables):
+            matched = None
             if itbl["img"]:
                 spec_cmd = {"mode": "none"}
                 borderless_count += 1
@@ -742,12 +743,6 @@ class TableBorderSynchronizer:
                         }}
                     }}
                     applyOuterBorders(tb, 0, 0, 0, 0);
-                    if (!cmd.nested && cmd.c === 0 && !isStaggeredVerseTable(tb)) {{
-                        try {{
-                            var tp0 = tb.storyOffset.paragraphs[0];
-                            if (tp0 && tp0.isValid) tp0.leftIndent = surroundingBlockLeftIndent(tb);
-                        }} catch (eLI0) {{}}
-                    }}
                 }} else if (cmd.mode === "uniform") {{
                     var e = cmd.edges;
                     var applyU = function() {{

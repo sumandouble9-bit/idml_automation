@@ -96,6 +96,7 @@ class QualityAuditAndExportStage(WorkflowStage):
             try:
                 import output_integrity_gate
                 reasons.extend(output_integrity_gate.check_missing_text(source, doc, caption_map))
+                reasons.extend(output_integrity_gate.check_missing_images(source, doc))
             except Exception as exc:
                 print(f"  [warn] strict text-loss check skipped for {isbn}: {exc}")
 
@@ -107,17 +108,6 @@ class QualityAuditAndExportStage(WorkflowStage):
             reasons.extend(check_missing_paragraphs.check(str(source), str(doc), caption_map))
         except Exception as exc:
             print(f"  [warn] paragraph check skipped for {isbn}: {exc}")
-
-        try:
-            placeholders = 0
-            with zipfile.ZipFile(str(doc)) as archive:
-                for name in archive.namelist():
-                    if name.startswith("Stories/") and name.endswith(".xml"):
-                        placeholders += archive.read(name).decode("utf-8", "replace").count("###Insert")
-            if placeholders:
-                reasons.append(f"MISSING_IMAGES: {placeholders} placeholder(s) left unplaced")
-        except Exception as exc:
-            print(f"  [warn] image-placeholder check skipped for {isbn}: {exc}")
 
         try:
             import check_sidebyside
@@ -262,6 +252,9 @@ class QualityAuditAndExportStage(WorkflowStage):
                         output_integrity_gate.check_missing_text(
                             src_path, active_idml, doc_captions.get(doc)
                         )
+                    )
+                    post_reasons.extend(
+                        output_integrity_gate.check_missing_images(src_path, active_idml)
                     )
                 if post_reasons:
                     renamed_copy = renamed_dir / f"{base_out}.idml"

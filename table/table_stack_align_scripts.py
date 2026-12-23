@@ -266,7 +266,17 @@ class TableStackAlignScript(BaseTableScript):
                 }
                 var blkS = surroundingBlockIndent(tb, usable);
                 if (blkS.li > 0){
-                    try { tpara.leftIndent = blkS.li; } catch (eBLIS) {}
+                    if (tw + blkS.li > usable + 0.5){
+                        try { tpara.leftIndent = Math.max(0, usable - tw); } catch (eBLIFit) {}
+                        continue;
+                    }
+                    var uBlk = Math.max(80, usable - blkS.li - (blkS.ri || 0));
+                    var loBlk = uBlk - tw;
+                    if (loBlk >= 12 && tw <= uBlk * 0.88 && fastOsCount(tb) === 0){
+                        try { tpara.leftIndent = blkS.li + (loBlk / 2); aligned++; } catch (eBLIC) {}
+                    } else {
+                        try { tpara.leftIndent = blkS.li; } catch (eBLIS) {}
+                    }
                     continue;
                 }
                 if (leftover >= 12 && tw <= usable * 0.94 && fastOsCount(tb) === 0){

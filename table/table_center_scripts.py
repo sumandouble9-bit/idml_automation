@@ -107,14 +107,18 @@ class TableCenterScript(BaseTableScript):
                 try { nLns = cl.lines.length; } catch (eLn) { lockCol = true; break; }
                 prevLines.push(nLns);
                 checkCells.push(cl);
-                if (nLns > 1){ lockCol = true; break; }
-                if (nLns === 1){
-                    var rw = lineRenderedWidth(cl.lines[0]);
-                    if (rw < 0){ lockCol = true; break; }
+                if (nLns >= 1){
+                    var cellMaxLW = 0;
+                    for (var lnIdx = 0; lnIdx < nLns; lnIdx++){
+                        var rw = lineRenderedWidth(cl.lines[lnIdx]);
+                        if (rw < 0){ cellMaxLW = -1; break; }
+                        if (rw > cellMaxLW) cellMaxLW = rw;
+                    }
+                    if (cellMaxLW < 0){ lockCol = true; break; }
                     var li = 2, ri = 2;
                     try { li = cl.leftInset; } catch (eLI) {}
                     try { ri = cl.rightInset; } catch (eRI) {}
-                    var need = rw + li + ri + 6;
+                    var need = cellMaxLW + li + ri + 6;
                     if (need > maxNeed) maxNeed = need;
                 }
             }
@@ -281,7 +285,7 @@ class TableCenterScript(BaseTableScript):
 
         var newTw = 0;
         for (var c2 = 0; c2 < nCols; c2++) newTw += targetW[c2];
-        if (curTw - newTw < 14 || newTw > usable * 0.85){
+        if (curTw - newTw < 14 || newTw > usable * 0.90){
             for (var hr = 0; hr < origHyphs.length; hr++){
                 try { origHyphs[hr].tx.hyphenation = origHyphs[hr].h; } catch (eHr) {}
             }
@@ -320,7 +324,7 @@ class TableCenterScript(BaseTableScript):
                 } catch (eMW) {}
                 var blk0 = surroundingBlockIndent(tb0, fullUsable0);
                 var usable0 = Math.max(80, fullUsable0 - blk0.li - blk0.ri);
-                metaList.push({ tb: tb0, usable: usable0, pageName: pgName0, blockLI: blk0.li, blockRI: blk0.ri });
+                metaList.push({ tb: tb0, usable: usable0, fullUsable: fullUsable0, pageName: pgName0, blockLI: blk0.li, blockRI: blk0.ri });
             } catch (eM) {}
         }
         if (metaList.length === 0) continue;
@@ -405,6 +409,7 @@ class TableCenterScript(BaseTableScript):
         for (var m3 = 0; m3 < metaList.length; m3++){
             var tb = metaList[m3].tb;
             var usable = metaList[m3].usable;
+            var fullUsable = metaList[m3].fullUsable || usable;
             var pgName = metaList[m3].pageName;
             var blockLI = metaList[m3].blockLI || 0;
             try {
@@ -483,7 +488,13 @@ class TableCenterScript(BaseTableScript):
                         }
                     } catch (eSVW) {}
                 } else if (blockLI > 0) {
-                    try { tpara.leftIndent = blockLI; } catch (eBLI) {}
+                    if (tw + blockLI > fullUsable + 0.5) {
+                        try { tpara.leftIndent = Math.max(0, fullUsable - tw); } catch (eBLIFit) {}
+                    } else if (leftover >= MIN_SPACE && tw <= usable * 0.88 && osCount(tb) === 0) {
+                        try { tpara.leftIndent = blockLI + (leftover / 2); centered++; } catch (eBLIC) {}
+                    } else {
+                        try { tpara.leftIndent = blockLI; } catch (eBLI) {}
+                    }
                 } else if (leftover >= MIN_SPACE && tw <= usable * 0.94 && osCount(tb) === 0) {
                     try { tpara.leftIndent = leftover / 2; centered++; } catch (eI) {}
                 } else {

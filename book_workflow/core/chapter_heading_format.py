@@ -4,9 +4,14 @@ import xml.etree.ElementTree as ET
 LS = "\u2028"
 
 _PREFIX = r"(?:BOOK|PART|CHAPTER|SECTION|CANTO|VOLUME|CAP\u00cdTULO|CAPITULO|PARTE|LIBRO|SECCI\u00d3N|SECCION|ACTO|TOMO)"
-_DASH_RE = re.compile(r"^(" + _PREFIX + r"\b[^\u2014\u2013\-]*?)\s*[\u2014\u2013\-]\s*(\S.*)$", re.I)
-_DOT_RE = re.compile(r"^(" + _PREFIX + r"\s+[IVXLCDM0-9]+)\s*[.:]+(?:\s*[\u2014\u2013\-])?\s*(\S.*)$", re.I)
-_SPACE_RE = re.compile(r"^((?i:" + _PREFIX + r")\s+(?:[IVXLCDM]+|[0-9]+))\s+(\S.*)$")
+_NUM_SEP_RE = re.compile(
+    r"^((?:" + _PREFIX + r")\s+(?:[IVXLCDM]+|[0-9]+))(?:\s*[.:\u2014\u2013\-]+\s*|\s+)(\S.*)$",
+    re.I,
+)
+_DASH_RE = re.compile(
+    r"^(" + _PREFIX + r"(?:\s+[A-Za-z\u00c1\u00c9\u00cd\u00d3\u00da\u00d1]+)?)\s*[.:\u2014\u2013\-]+\s*(\S.*)$",
+    re.I,
+)
 _START_RE = re.compile(r"^\s*" + _PREFIX + r"\s+(?:[IVXLCDM0-9]+|[A-Z\u00c1\u00c9\u00cd\u00d3\u00da\u00d1][A-Z\u00c1\u00c9\u00cd\u00d3\u00da\u00d1.]+)\b", re.I)
 _SEP_TRAIL_RE = re.compile(r"[\s.\-\u2014\u2013:]+$")
 _SEP_LEAD_RE = re.compile(r"^[\s.\-\u2014\u2013:]+")
@@ -36,7 +41,7 @@ def _split_heading_text(txt):
                 return a + LS + b
         return None
     t = re.sub(r"\s+", " ", txt).strip()
-    m = _DOT_RE.match(t) or _DASH_RE.match(t) or _SPACE_RE.match(t)
+    m = _NUM_SEP_RE.match(t) or _DASH_RE.match(t)
     if not m:
         return None
     a, b = _clean_pair(m.group(1), m.group(2))

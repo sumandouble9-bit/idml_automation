@@ -39,6 +39,10 @@ def _break_poem_tables_js():
     return _flow_script.build_break_poem_tables()
 
 
+def _split_multicolumn_list_rows_js():
+    return _flow_script.build_split_multicolumn_list_rows()
+
+
 def _fix_tables_and_breakable_js():
     return _breakable_script.build()
 

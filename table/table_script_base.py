@@ -111,7 +111,7 @@ class BaseTableScript:
             if (nextP && !isHeadPara(nextP)){
                 try { nextLI = nextP.leftIndent || 0; } catch (e3) {}
             }
-            if (!(nextLI >= 12 || isBlockStyle(prevP))) return res;
+            if (!(nextLI >= 12 || (isBlockStyle(prevP) && tb.rows.length <= 20))) return res;
 
             var bLI = (nextLI >= 12) ? Math.min(prevLI, nextLI) : prevLI;
             var maxAllow = (usableW && usableW > 120) ? usableW * 0.42 : 130;

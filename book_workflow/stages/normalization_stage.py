@@ -20,6 +20,18 @@ class DocumentNormalizationStage(PipelineStage):
         normalize_document_setup.normalize_one_file(str(in_file), str(out_file))
 
         try:
+            from table.list_table_xml_splitter import split_1row_list_tables_in_idml
+            split_1row_list_tables_in_idml(out_file)
+        except Exception:
+            pass
+
+        try:
+            from ..core.dot_leader_tab_aligner import align_dot_leader_lists_in_idml
+            align_dot_leader_lists_in_idml(out_file)
+        except Exception:
+            pass
+
+        try:
             from table.table_column_balancer import balance_idml_tables
             balance_idml_tables(str(out_file))
         except Exception:

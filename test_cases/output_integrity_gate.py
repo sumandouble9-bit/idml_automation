@@ -246,6 +246,35 @@ def check_missing_text(
     return reasons
 
 
+def check_missing_images(source_idml: Path, output_idml: Path) -> List[str]:
+    """Return failure reasons if any source image placeholder or link is missing or unplaced in output."""
+    if not (source_idml and output_idml):
+        return []
+    src_p, out_p = Path(source_idml), Path(output_idml)
+    if not (src_p.exists() and out_p.exists()):
+        return []
+
+    def _counts(p: Path) -> Tuple[int, int]:
+        links, phs = 0, 0
+        with zipfile.ZipFile(str(p), "r") as zf:
+            for name in zf.namelist():
+                if name.startswith("Stories/") and name.endswith(".xml"):
+                    xml = zf.read(name).decode("utf-8", "replace")
+                    links += len(re.findall(r'LinkResourceURI="[^"]+"', xml))
+                    phs += len(_PLACEHOLDER_RE.findall(xml))
+        return links, phs
+
+    src_links, src_phs = _counts(src_p)
+    out_links, out_phs = _counts(out_p)
+    reasons: List[str] = []
+    if out_phs > 0:
+        reasons.append(f"MISSING_IMAGES={out_phs} placeholder(s) left unplaced")
+    expected = src_links + src_phs
+    if expected > 0 and out_links < expected:
+        reasons.append(f"MISSING_IMAGES={expected - out_links} placed image(s) missing (expected {expected}, found {out_links})")
+    return reasons
+
+
 def check_overset_metrics(metrics: Optional[Dict]) -> List[str]:
     """Return failure reasons if InDesign export metrics show any remaining frame or table-cell overset."""
     if not metrics:

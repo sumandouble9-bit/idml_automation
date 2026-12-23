@@ -206,8 +206,6 @@ def _remove_empty_body_spacer_psrs(story_root: ET.Element) -> int:
             next_txt = "".join(c.text or "" for c in next_p.iter() if _lname(c.tag) == "Content").strip()
             if not (prev_txt and next_txt) or _is_protected_post_table_psr(next_p) and (next_p.attrib.get("StartParagraph") in ("NextPage", "NextOddPage", "NextColumn")):
                 continue
-            if len(next_txt) <= 60 and next_txt.isupper():
-                continue
             if any(_lname(e.tag) == "Table" for e in prev_p.iter()) or any(_lname(e.tag) == "Table" for e in next_p.iter()):
                 continue
             to_drop.append(ch)

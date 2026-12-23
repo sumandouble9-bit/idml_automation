@@ -27,8 +27,19 @@ def _ctext(p):
     return _norm("".join(c.text or "" for c in p.iter() if _lname(c.tag) == "Content"))
 
 
+def _image_uris(p):
+    """Return sorted tuple of linked image basenames referenced inside paragraph element p."""
+    uris = []
+    for e in p.iter():
+        if _lname(e.tag) == "Link":
+            u = e.attrib.get("LinkResourceURI", "")
+            if u:
+                uris.append(u.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].lower())
+    return tuple(sorted(uris))
+
+
 def _sig(p):
-    return (p.attrib.get("AppliedParagraphStyle", ""), _ctext(p), _is_image(p))
+    return (p.attrib.get("AppliedParagraphStyle", ""), _ctext(p), _image_uris(p) or _is_image(p))
 
 
 def _remove(parent, elems):
@@ -197,6 +208,9 @@ def dedup_captions(sroot):
             img_i = i > 0 and _is_image(psrs[i - 1])
             img_j = j > 0 and _is_image(psrs[j - 1])
             if img_i and img_j:
+                ui, uj = _image_uris(psrs[i - 1]), _image_uris(psrs[j - 1])
+                if ui and uj and ui != uj:
+                    continue
                 to_remove.add(pj); to_remove.add(psrs[j - 1])
             elif img_j and not img_i:
                 to_remove.add(pi)

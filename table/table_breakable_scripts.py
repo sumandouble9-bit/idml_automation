@@ -114,6 +114,25 @@ class TableBreakableScript(BaseTableScript):
             var tb = stListB[t];
             tablesTouched++;
 
+            // --- unmerge tall vertical body rowSpans (>=4 rows) so large blocks split cleanly across pages ----
+            try {
+                var bigSpans = [];
+                for (var uc = 0; uc < tb.cells.length; uc++){
+                    var ucl = tb.cells[uc];
+                    try {
+                        if (ucl.rowSpan >= 4 && ucl.parentRow.rowType == RowTypes.BODY_ROW && ucl.allGraphics.length === 0){
+                            bigSpans.push(ucl);
+                        }
+                    } catch (eUS) {}
+                }
+                for (var bs = bigSpans.length - 1; bs >= 0; bs--){
+                    try {
+                        bigSpans[bs].unmerge();
+                        try { bigSpans[bs].verticalJustification = VerticalJustification.TOP_ALIGN; } catch (eVJ) {}
+                    } catch (eUM) {}
+                }
+            } catch (eBigSpan) {}
+
             // --- make body rows breakable so tables can split across pages ----
             try {
                 var rows = tb.rows;
