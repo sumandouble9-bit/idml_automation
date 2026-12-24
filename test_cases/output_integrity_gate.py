@@ -41,14 +41,22 @@ def extract_heading_bigrams(idml_path: Path) -> List[Tuple[str, str]]:
                     continue
                 if any(k in st_low for k in _FRONTMATTER_NAV_STYLES) or any(k in st_low for k in ("master", "verso", "copy", "title", "caption")):
                     continue
-                runs = re.findall(r"<Content>(.*?)</Content>", psr_seg, re.S)
-                if not runs:
-                    continue
-                txt = html.unescape("".join(runs))
-                words = [w.lower().strip("'") for w in _WORD_RE.findall(txt) if w.lower().strip("'")]
-                for i in range(len(words) - 1):
-                    if len(words[i]) >= 3 or len(words[i + 1]) >= 3:
-                        bigrams.append((words[i], words[i + 1]))
+                # Exclude embedded tables inside headings (split out later) so cell text never glues to heading text.
+                clean_seg = psr_seg
+                while "<Table" in clean_seg:
+                    next_seg = re.sub(r"<Table\b[^>]*>.*?</Table>", " ", clean_seg, flags=re.S)
+                    if next_seg == clean_seg:
+                        break
+                    clean_seg = next_seg
+                for sub_seg in re.split(r"<Br\s*/>", clean_seg):
+                    runs = re.findall(r"<Content>(.*?)</Content>", sub_seg, re.S)
+                    if not runs:
+                        continue
+                    txt = html.unescape("".join(runs)).replace("\u2028", " ")
+                    words = [w.lower().strip("'") for w in _WORD_RE.findall(txt) if w.lower().strip("'")]
+                    for i in range(len(words) - 1):
+                        if len(words[i]) >= 3 or len(words[i + 1]) >= 3:
+                            bigrams.append((words[i], words[i + 1]))
     return bigrams
 
 

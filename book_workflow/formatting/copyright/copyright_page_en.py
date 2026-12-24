@@ -149,7 +149,8 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn):
     
     # Author strictly dynamic, NO "by " prepended (matches Screenshot 1)
     clean_author = re.sub(r"^(?:by|por)\s+", "", author, flags=re.I).strip()
-    _make_csr(p0, clean_author, pt=14, font="Ebrima", bold=True, leading=9.1, br_count=1)
+    author_ld = 17.5 if len(clean_author) > 28 else 9.1
+    _make_csr(p0, clean_author, pt=14, font="Ebrima", bold=True, leading=author_ld, br_count=1)
     _make_csr(p0, "", pt=13.25, leading=14.6, br_count=1)
 
     # 2. Legal text block (matching Reference Story_u2a6.xml & Screenshot 1)

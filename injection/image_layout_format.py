@@ -226,6 +226,28 @@ def format_image_layout(app):
             var mb = marginBox(pg);
             var availW = (mb.right - mb.left) - 2*SIDE_PAD;      // keep 4pt gap each side
             var availH = (mb.bottom - mb.top) * 0.92;           // headroom for line + caption
+            try {
+                var _ap = frm.parent.paragraphs[0];
+                var _st = _ap.parentStory;
+                var _chPos = _ap.characters[0].index - 1;
+                var _prevP = null;
+                for (var _step = 0; _step < 6 && _chPos >= 0; _step++) {
+                    var _cp = _st.characters[_chPos].paragraphs[0];
+                    var _ct = _cp.contents.replace(/[\r\n\u2028\s]+/g, "");
+                    if (_ct.length > 0 || _cp.allGraphics.length > 0) { _prevP = _cp; break; }
+                    _chPos = _cp.characters[0].index - 1;
+                }
+                if (_prevP && _prevP.allGraphics.length === 0) {
+                    var _psn = String(_prevP.appliedParagraphStyle.name || "").toLowerCase();
+                    if ((_psn.indexOf("chapter") >= 0 || _psn.indexOf("after_chapter") >= 0) &&
+                        _psn.indexOf("toc") < 0 && _psn.indexOf("master") < 0 && _psn.indexOf("chapter_name01") < 0) {
+                        var _nLines = 2;
+                        try { _nLines = Math.max(2, _prevP.lines.length); } catch (eNL) {}
+                        var _headReserve = 24 + (_nLines * 24) + 52 + 18;
+                        availH = Math.min(availH, Math.max(200, (mb.bottom - mb.top) - _headReserve));
+                    }
+                }
+            } catch (eCH) {}
             if (availW <= 0 || availH <= 0) continue;
 
             var bb = frm.geometricBounds;

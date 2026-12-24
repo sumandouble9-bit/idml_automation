@@ -316,6 +316,148 @@ class TestOutputIntegrityAndHealthMonitor(unittest.TestCase):
             self.assertGreaterEqual(mon.restart_count, 1)
             self.assertTrue(mon.triggered_restart_for(seq))
 
+    def test_heading_bigrams_ignore_embedded_tables_and_br(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            src = td / "src.idml"
+            out = td / "out.idml"
+            with zipfile.ZipFile(src, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr(
+                    "Stories/Story_u1.xml",
+                    '<Story><ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/chapter_name01">'
+                    '<CharacterStyleRange><Content>CASUALTIES AND DISEASES</Content><Br />'
+                    '<Table><Row><Cell><ParagraphStyleRange><CharacterStyleRange>'
+                    '<Content>Aged above 60 years</Content><Br />'
+                    '</CharacterStyleRange></ParagraphStyleRange></Cell></Row></Table>'
+                    '<Content>SCHEME C</Content><Br />'
+                    '<Table><Row><Cell><ParagraphStyleRange><CharacterStyleRange>'
+                    '<Content>Cat A items</Content><Br />'
+                    '</CharacterStyleRange></ParagraphStyleRange></Cell></Row></Table>'
+                    '</CharacterStyleRange></ParagraphStyleRange></Story>',
+                )
+            with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr(
+                    "Stories/Story_u1.xml",
+                    '<Story>'
+                    '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/chapter_name01">'
+                    '<CharacterStyleRange><Content>CASUALTIES AND DISEASES</Content><Br /></CharacterStyleRange>'
+                    '</ParagraphStyleRange>'
+                    '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Sub-heading">'
+                    '<CharacterStyleRange><Content>SCHEME C</Content><Br /></CharacterStyleRange>'
+                    '</ParagraphStyleRange>'
+                    '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Normal">'
+                    '<CharacterStyleRange><Table><Row><Cell><ParagraphStyleRange><CharacterStyleRange>'
+                    '<Content>Aged above 60 years Cat A items</Content><Br />'
+                    '</CharacterStyleRange></ParagraphStyleRange></Cell></Row></Table></CharacterStyleRange>'
+                    '</ParagraphStyleRange>'
+                    '</Story>',
+                )
+            self.assertEqual(gate.check_missing_text(src, out), [])
+
+    def test_epub_class_format_preserves_right_align_over_frontmatter_and_dominant_prose_flow(self):
+        import xml.etree.ElementTree as ET
+        from book_workflow.core.epub_class_format import _build_class_formats, apply_class_format
+        from test_cases import epub_classes
+
+        with tempfile.TemporaryDirectory() as td:
+            epub = Path(td) / "book.epub"
+            with zipfile.ZipFile(epub, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr(
+                    "OEBPS/styles/s.css",
+                    ".right { text-align: right; }\n"
+                    ".copy1 { text-align: center; }\n"
+                    ".block { margin-left: 4em; margin-right: 4em; }\n",
+                )
+                paras = "".join(
+                    f'<p class="block">Paragraph number {i} contains enough prose words to constitute normal running chapter text without line breaks.</p>\n'
+                    for i in range(8)
+                )
+                zf.writestr(
+                    "OEBPS/xhtml/chapter1.xhtml",
+                    f'<html xmlns:epub="http://www.idpf.org/2007/ops"><body>{paras}<p class="right">J. Q. AUTHOR.</p></body></html>',
+                )
+                zf.writestr(
+                    "OEBPS/xhtml/chapter2.xhtml",
+                    '<html xmlns:epub="http://www.idpf.org/2007/ops"><body>'
+                    '<p>Normal lead.</p><p>Second normal.</p><p>Third normal.</p>'
+                    '<p>Fourth normal.</p><p>Fifth normal.</p><p>Sixth normal.</p>'
+                    '<p class="block">Genuine short inset quote inside chapter two.</p>'
+                    '</body></html>',
+                )
+                zf.writestr(
+                    "OEBPS/xhtml/copy.xhtml",
+                    '<html xmlns:epub="http://www.idpf.org/2007/ops"><body epub:type="frontmatter">'
+                    '<section epub:type="copyright-page"><p class="copy1"><b>J. Q. AUTHOR</b></p></section></body></html>',
+                )
+
+            kf, ikf, fkf = _build_class_formats(epub)
+            self.assertEqual(kf.get("jqauthor", {}).get("align"), "right")
+            story = ET.fromstring(
+                '<Story>'
+                '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/quotes_normal">'
+                '<CharacterStyleRange><Content>Paragraph number 0 contains enough prose words to constitute normal running chapter text without line breaks.</Content><Br /></CharacterStyleRange>'
+                '</ParagraphStyleRange>'
+                '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/quotes_normal">'
+                '<CharacterStyleRange><Content>Genuine short inset quote inside chapter two.</Content><Br /></CharacterStyleRange>'
+                '</ParagraphStyleRange>'
+                '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text" Justification="CenterAlign">'
+                '<CharacterStyleRange><Content>J. Q. AUTHOR.</Content><Br /></CharacterStyleRange>'
+                '</ParagraphStyleRange>'
+                '</Story>'
+            )
+            self.assertTrue(apply_class_format(story, kf, index_key_fmt=ikf, front_key_fmt=fkf))
+            psrs = list(story.findall("ParagraphStyleRange"))
+            self.assertEqual(psrs[0].attrib.get("AppliedParagraphStyle"), "ParagraphStyle/body_text")
+            self.assertEqual(psrs[0].attrib.get("LeftIndent"), "0")
+            self.assertEqual(psrs[1].attrib.get("LeftIndent"), "48")
+            self.assertEqual(psrs[2].attrib.get("Justification"), "RightAlign")
+
+            ec = epub_classes.extract(str(epub))
+            self.assertIn("jqauthor", ec["right"])
+            self.assertNotIn("jqauthor", ec["center"])
+            self.assertIn("genuineshortinsetquoteinsidechaptertwo", ec["block"])
+            self.assertNotIn("paragraphnumber0containsenoughprosewordstoconstitutenormalru", ec["block"])
+
+            # Front-matter and pre-TOC paragraphs must never be altered by apply_class_format.
+            fm_story = ET.fromstring(
+                '<Story>'
+                '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/about_the_autherh"><CharacterStyleRange><Content>ABOUT THE AUTHOR</Content><Br /></CharacterStyleRange></ParagraphStyleRange>'
+                '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text" Justification="CenterAlign"><CharacterStyleRange><Content>J. Q. AUTHOR.</Content><Br /></CharacterStyleRange></ParagraphStyleRange>'
+                '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/toc_normaltext"><CharacterStyleRange><Content>CHAPTER I\t9</Content><Br /></CharacterStyleRange></ParagraphStyleRange>'
+                '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/body_text" Justification="CenterAlign"><CharacterStyleRange><Content>J. Q. AUTHOR.</Content><Br /></CharacterStyleRange></ParagraphStyleRange>'
+                '</Story>'
+            )
+            self.assertTrue(apply_class_format(fm_story, kf, index_key_fmt=ikf, front_key_fmt=fkf))
+            fm_psrs = list(fm_story.findall("ParagraphStyleRange"))
+            self.assertEqual(fm_psrs[1].attrib.get("Justification"), "CenterAlign")
+            self.assertEqual(fm_psrs[3].attrib.get("Justification"), "RightAlign")
+
+            title_story = ET.fromstring(
+                '<Story>'
+                '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/main_page_title" Justification="CenterAlign"><CharacterStyleRange><Content>BOOK TITLE</Content><Br /></CharacterStyleRange></ParagraphStyleRange>'
+                '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/author_name" Justification="CenterAlign"><CharacterStyleRange><Content>J. Q. AUTHOR.</Content><Br /></CharacterStyleRange></ParagraphStyleRange>'
+                '</Story>'
+            )
+            self.assertFalse(apply_class_format(title_story, kf, index_key_fmt=ikf, front_key_fmt=fkf))
+            self.assertEqual(list(title_story.findall("ParagraphStyleRange"))[1].attrib.get("Justification"), "CenterAlign")
+
+    def test_copyright_long_author_uses_wrapped_leading(self):
+        from book_workflow.paths import WorkflowPaths
+        WorkflowPaths().register_on_syspath()
+        from book_workflow.formatting.copyright import copyright_page_en, copyright_page_es
+
+        for mod in (copyright_page_en, copyright_page_es):
+            psrs = mod._build_copyright_psrs("The Philippine Islands", "Vol.- 46", "Ed. Emma Helen Blair and James Alexander Robertson", "2023", "ISBN: 978-93-59399-11-9")
+            csrs = [e for e in psrs[0] if e.tag.endswith("CharacterStyleRange")]
+            author_csr = next(c for c in csrs if any(x.text and "Robertson" in x.text for x in c))
+            ld = author_csr.find(".//Leading").text
+            self.assertEqual(float(ld), 17.5)
+
+            psrs_short = mod._build_copyright_psrs("English Grammar", "", "G. H. Armstrong", "2023", "ISBN: 978-93-58710-93-9")
+            csrs_short = [e for e in psrs_short[0] if e.tag.endswith("CharacterStyleRange")]
+            short_csr = next(c for c in csrs_short if any(x.text and "Armstrong" in x.text for x in c))
+            self.assertEqual(float(short_csr.find(".//Leading").text), 9.1)
+
 
 if __name__ == "__main__":
     unittest.main()

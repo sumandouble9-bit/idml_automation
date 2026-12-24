@@ -353,14 +353,62 @@ def place_image_js(js_name, clean_img_path):
                                                     // Leave a 4pt gap on the left and right of every image so it
                                                     // never touches the column margins (max width = column - 8pt).
                                                     var SIDE_PAD = 4;
-                                                    var hostTF = (match.parentTextFrames && match.parentTextFrames.length > 0) ? match.parentTextFrames[0] : null;
-                                                    var maxW = maxAllowedWidth - 2 * SIDE_PAD;
-                                                    var maxH = 450;
+                                                    var _ap0 = null;
+                                                    try {{ _ap0 = frame.parent.paragraphs[0]; }} catch (eAP0) {{}}
+                                                    var hostTF = (_ap0 && _ap0.parentTextFrames && _ap0.parentTextFrames.length > 0) ? _ap0.parentTextFrames[0] : null;
+                                                    var _boxW = maxAllowedWidth;
+                                                    var _boxH = 522;
+                                                    try {{
+                                                        var _dp = app.activeDocument.documentPreferences;
+                                                        var _mp = app.activeDocument.pages[0].marginPreferences;
+                                                        if (_dp && _mp) {{
+                                                            var _dw = _dp.pageWidth - _mp.left - _mp.right;
+                                                            var _dh = _dp.pageHeight - _mp.top - _mp.bottom;
+                                                            if (_dw > 50) _boxW = _dw;
+                                                            if (_dh > 100) _boxH = _dh;
+                                                        }}
+                                                    }} catch (eDP) {{}}
                                                     if (hostTF) {{
                                                         var tb = hostTF.geometricBounds;
-                                                        maxW = (tb[3] - tb[1]) - 2 * SIDE_PAD;
-                                                        maxH = (tb[2] - tb[0]) * 0.90;
+                                                        _boxW = tb[3] - tb[1];
+                                                        _boxH = tb[2] - tb[0];
                                                     }}
+                                                    var maxW = _boxW - 2 * SIDE_PAD;
+                                                    var maxH = _boxH * 0.90;
+                                                    // If image opens directly under a chapter heading, reserve heading + gap height
+                                                    // so heading lines and map/plate fit together on the same chapter opener page.
+                                                    try {{
+                                                        var _anchorPara = _ap0;
+                                                        if (_anchorPara) {{
+                                                            var _chPos = _anchorPara.characters[0].index - 1;
+                                                            var _prevP = null;
+                                                            for (var _step = 0; _step < 6 && _chPos >= 0; _step++) {{
+                                                                var _cp = _story.characters[_chPos].paragraphs[0];
+                                                                var _ct = _cp.contents.replace(/[\\r\\n\\u2028\\s]+/g, "");
+                                                                if (_ct.length > 0 || _cp.allGraphics.length > 0) {{ _prevP = _cp; break; }}
+                                                                _chPos = _cp.characters[0].index - 1;
+                                                            }}
+                                                            if (_prevP && _prevP.allGraphics.length === 0) {{
+                                                                var _psn = String(_prevP.appliedParagraphStyle.name || "").toLowerCase();
+                                                                if ((_psn.indexOf("chapter") >= 0 || _psn.indexOf("after_chapter") >= 0) &&
+                                                                    _psn.indexOf("toc") < 0 && _psn.indexOf("master") < 0 && _psn.indexOf("chapter_name01") < 0) {{
+                                                                    var _nLines = 0;
+                                                                    try {{ _nLines = _prevP.lines.length; }} catch (eNL) {{}}
+                                                                    if (_nLines < 1) {{
+                                                                        var _segs = String(_prevP.contents || "").replace(/\\r+$/, "").split(/[\\u2028\\n]+/);
+                                                                        for (var _si = 0; _si < _segs.length; _si++) {{
+                                                                            var _st = _segs[_si].replace(/^\\s+|\\s+$/g, "");
+                                                                            if (_st.length > 0) _nLines += Math.max(1, Math.ceil(_st.length / 26));
+                                                                        }}
+                                                                    }}
+                                                                    _nLines = Math.max(2, _nLines);
+                                                                    var _headReserve = 24 + (_nLines * 24) + 52 + (captionText.length > 0 ? 28 : 0) + 18;
+                                                                    var _chapAvailH = Math.max(200, _boxH - _headReserve);
+                                                                    if (maxH > _chapAvailH) maxH = _chapAvailH;
+                                                                }}
+                                                            }}
+                                                        }}
+                                                    }} catch (eCH) {{}}
                                                     // Each side-by-side image gets half the column
                                                     // (minus a 10pt inter-image gap) so the pair fits.
                                                     if (sideBySide) {{ maxW = (maxW - 10) / 2; }}

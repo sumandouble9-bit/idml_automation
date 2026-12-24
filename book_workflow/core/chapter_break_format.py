@@ -52,6 +52,12 @@ def format_styles(root):
             if ps.attrib.get("FirstLineIndent") != "0":
                 ps.set("FirstLineIndent", "0")
                 changed = True
+            if ps.attrib.get("KeepLinesTogether") != "true":
+                ps.set("KeepLinesTogether", "true")
+                changed = True
+            if ps.attrib.get("KeepAllLinesTogether") != "true":
+                ps.set("KeepAllLinesTogether", "true")
+                changed = True
         elif "chapter_name01" in self_id or "chapter_name01" in name or "sub-heading" in self_id or "sub-heading" in name:
             # Sub-headings (H2/H3/.head1 -> chapter_name01 / Sub-heading) NEVER break onto a new page
             if ps.attrib.get("StartParagraph") != "Anywhere":
@@ -78,6 +84,12 @@ def format_styles(root):
                 changed = True
             if ps.attrib.get("FirstLineIndent") != "0":
                 ps.set("FirstLineIndent", "0")
+                changed = True
+            if ps.attrib.get("KeepLinesTogether") != "true":
+                ps.set("KeepLinesTogether", "true")
+                changed = True
+            if ps.attrib.get("KeepAllLinesTogether") != "true":
+                ps.set("KeepAllLinesTogether", "true")
                 changed = True
     return changed
 
@@ -247,6 +259,12 @@ def format_stories(root):
             changed = True
         if psr.attrib.get("FirstLineIndent") != "0":
             psr.set("FirstLineIndent", "0")
+            changed = True
+        if psr.attrib.get("KeepLinesTogether") != "true":
+            psr.set("KeepLinesTogether", "true")
+            changed = True
+        if psr.attrib.get("KeepAllLinesTogether") != "true":
+            psr.set("KeepAllLinesTogether", "true")
             changed = True
 
         # Check preceding element

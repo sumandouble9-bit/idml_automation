@@ -154,7 +154,8 @@ def _build_copyright_psrs(title, subtitle, author, year, isbn, translation_credi
     
     # Author strictly dynamic, NO "Por " prepended (matches Screenshot 2)
     clean_author = re.sub(r"^(?:por|by)\s+", "", author, flags=re.I).strip()
-    _make_csr(p0, clean_author, pt=14, font="Ebrima", bold=True, leading=9.1, br_count=1)
+    author_ld = 17.5 if len(clean_author) > 28 else 9.1
+    _make_csr(p0, clean_author, pt=14, font="Ebrima", bold=True, leading=author_ld, br_count=1)
     _make_csr(p0, "", pt=8, leading=10.0, br_count=1)
 
     # 2. Translation credit line (matches Screenshot 2 & Spanish Reference Story_u1eb.xml)

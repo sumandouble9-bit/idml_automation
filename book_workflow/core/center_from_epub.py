@@ -20,9 +20,18 @@ def apply_center_only(story_root, key_fmt):
     if not key_fmt:
         return False
     changed = False
-    for psr in story_root.iter():
-        if _lname(psr.tag) != "ParagraphStyleRange":
-            continue
+    psrs = [p for p in story_root.iter() if _lname(p.tag) == "ParagraphStyleRange"]
+    if not psrs:
+        return False
+    last_toc_idx = -1
+    for idx, p in enumerate(psrs):
+        psl = (p.attrib.get("AppliedParagraphStyle", "")).lower()
+        if any(k in psl for k in ("toc", "content_ch", "part_contents")):
+            last_toc_idx = idx
+    _fm_keys = ("verso", "copyright", "author", "doublenine", "master", "about_the_auther", "main_page", "half_title")
+    if last_toc_idx < 0 and len(psrs) <= 25 and any(any(k in (p.attrib.get("AppliedParagraphStyle", "")).lower() for k in _fm_keys) for p in psrs):
+        return False
+    for psr in psrs[last_toc_idx + 1:]:
         sl = psr.attrib.get("AppliedParagraphStyle", "").lower()
         if any(k in sl for k in _SKIP_STYLES):
             continue

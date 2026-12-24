@@ -46,6 +46,14 @@ function isIndexHeading(ptxt, sn){
     }
     return false;
 }
+function isFrontmatterStyle(sn){
+    var fm = ["main_page","verso","copyright","author","doublenine","master","about_the_auther","half_title","cover"];
+    for (var i = 0; i < fm.length; i++){ if (sn.indexOf(fm[i]) >= 0) return true; }
+    return false;
+}
+function isTocStyle(sn){
+    return (sn.indexOf("toc") >= 0 || sn.indexOf("content_ch") >= 0 || sn.indexOf("part_contents") >= 0);
+}
 var bodyStyle = null;
 var noCharStyle = null;
 try { noCharStyle = doc.characterStyles[0]; } catch(eCS0) {}
@@ -53,9 +61,34 @@ var _aps = doc.allParagraphStyles;
 for (var _i = 0; _i < _aps.length; _i++){ if (_aps[_i].name == "body_text"){ bodyStyle = _aps[_i]; break; } }
 var nCenter = 0, nBlock = 0, nRight = 0, nBlockJust = 0, nIdxClean = 0;
 for (var si = 0; si < doc.stories.length; si++){
-    var paras = doc.stories[si].paragraphs;
+    var story = doc.stories[si];
+    var paras = story.paragraphs;
+    if (paras.length === 0) continue;
+    // Skip standalone front-matter/master stories (title, copyright, cover); only touch below-TOC content.
+    var lastTocIdx = -1;
+    for (var ti = 0; ti < paras.length; ti++){
+        var tsn = ""; try { tsn = paras[ti].appliedParagraphStyle.name.toLowerCase(); } catch(eTS){}
+        if (isTocStyle(tsn)) lastTocIdx = ti;
+    }
+    var isFrontStory = false;
+    if (lastTocIdx < 0 && paras.length <= 25){
+        for (var fi = 0; fi < paras.length; fi++){
+            var fsn = ""; try { fsn = paras[fi].appliedParagraphStyle.name.toLowerCase(); } catch(eFS){}
+            if (isFrontmatterStyle(fsn)){ isFrontStory = true; break; }
+        }
+    }
+    if (!isFrontStory && lastTocIdx < 0){
+        try {
+            if (story.textContainers.length === 1 && story.textContainers[0].parentPage){
+                var pgNum = parseInt(story.textContainers[0].parentPage.name, 10);
+                if (!isNaN(pgNum) && pgNum <= 4) isFrontStory = true;
+            }
+        } catch(ePG){}
+    }
+    if (isFrontStory) continue;
+
     var inIndex = false;
-    for (var pi = 0; pi < paras.length; pi++){
+    for (var pi = lastTocIdx + 1; pi < paras.length; pi++){
         try {
             var p = paras[pi];
             var ptxt = ""; try { ptxt = p.contents; } catch(eT){}
@@ -67,9 +100,9 @@ for (var si = 0; si < doc.stories.length; si++){
             if (inIndex && (sn.indexOf("chapter_name") >= 0 || sn.indexOf("chapter-name") >= 0) && ptxt.replace(/\s+/g, "").length > 0){
                 inIndex = false;
             }
+            if (isSkipStyle(sn)) continue;
             var k = key(ptxt);
             if (inIndex){
-                if (isSkipStyle(sn)) continue;
                 var idxCtr = !!IDX_CENTER[k];
                 var idxRgt = !!IDX_RIGHT[k];
                 var idxBlk = !!IDX_BLOCK[k];
