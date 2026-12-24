@@ -55,14 +55,22 @@ def update_styles_xml(styles_xml_content: bytes, space_before: str = REF_SPACE_B
                 p.set("Hyphenation", "false")
                 
             # Front matter: TOC items style (maintain equal left and right space in TOC)
-            elif name in ["toc_normaltext", "content_ch", "toc_bold", "part_contents_text"] or self_id in [
+            elif name in ["toc_normaltext", "toc_bold"] or self_id in [
                 "ParagraphStyle/toc_normaltext",
-                "ParagraphStyle/content_ch",
                 "ParagraphStyle/toc_bold",
-                "ParagraphStyle/part_contents_text"
             ]:
                 p.set("SpaceBefore", "0")
-                p.set("SpaceAfter", "5")
+                p.set("SpaceAfter", "10")
+                p.set("PointSize", "9.65")
+                p.set("FontStyle", "Regular")
+            elif name in ["content_ch", "part_contents_text"] or self_id in [
+                "ParagraphStyle/content_ch",
+                "ParagraphStyle/part_contents_text",
+            ]:
+                p.set("SpaceBefore", "20")
+                p.set("SpaceAfter", "6")
+                p.set("PointSize", "10.5")
+                p.set("FontStyle", "Bold")
                 for _nattr in (
                     "BulletsAndNumberingListType",
                     "NumberingContinue",

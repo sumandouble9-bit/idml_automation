@@ -1187,7 +1187,7 @@ def enrich_story_character_formatting(story_root, formatting_dict, lang="en"):
 
         p_style = psr.attrib.get("AppliedParagraphStyle", "")
         p_low = p_style.lower()
-        if any(k in p_low for k in ["chapter", "head", "toc", "title", "copyright", "verso", "author"]):
+        if any(k in p_low for k in ["chapter", "head", "toc", "title", "copyright", "verso", "author", "content_ch", "part_contents"]):
             psr_txt = "".join(c.text or "" for c in psr.iter() if lname(c.tag) == "Content").strip()
             if _is_index_heading_text(psr_txt):
                 in_index = True

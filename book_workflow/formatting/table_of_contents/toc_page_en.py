@@ -352,11 +352,12 @@ def _create_toc_psr(title, page=None, is_part=False):
     psr = ET.Element("ParagraphStyleRange")
     if is_part or not page:
         psr.set("AppliedParagraphStyle", "ParagraphStyle/content_ch")
-        psr.set("SpaceBefore", "10")
-        psr.set("SpaceAfter", "3")
+        psr.set("SpaceBefore", "20")
+        psr.set("SpaceAfter", "6")
         csr = ET.SubElement(psr, "CharacterStyleRange", {
             "AppliedCharacterStyle": r"CharacterStyle/$ID/[No character style]",
             "FontStyle": "Bold",
+            "PointSize": "10.5",
         })
         props = ET.SubElement(csr, "Properties")
         af = ET.SubElement(props, "AppliedFont", {"type": "string"})
@@ -375,9 +376,11 @@ def _create_toc_psr(title, page=None, is_part=False):
         psr.set("Justification", "LeftAlign")
         psr.set("FirstLineIndent", "0")
         psr.set("SpaceBefore", "0")
-        psr.set("SpaceAfter", "5")
+        psr.set("SpaceAfter", "10")
         csr = ET.SubElement(psr, "CharacterStyleRange", {
             "AppliedCharacterStyle": r"CharacterStyle/$ID/[No character style]",
+            "FontStyle": "Regular",
+            "PointSize": "9.65",
         })
         props = ET.SubElement(csr, "Properties")
         af = ET.SubElement(props, "AppliedFont", {"type": "string"})

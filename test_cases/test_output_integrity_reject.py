@@ -458,6 +458,87 @@ class TestOutputIntegrityAndHealthMonitor(unittest.TestCase):
             short_csr = next(c for c in csrs_short if any(x.text and "Armstrong" in x.text for x in c))
             self.assertEqual(float(short_csr.find(".//Leading").text), 9.1)
 
+    def test_toc_hierarchy_doubled_gaps_and_upright_bold(self):
+        import xml.etree.ElementTree as ET
+        from book_workflow.paths import WorkflowPaths
+        WorkflowPaths().register_on_syspath()
+        from book_workflow.core.toc_hierarchy_format import format_toc_story, ensure_toc_tab_styles
+        from book_workflow.formatting.table_of_contents import toc_page_en, toc_page_es
+
+        story = ET.fromstring(
+            '<Story>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/content_ch" SpaceBefore="10" SpaceAfter="3">'
+            '<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/bolditalic" FontStyle="Bold Italic"><Content>VOLUME I.</Content><Br /></CharacterStyleRange>'
+            '</ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/toc_normaltext">'
+            '<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/$ID/[No character style]" FontStyle="Bold"><Content>CHAPTER I. FROM 1820\t12</Content><Br /></CharacterStyleRange>'
+            '</ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/content_ch" SpaceBefore="10" SpaceAfter="3">'
+            '<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/bolditalic" FontStyle="Bold Italic"><Content>PART V.</Content><Br /></CharacterStyleRange>'
+            '</ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/toc_normaltext">'
+            '<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/bolditalic"><Content>SECCIÓN I. PALABRAS\t5</Content><Br /></CharacterStyleRange>'
+            '</ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/toc_normaltext">'
+            '<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/$ID/[No character style]"><Content>BOOK I. PRELUDE\t3</Content><Br /></CharacterStyleRange>'
+            '</ParagraphStyleRange>'
+            '<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/toc_normaltext">'
+            '<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/$ID/[No character style]"><Content>LESSON I. BASICS\t9</Content><Br /></CharacterStyleRange>'
+            '</ParagraphStyleRange>'
+            '</Story>'
+        )
+        self.assertTrue(format_toc_story(story))
+        psrs = list(story.findall("ParagraphStyleRange"))
+        self.assertEqual(len(psrs), 10)
+        for idx in (0, 3, 6):
+            self.assertEqual(psrs[idx].attrib.get("SpaceBefore"), "20")
+            self.assertEqual(psrs[idx].attrib.get("SpaceAfter"), "6")
+            csr = psrs[idx].find("CharacterStyleRange")
+            self.assertEqual(csr.attrib.get("FontStyle"), "Bold")
+            self.assertEqual(csr.attrib.get("PointSize"), "10.5")
+            self.assertEqual(csr.attrib.get("AppliedCharacterStyle"), r"CharacterStyle/$ID/[No character style]")
+        for idx in (1, 4, 8):
+            self.assertEqual(psrs[idx].attrib.get("SpaceBefore"), "0")
+            self.assertEqual(psrs[idx].attrib.get("SpaceAfter"), "6")
+            csr = psrs[idx].find("CharacterStyleRange")
+            self.assertEqual(csr.attrib.get("FontStyle"), "Regular")
+            self.assertEqual(csr.attrib.get("PointSize"), "9.65")
+            self.assertEqual(csr.attrib.get("AppliedCharacterStyle"), r"CharacterStyle/$ID/[No character style]")
+        for idx in (2, 5, 7, 9):
+            self.assertEqual(psrs[idx].attrib.get("SpaceBefore"), "0")
+            self.assertEqual(psrs[idx].attrib.get("SpaceAfter"), "10")
+            self.assertEqual(psrs[idx].attrib.get("LeftIndent"), "18")
+            csr = psrs[idx].find("CharacterStyleRange")
+            self.assertEqual(csr.attrib.get("FontStyle"), "Regular")
+            self.assertEqual(csr.attrib.get("PointSize"), "9.65")
+            self.assertNotIn("italic", csr.attrib.get("AppliedCharacterStyle", "").lower())
+
+        styles_root = ET.fromstring(
+            '<Root><ParagraphStyle Self="ParagraphStyle/content_ch" FontStyle="Bold Italic" PointSize="12" SpaceBefore="10" SpaceAfter="3" />'
+            '<ParagraphStyle Self="ParagraphStyle/part_contents_text" FontStyle="Bold Italic" PointSize="12" SpaceBefore="10" SpaceAfter="3" />'
+            '<ParagraphStyle Self="ParagraphStyle/toc_bold" FontStyle="Bold" SpaceBefore="0" SpaceAfter="5" />'
+            '<ParagraphStyle Self="ParagraphStyle/toc_normaltext" SpaceBefore="0" SpaceAfter="5" /></Root>'
+        )
+        self.assertTrue(ensure_toc_tab_styles(styles_root))
+        ch_ps = styles_root.find(".//ParagraphStyle[@Self='ParagraphStyle/content_ch']")
+        self.assertEqual((ch_ps.attrib.get("SpaceBefore"), ch_ps.attrib.get("SpaceAfter"), ch_ps.attrib.get("PointSize"), ch_ps.attrib.get("FontStyle")), ("20", "6", "10.5", "Bold"))
+        pc_ps = styles_root.find(".//ParagraphStyle[@Self='ParagraphStyle/part_contents_text']")
+        self.assertEqual((pc_ps.attrib.get("SpaceBefore"), pc_ps.attrib.get("SpaceAfter"), pc_ps.attrib.get("PointSize"), pc_ps.attrib.get("FontStyle")), ("20", "6", "10.5", "Bold"))
+        tb_ps = styles_root.find(".//ParagraphStyle[@Self='ParagraphStyle/toc_bold']")
+        self.assertEqual((tb_ps.attrib.get("SpaceAfter"), tb_ps.attrib.get("PointSize"), tb_ps.attrib.get("FontStyle")), ("10", "9.65", "Regular"))
+        tn_ps = styles_root.find(".//ParagraphStyle[@Self='ParagraphStyle/toc_normaltext']")
+        self.assertEqual((tn_ps.attrib.get("SpaceBefore"), tn_ps.attrib.get("SpaceAfter"), tn_ps.attrib.get("PointSize"), tn_ps.attrib.get("FontStyle")), ("0", "10", "9.65", "Regular"))
+
+        for mod in (toc_page_en, toc_page_es):
+            p_part = mod._create_toc_psr("PART I.", is_part=True)
+            self.assertEqual((p_part.attrib.get("SpaceBefore"), p_part.attrib.get("SpaceAfter")), ("20", "6"))
+            c_part = p_part.find("CharacterStyleRange")
+            self.assertEqual((c_part.attrib.get("FontStyle"), c_part.attrib.get("PointSize")), ("Bold", "10.5"))
+            p_entry = mod._create_toc_psr("INTRO", page="5", is_part=False)
+            self.assertEqual((p_entry.attrib.get("SpaceBefore"), p_entry.attrib.get("SpaceAfter")), ("0", "10"))
+            c_entry = p_entry.find("CharacterStyleRange")
+            self.assertEqual((c_entry.attrib.get("FontStyle"), c_entry.attrib.get("PointSize")), ("Regular", "9.65"))
+
 
 if __name__ == "__main__":
     unittest.main()

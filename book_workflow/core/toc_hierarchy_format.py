@@ -10,8 +10,12 @@ DEFAULT_FRAME_WIDTH = 324.0
 SUBTITLE_LEFT_INDENT = 18.0
 RIGHT_INDENT_RESERVE = 36.0
 PAGE_COL_RESERVE = 38.0
-LABEL_SPACE_AFTER = "1"
-ENTRY_SPACE_AFTER = "5"
+LABEL_SPACE_AFTER = "6"
+ENTRY_SPACE_AFTER = "10"
+DIVISION_SPACE_BEFORE = "20"
+DIVISION_SPACE_AFTER = "6"
+MAJOR_DIV_FONT_SIZE = "10.5"
+ENTRY_FONT_SIZE = "9.65"
 
 TOC_STYLE_KEYS = ("toc", "content_ch", "part_contents")
 
@@ -23,7 +27,7 @@ _DIV_KEYWORDS = (
     r"SECTION|SECCI[ÓO]N|SECCION|"
     r"VOLUME|VOLUMEN|TOMO|"
     r"DISCOURSE|DISCURSO|"
-    r"ACT|ACTO|LECTURE|LECCI[ÓO]N|LECCION|"
+    r"ACT|ACTO|LESSON|LECTURE|LECCI[ÓO]N|LECCION|"
     r"SERMON|LETTER|CARTA|ESSAY|ENSAYO|CANTO|SCENE|ESCENA"
 )
 _NUMERALS = (
@@ -117,6 +121,29 @@ def split_division_and_subtitle(title):
         return None
     label = f"{kw} {num}{punct}".strip()
     return label, subtitle
+
+
+_MAJOR_DIV_RE = re.compile(
+    r"^\s*(?:(?:THE\s+)?(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|PRELIMINARY|FINAL)\s+)?"
+    r"(?:VOLUME|VOLUMEN|TOMO|PART|PARTE|BOOK|LIBRO)(?:\s+|$|[.:—–-])",
+    re.I,
+)
+_MINOR_DIV_RE = re.compile(
+    r"^\s*(?:CHAPTER|CAP[ÍI]TULO|CAPITULO|SECTION|SECCI[ÓO]N|SECCION|"
+    r"LESSON|LECTURE|LECCI[ÓO]N|LECCION|APPENDIX|AP[ÉE]NDICE|APENDICE)\b",
+    re.I,
+)
+
+
+def is_major_division_label(text, style=""):
+    """True only for top-level Volume/Part/Book TOC headings styled at 10.5pt Bold."""
+    clean = re.sub(r"[\u2028\r\n\s]+", " ", text or "").strip()
+    if _MINOR_DIV_RE.match(clean):
+        return False
+    if _MAJOR_DIV_RE.match(clean):
+        return True
+    sl = (style or "").lower()
+    return ("content_ch" in sl or "part_contents" in sl) and bool(clean)
 
 
 def is_division_label_only(text, style=""):
@@ -275,8 +302,45 @@ def ensure_toc_tab_styles(styles_root, frame_width=DEFAULT_FRAME_WIDTH):
             continue
         if strip_numbering_metadata(ps):
             changed = True
+        if self_id in ("ParagraphStyle/content_ch", "ParagraphStyle/part_contents_text"):
+            if ps.attrib.get("SpaceBefore") != DIVISION_SPACE_BEFORE:
+                ps.set("SpaceBefore", DIVISION_SPACE_BEFORE)
+                changed = True
+            if ps.attrib.get("SpaceAfter") != DIVISION_SPACE_AFTER:
+                ps.set("SpaceAfter", DIVISION_SPACE_AFTER)
+                changed = True
+            if ps.attrib.get("PointSize") != MAJOR_DIV_FONT_SIZE:
+                ps.set("PointSize", MAJOR_DIV_FONT_SIZE)
+                changed = True
+            if ps.attrib.get("FontStyle") != "Bold":
+                ps.set("FontStyle", "Bold")
+                changed = True
+            continue
+        if self_id == "ParagraphStyle/toc_bold":
+            if ps.attrib.get("FontStyle") != "Regular":
+                ps.set("FontStyle", "Regular")
+                changed = True
+            if ps.attrib.get("PointSize") != ENTRY_FONT_SIZE:
+                ps.set("PointSize", ENTRY_FONT_SIZE)
+                changed = True
+            if ps.attrib.get("SpaceAfter") != ENTRY_SPACE_AFTER:
+                ps.set("SpaceAfter", ENTRY_SPACE_AFTER)
+                changed = True
+            continue
         if self_id != "ParagraphStyle/toc_normaltext":
             continue
+        if ps.attrib.get("PointSize") != ENTRY_FONT_SIZE:
+            ps.set("PointSize", ENTRY_FONT_SIZE)
+            changed = True
+        if ps.attrib.get("FontStyle") != "Regular":
+            ps.set("FontStyle", "Regular")
+            changed = True
+        if ps.attrib.get("SpaceBefore") != "0":
+            ps.set("SpaceBefore", "0")
+            changed = True
+        if ps.attrib.get("SpaceAfter") != ENTRY_SPACE_AFTER:
+            ps.set("SpaceAfter", ENTRY_SPACE_AFTER)
+            changed = True
         if ps.attrib.get("Hyphenation", "true").lower() != "false":
             ps.set("Hyphenation", "false")
             changed = True
@@ -369,7 +433,7 @@ def _extract_psr_lines_with_sample(psr):
     return lines
 
 
-def _build_toc_psr(text, base_psr_attrib, sample_meta, left_indent, right_indent, last_line_indent, space_after, keep_with_next=False, remove_tab_override=True):
+def _build_toc_psr(text, base_psr_attrib, sample_meta, left_indent, right_indent, last_line_indent, space_after, keep_with_next=False, remove_tab_override=True, space_before="0", force_bold=False, point_size=None):
     """Construct a clean single-paragraph TOC ParagraphStyleRange."""
     attrib = dict(base_psr_attrib)
     attrib.pop("ParagraphBreakType", None)
@@ -381,7 +445,7 @@ def _build_toc_psr(text, base_psr_attrib, sample_meta, left_indent, right_indent
     attrib["LeftIndent"] = str(int(left_indent) if float(left_indent).is_integer() else round(left_indent, 2))
     attrib["RightIndent"] = str(int(right_indent) if float(right_indent).is_integer() else round(right_indent, 2))
     attrib["LastLineIndent"] = str(int(last_line_indent) if float(last_line_indent).is_integer() else round(last_line_indent, 2))
-    attrib["SpaceBefore"] = "0"
+    attrib["SpaceBefore"] = str(space_before)
     attrib["SpaceAfter"] = str(space_after)
     if keep_with_next:
         attrib["KeepWithNext"] = "1"
@@ -391,8 +455,14 @@ def _build_toc_psr(text, base_psr_attrib, sample_meta, left_indent, right_indent
     psr = ET.Element("ParagraphStyleRange", attrib)
     csr_attrib, csr_props = sample_meta if sample_meta else ({}, None)
     clean_csr_attrib = dict(csr_attrib) if csr_attrib else {}
-    clean_csr_attrib.setdefault("AppliedCharacterStyle", r"CharacterStyle/$ID/[No character style]")
+    clean_csr_attrib["AppliedCharacterStyle"] = r"CharacterStyle/$ID/[No character style]"
     clean_csr_attrib.pop("ParagraphBreakType", None)
+    if force_bold:
+        clean_csr_attrib["FontStyle"] = "Bold"
+        clean_csr_attrib["PointSize"] = str(point_size or MAJOR_DIV_FONT_SIZE)
+    else:
+        clean_csr_attrib["FontStyle"] = "Regular"
+        clean_csr_attrib["PointSize"] = str(point_size or ENTRY_FONT_SIZE)
 
     csr = ET.SubElement(psr, "CharacterStyleRange", clean_csr_attrib)
     if csr_props is not None:
@@ -456,7 +526,40 @@ def format_toc_story(story_root, frame_width=DEFAULT_FRAME_WIDTH, style_font_siz
         if not entries:
             continue
 
-        if ("content_ch" in style_low or "part_contents" in style_low) and all("\t" not in txt for txt, _ in entries):
+        is_div_style = ("content_ch" in style_low or "part_contents" in style_low or "toc_bold" in style_low)
+        if is_div_style and all("\t" not in txt for txt, _ in entries):
+            rebuilt_div = []
+            for line_txt, sample_meta in entries:
+                clean_lbl = re.sub(r"[\u2028\r\n\s]+", " ", line_txt).strip()
+                if not clean_lbl:
+                    continue
+                is_major = is_major_division_label(clean_lbl, style)
+                rebuilt_div.append(
+                    _build_toc_psr(
+                        clean_lbl,
+                        dict(psr.attrib),
+                        sample_meta,
+                        left_indent=0,
+                        right_indent=0,
+                        last_line_indent=0,
+                        space_after=DIVISION_SPACE_AFTER if is_major else LABEL_SPACE_AFTER,
+                        keep_with_next=True,
+                        space_before=DIVISION_SPACE_BEFORE if is_major else "0",
+                        force_bold=is_major,
+                        point_size=MAJOR_DIV_FONT_SIZE if is_major else ENTRY_FONT_SIZE,
+                    )
+                )
+            if not rebuilt_div:
+                continue
+            orig_snap = ET.tostring(psr, encoding="unicode")
+            if len(rebuilt_div) == 1 and ET.tostring(rebuilt_div[0], encoding="unicode") == orig_snap:
+                continue
+            idx = list(parent).index(psr)
+            parent.remove(psr)
+            for off, new_psr in enumerate(rebuilt_div):
+                parent.insert(idx + off, new_psr)
+                parent_map[new_psr] = parent
+            changed = True
             continue
 
         rebuilt = []
@@ -474,6 +577,7 @@ def format_toc_story(story_root, frame_width=DEFAULT_FRAME_WIDTH, style_font_siz
                 if split:
                     visual_diff = True
                     label, subtitle = split
+                    is_major = is_major_division_label(label)
                     rebuilt.append(
                         _build_toc_psr(
                             label,
@@ -482,8 +586,11 @@ def format_toc_story(story_root, frame_width=DEFAULT_FRAME_WIDTH, style_font_siz
                             left_indent=0,
                             right_indent=0,
                             last_line_indent=0,
-                            space_after=LABEL_SPACE_AFTER,
+                            space_after=DIVISION_SPACE_AFTER if is_major else LABEL_SPACE_AFTER,
                             keep_with_next=True,
+                            space_before=DIVISION_SPACE_BEFORE if is_major else "0",
+                            force_bold=is_major,
+                            point_size=MAJOR_DIV_FONT_SIZE if is_major else ENTRY_FONT_SIZE,
                         )
                     )
                     wrapped_sub = wrap_toc_title(
@@ -536,9 +643,9 @@ def format_toc_story(story_root, frame_width=DEFAULT_FRAME_WIDTH, style_font_siz
             else:
                 # Tabless line inside toc_normaltext (already-split division label or part header)
                 clean_lbl = re.sub(r"[\u2028\r\n\s]+", " ", line_txt).strip()
+                is_major = is_major_division_label(clean_lbl, style)
                 is_lbl = is_division_label_only(clean_lbl, style)
-                if clean_lbl != line_txt or is_lbl:
-                    visual_diff = True
+                visual_diff = True
                 rebuilt.append(
                     _build_toc_psr(
                         clean_lbl,
@@ -547,8 +654,11 @@ def format_toc_story(story_root, frame_width=DEFAULT_FRAME_WIDTH, style_font_siz
                         left_indent=0,
                         right_indent=0,
                         last_line_indent=0,
-                        space_after=LABEL_SPACE_AFTER if is_lbl else ENTRY_SPACE_AFTER,
-                        keep_with_next=is_lbl,
+                        space_after=DIVISION_SPACE_AFTER if is_major else (LABEL_SPACE_AFTER if is_lbl else ENTRY_SPACE_AFTER),
+                        keep_with_next=(is_major or is_lbl),
+                        space_before=DIVISION_SPACE_BEFORE if is_major else "0",
+                        force_bold=is_major,
+                        point_size=MAJOR_DIV_FONT_SIZE if is_major else ENTRY_FONT_SIZE,
                     )
                 )
 
@@ -587,7 +697,7 @@ def apply_toc_hierarchy_to_extracted(extracted_dir: Path) -> bool:
     frame_width = detect_frame_width_from_dir(extracted_dir)
     any_changed = False
 
-    style_font_size = 10.0
+    style_font_size = float(ENTRY_FONT_SIZE)
     styles_path = extracted_dir / "Resources" / "Styles.xml"
     if styles_path.is_file():
         stree = ET.parse(styles_path)
@@ -619,7 +729,7 @@ def apply_toc_hierarchy_to_idml(idml_path: Path) -> bool:
     tmp = idml_path.with_suffix(".tochier.tmp")
     with zipfile.ZipFile(idml_path, "r") as zin:
         frame_width = detect_frame_width_from_zip(zin)
-        style_font_size = 10.0
+        style_font_size = float(ENTRY_FONT_SIZE)
         if "Resources/Styles.xml" in zin.namelist():
             try:
                 style_font_size = _get_toc_style_font_size(ET.fromstring(zin.read("Resources/Styles.xml")), default=10.0)
